@@ -31,12 +31,58 @@ import {
 import { resolveBackendUrl } from './apiBase';
 import { API_BASE_URL } from './apiBase';
 
-// Bearer token kept strictly in JS memory — NEVER stored in localStorage or sessionStorage!
-let inMemoryToken: string | null = null;
+const AUTH_TOKEN_STORAGE_KEY = 'haru_bearer_token_v1';
+const AUTH_TOKEN_COOKIE_NAME = 'haru_auth_token';
+const AUTH_TOKEN_MAX_AGE_SEC = 12 * 60 * 60; // 12 hours (matches backend token TTL)
+
+function readTokenCookie(): string | null {
+  if (typeof document === 'undefined') return null;
+  const match = document.cookie.match(new RegExp(`(?:^|; )${AUTH_TOKEN_COOKIE_NAME}=([^;]*)`));
+  return match ? decodeURIComponent(match[1]) : null;
+}
+
+function writeTokenCookie(token: string | null) {
+  if (typeof document === 'undefined') return;
+  const secureAttr = typeof window !== 'undefined' && window.location.protocol === 'https:' ? '; Secure' : '';
+  if (token) {
+    document.cookie = `${AUTH_TOKEN_COOKIE_NAME}=${encodeURIComponent(token)}; path=/; max-age=${AUTH_TOKEN_MAX_AGE_SEC}; SameSite=Lax${secureAttr}`;
+  } else {
+    document.cookie = `${AUTH_TOKEN_COOKIE_NAME}=; path=/; max-age=0; SameSite=Lax${secureAttr}`;
+  }
+}
+
+function readStoredToken(): string | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    return (
+      readTokenCookie() ||
+      window.localStorage.getItem(AUTH_TOKEN_STORAGE_KEY) ||
+      window.sessionStorage.getItem(AUTH_TOKEN_STORAGE_KEY)
+    );
+  } catch {
+    return readTokenCookie();
+  }
+}
+
+// Keep Bearer token in memory + cookie/localStorage/sessionStorage so hard refresh and new tabs stay authenticated
+let inMemoryToken: string | null = readStoredToken();
 let csrfFetched = false;
 
 export function setAuthToken(token: string | null) {
   inMemoryToken = token;
+  writeTokenCookie(token);
+  if (typeof window === 'undefined') return;
+  try {
+    if (token) {
+      window.localStorage.setItem(AUTH_TOKEN_STORAGE_KEY, token);
+      window.sessionStorage.setItem(AUTH_TOKEN_STORAGE_KEY, token);
+    } else {
+      window.localStorage.removeItem(AUTH_TOKEN_STORAGE_KEY);
+      window.sessionStorage.removeItem(AUTH_TOKEN_STORAGE_KEY);
+    }
+  } catch {
+    // Ignore private mode storage errors
+  }
 }
 
 export function getAuthToken(): string | null {
@@ -149,7 +195,11 @@ export async function fetchAuthStatus() {
 }
 
 export async function fetchCurrentUser() {
-  return apiFetch<{ user: ApiUser | null }>('/api/v1/auth/me');
+  const res = await apiFetch<{ user: ApiUser | null }>('/api/v1/auth/me');
+  if (!res.user && inMemoryToken) {
+    setAuthToken(null);
+  }
+  return res;
 }
 
 export async function adminSetup(email: string, password: string) {

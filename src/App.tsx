@@ -148,6 +148,7 @@ export default function App() {
   const [lastOrder, setLastOrder] = useState<Order | null>(null);
   const [invoiceOrder, setInvoiceOrder] = useState<Order | null>(null);
   const [toast, setToast] = useState<ToastPayload | null>(null);
+  const [authRestoring, setAuthRestoring] = useState(true);
 
   useEffect(() => subscribeToast(setToast), []);
 
@@ -201,7 +202,10 @@ export default function App() {
         const { orders } = await fetchMyOrders().catch(() => ({ orders: [] }));
         setState((prev) => ({ ...prev, orders }));
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => {
+        setAuthRestoring(false);
+      });
   }, []);
 
   // Support real browser URL navigation & Back/Forward buttons
@@ -534,6 +538,16 @@ export default function App() {
 
   // Separate protected /admin route — never renders AdminCrmView until server confirms role === 'admin'
   if (route === 'admin') {
+    if (authRestoring && (!adminUser || adminUser.role !== 'admin')) {
+      return (
+        <div className="min-h-screen bg-cream flex items-center justify-center p-6">
+          <div className="rounded-2xl bg-card border border-line px-6 py-5 text-sm text-muted shadow-[var(--shadow-soft)]">
+            Restoring studio session…
+          </div>
+          <HaruToast toast={toast} onDismiss={dismissAppToast} />
+        </div>
+      );
+    }
     if (!adminUser || adminUser.role !== 'admin') {
       return (
         <>
