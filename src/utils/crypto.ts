@@ -1,3 +1,5 @@
+import { resolveBackendUrl } from './apiBase';
+
 let cachedPublicKey: CryptoKey | null = null;
 
 function pemToArrayBuffer(pem: string): ArrayBuffer {
@@ -34,7 +36,7 @@ function arrayBufferToBase64(buf: ArrayBuffer | Uint8Array): string {
 async function getServerPublicKey(): Promise<CryptoKey> {
   if (cachedPublicKey) return cachedPublicKey;
 
-  const res = await fetch('/api/v1/auth/public-key', {
+  const res = await fetch(resolveBackendUrl('/api/v1/auth/public-key'), {
     headers: { Accept: 'application/json' },
   });
   if (!res.ok) {

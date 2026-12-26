@@ -10,6 +10,7 @@ import {
   Clock,
 } from 'lucide-react';
 import { Product } from '../types';
+import { resolveMediaUrl } from '../utils/apiBase';
 import { StationeryArt } from './StationeryArt';
 
 interface PortraitProductBannerProps {
@@ -110,7 +111,7 @@ export function PortraitProductBanner({
     return (
       <div className="relative w-full aspect-[4/5] rounded-[24px] overflow-hidden border border-line bg-cream shadow-[var(--shadow-soft)]">
         <img
-          src={product.portraitBannerUrl}
+          src={resolveMediaUrl(product.portraitBannerUrl)}
           alt={`${product.title} portrait showcase banner`}
           loading="lazy"
           draggable={false}
@@ -214,7 +215,7 @@ export function PortraitProductBanner({
         {/* Top-left page */}
         <div className="absolute left-0 sm:left-1 top-2 w-[31%] aspect-[3/4] -rotate-6 rounded-lg bg-card border border-line/80 shadow-md overflow-hidden">
           {slots[0].url ? (
-            <img src={slots[0].url} alt={slots[0].label} loading="lazy" draggable={false} className="w-full h-full object-contain bg-white" />
+            <img src={resolveMediaUrl(slots[0].url)} alt={slots[0].label} loading="lazy" draggable={false} className="w-full h-full object-contain bg-white" />
           ) : (
             <div className="w-full h-full p-2 flex flex-col justify-between bg-card text-[8px] text-muted">
               <span className="font-semibold text-ink truncate">{slots[0].label}</span>
@@ -231,7 +232,7 @@ export function PortraitProductBanner({
         {/* Top-center page tucked behind cover */}
         <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[30%] aspect-[3/4] rounded-lg bg-card border border-line/80 shadow-md overflow-hidden">
           {slots[1].url ? (
-            <img src={slots[1].url} alt={slots[1].label} loading="lazy" draggable={false} className="w-full h-full object-contain bg-white" />
+            <img src={resolveMediaUrl(slots[1].url)} alt={slots[1].label} loading="lazy" draggable={false} className="w-full h-full object-contain bg-white" />
           ) : (
             <div className="w-full h-full p-2 flex flex-col justify-between bg-card text-[8px] text-muted">
               <span className="font-semibold text-ink truncate">{slots[1].label}</span>
@@ -247,7 +248,7 @@ export function PortraitProductBanner({
         {/* Top-right page */}
         <div className="absolute right-0 sm:right-1 top-2 w-[31%] aspect-[3/4] rotate-6 rounded-lg bg-card border border-line/80 shadow-md overflow-hidden">
           {slots[2].url ? (
-            <img src={slots[2].url} alt={slots[2].label} loading="lazy" draggable={false} className="w-full h-full object-contain bg-white" />
+            <img src={resolveMediaUrl(slots[2].url)} alt={slots[2].label} loading="lazy" draggable={false} className="w-full h-full object-contain bg-white" />
           ) : (
             <div className="w-full h-full p-2 flex flex-col justify-between bg-card text-[8px] text-muted">
               <span className="font-semibold text-ink truncate">{slots[2].label}</span>
@@ -264,7 +265,7 @@ export function PortraitProductBanner({
         {/* Bottom-left page */}
         <div className="absolute left-0 sm:left-2 bottom-0 w-[30%] aspect-[3/4] -rotate-3 rounded-lg bg-card border border-line/80 shadow-md overflow-hidden">
           {slots[3].url ? (
-            <img src={slots[3].url} alt={slots[3].label} loading="lazy" draggable={false} className="w-full h-full object-contain bg-white" />
+            <img src={resolveMediaUrl(slots[3].url)} alt={slots[3].label} loading="lazy" draggable={false} className="w-full h-full object-contain bg-white" />
           ) : (
             <div className="w-full h-full p-2 flex flex-col justify-between bg-card text-[8px] text-muted">
               <span className="font-semibold text-ink truncate">{slots[3].label}</span>
@@ -281,7 +282,7 @@ export function PortraitProductBanner({
         {/* Bottom-right page */}
         <div className="absolute right-0 sm:right-2 bottom-0 w-[30%] aspect-[3/4] rotate-3 rounded-lg bg-card border border-line/80 shadow-md overflow-hidden">
           {slots[4].url ? (
-            <img src={slots[4].url} alt={slots[4].label} loading="lazy" draggable={false} className="w-full h-full object-contain bg-white" />
+            <img src={resolveMediaUrl(slots[4].url)} alt={slots[4].label} loading="lazy" draggable={false} className="w-full h-full object-contain bg-white" />
           ) : (
             <div className="w-full h-full p-2 flex flex-col justify-between bg-card text-[8px] text-muted">
               <span className="font-semibold text-ink truncate">{slots[4].label}</span>
@@ -299,7 +300,7 @@ export function PortraitProductBanner({
         <div className="relative z-10 w-[44%] aspect-[3/4] mt-6 rounded-xl bg-white border border-line shadow-[0_20px_42px_-14px_rgba(61,48,40,0.34)] overflow-hidden flex items-center justify-center">
           {coverUrl ? (
             <img
-              src={coverUrl}
+              src={resolveMediaUrl(coverUrl)}
               alt={`${product.title} cover`}
               loading="lazy"
               draggable={false}

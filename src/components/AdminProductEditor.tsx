@@ -20,6 +20,7 @@ import {
   UploadedAsset,
 } from '../utils/api';
 import { AdminFileDropzone } from './AdminFileDropzone';
+import { resolveMediaUrl } from '../utils/apiBase';
 
 const CATEGORY_OPTIONS: Array<{ value: CategorySlug; label: string }> = [
   { value: 'kids-learning', label: 'Kids Learning' },
@@ -454,7 +455,7 @@ export function AdminProductEditor({
 
   const handleRemoveGalleryAt = (index: number) => {
     const url = draft.galleryUrls[index];
-    if (url && url.startsWith('/uploads/products/')) {
+    if (url && (url.startsWith('/uploads/products/') || url.startsWith('/storage/products/'))) {
       void deleteAdminUploadedFile('image', url.split('/').pop() || '').catch(() => {});
     }
     setDraft((prev) => ({
@@ -652,7 +653,7 @@ export function AdminProductEditor({
               setSuccess('Portrait banner saved on server.');
             }}
             onRemove={() => {
-              if (draft.portraitBannerUrl?.startsWith('/uploads/products/')) {
+              if (draft.portraitBannerUrl?.startsWith('/uploads/products/') || draft.portraitBannerUrl?.startsWith('/storage/products/')) {
                 void deleteAdminUploadedFile('image', draft.portraitBannerUrl.split('/').pop() || '').catch(() => {});
               }
               update('portraitBannerUrl', undefined);
@@ -673,7 +674,7 @@ export function AdminProductEditor({
               setSuccess('Cover image saved on server.');
             }}
             onRemove={() => {
-              if (draft.imageUrl?.startsWith('/uploads/products/')) {
+              if (draft.imageUrl?.startsWith('/uploads/products/') || draft.imageUrl?.startsWith('/storage/products/')) {
                 void deleteAdminUploadedFile('image', draft.imageUrl.split('/').pop() || '').catch(() => {});
               }
               update('imageUrl', undefined);
@@ -695,7 +696,7 @@ export function AdminProductEditor({
             {draft.galleryUrls.map((url, idx) => (
               <div key={`${url}-${idx}`} className="rounded-2xl border border-line bg-cream/60 p-2.5 space-y-2">
                 <div className="aspect-[4/5] max-h-40 rounded-xl overflow-hidden bg-card border border-line flex items-center justify-center">
-                  <img src={url} alt={`Gallery image ${idx + 1}`} className="w-full h-full object-contain" />
+                  <img src={resolveMediaUrl(url)} alt={`Gallery image ${idx + 1}`} className="w-full h-full object-contain" />
                 </div>
                 <button
                   type="button"

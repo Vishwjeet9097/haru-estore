@@ -26,6 +26,7 @@ import {
   RouteView,
 } from '../types';
 import { CATEGORIES, IMG_JOURNAL_BANNER, KIDS_SKILLS } from '../data/seed';
+import { resolveMediaUrl } from '../utils/apiBase';
 import { formatINR } from '../utils/storage';
 import { getSoftBgForIndex } from '../utils/theme';
 import { ProductCard } from './ProductCard';
@@ -259,7 +260,7 @@ export function HomeView({
                 >
                   {cat.imageUrl ? (
                     <img
-                      src={cat.imageUrl}
+                      src={resolveMediaUrl(cat.imageUrl)}
                       alt={cat.name}
                       loading="lazy"
                       draggable={false}
@@ -474,7 +475,7 @@ export function HomeView({
               <div className="aspect-[16/10] bg-cream overflow-hidden flex items-center justify-center">
                 {post.imageUrl ? (
                   <img
-                    src={post.imageUrl}
+                    src={resolveMediaUrl(post.imageUrl)}
                     alt={post.title}
                     loading="lazy"
                     referrerPolicy="no-referrer"
@@ -1071,7 +1072,7 @@ export function ProductDetailView({
                 >
                   {activePage.imageUrl ? (
                     <img
-                      src={activePage.imageUrl}
+                      src={resolveMediaUrl(activePage.imageUrl)}
                       alt={`${product.title} preview on tablet`}
                       className="w-full h-full object-contain select-none"
                       draggable={false}
@@ -1132,7 +1133,7 @@ export function ProductDetailView({
               >
                 {(galleryMode === 'cover' ? pages[0] : activePage).imageUrl ? (
                   <img
-                    src={(galleryMode === 'cover' ? pages[0] : activePage).imageUrl}
+                    src={resolveMediaUrl((galleryMode === 'cover' ? pages[0] : activePage).imageUrl)}
                     alt={(galleryMode === 'cover' ? pages[0] : activePage).caption}
                     className="w-full h-full object-contain select-none rounded-lg"
                     draggable={false}
@@ -1584,7 +1585,7 @@ export function FreebiesView({
                 }}
               >
                 {item.imageUrl ? (
-                  <img src={item.imageUrl} alt={item.title} className="w-full h-full object-contain rounded-lg drop-shadow-[0_10px_18px_rgba(61,48,40,0.14)] transition-transform duration-200 group-hover/freebie:scale-[1.03]" referrerPolicy="no-referrer" />
+                  <img src={resolveMediaUrl(item.imageUrl)} alt={item.title} className="w-full h-full object-contain rounded-lg drop-shadow-[0_10px_18px_rgba(61,48,40,0.14)] transition-transform duration-200 group-hover/freebie:scale-[1.03]" referrerPolicy="no-referrer" />
                 ) : (
                   <StationeryArt variant={item.art} />
                 )}

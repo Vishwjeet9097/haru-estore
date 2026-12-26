@@ -10,6 +10,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { HeroBannerSettings, Product, ProductPreviewPage, RouteView } from '../types';
+import { resolveMediaUrl } from '../utils/apiBase';
 import { getSoftBgForIndex } from '../utils/theme';
 import { StationeryArt } from './StationeryArt';
 import { CuteSticker, CuteStickerKind, WashiTapeStrip } from './CuteStickers';
@@ -261,7 +262,7 @@ export function HomeHeroBanner({
                     >
                       {product.imageUrl ? (
                         <img
-                          src={product.imageUrl}
+                          src={resolveMediaUrl(product.imageUrl)}
                           alt={product.imageAlt || product.title}
                           loading={idx < 3 ? 'eager' : 'lazy'}
                           draggable={false}

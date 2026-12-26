@@ -28,6 +28,7 @@ import {
   semanticToThemeTokens,
   THEME_PRESETS,
 } from '../utils/theme';
+import { resolveMediaUrl } from '../utils/apiBase';
 
 const TOKEN_FIELDS: Array<{ key: SemanticThemeKey; label: string; group: 'Base' | 'Brand' | 'Soft' | 'Sidebar' }> = [
   { key: 'background', label: 'Background', group: 'Base' },
@@ -391,7 +392,7 @@ export function AdminThemePanel({ settings, products, onPublishSettings }: Admin
                 >
                   {sampleProduct?.imageUrl ? (
                     <img
-                      src={sampleProduct.imageUrl}
+                      src={resolveMediaUrl(sampleProduct.imageUrl)}
                       alt={sampleProduct.title}
                       className="w-full h-full object-contain rounded"
                     />
@@ -602,7 +603,7 @@ export function AdminThemePanel({ settings, products, onPublishSettings }: Admin
                   }`}
                 >
                   {p.imageUrl && (
-                    <img src={p.imageUrl} alt="" className="w-7 h-9 object-contain rounded shrink-0" />
+                    <img src={resolveMediaUrl(p.imageUrl)} alt="" className="w-7 h-9 object-contain rounded shrink-0" />
                   )}
                   <span className="truncate">{p.title}</span>
                 </button>

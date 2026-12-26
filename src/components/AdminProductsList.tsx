@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { CategorySlug, Order, Product, PublishStatus } from '../types';
 import { formatINR } from '../utils/storage';
+import { resolveMediaUrl } from '../utils/apiBase';
 import { AdminPagination } from './AdminPagination';
 import { StationeryArt } from './StationeryArt';
 
@@ -321,7 +322,7 @@ export function AdminProductsList({
                     <div className="flex items-center gap-3">
                       <div className={`w-10 h-12 rounded-lg overflow-hidden shrink-0 border border-line/70 flex items-center justify-center ${p.accentBg}`}>
                         {p.imageUrl || p.squareThumbUrl ? (
-                          <img src={p.squareThumbUrl || p.imageUrl} alt={p.imageAlt || p.title} className="w-full h-full object-contain" />
+                          <img src={resolveMediaUrl(p.squareThumbUrl || p.imageUrl)} alt={p.imageAlt || p.title} className="w-full h-full object-contain" />
                         ) : (
                           <StationeryArt variant={p.art} compact />
                         )}
@@ -419,7 +420,7 @@ export function AdminProductsList({
                 />
                 <div className={`w-12 h-15 rounded-xl overflow-hidden shrink-0 border border-line flex items-center justify-center ${p.accentBg}`}>
                   {p.imageUrl || p.squareThumbUrl ? (
-                    <img src={p.squareThumbUrl || p.imageUrl} alt={p.imageAlt || p.title} className="w-full h-full object-contain" />
+                    <img src={resolveMediaUrl(p.squareThumbUrl || p.imageUrl)} alt={p.imageAlt || p.title} className="w-full h-full object-contain" />
                   ) : (
                     <StationeryArt variant={p.art} compact />
                   )}

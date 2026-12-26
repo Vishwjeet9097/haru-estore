@@ -1,7 +1,8 @@
 import { Check } from 'lucide-react';
 import { Product } from '../types';
+import { resolveMediaUrl } from '../utils/apiBase';
 
-const PREVIEW_BASE = '/api/previews/2027-pastel-friends-calendar';
+const PREVIEW_BASE = '/api/v1/previews/2027-pastel-friends-calendar';
 
 /**
  * Wide 16:9 Featured Product Banner for 2027 Pastel Friends Calendar.
@@ -25,7 +26,7 @@ export function CalendarWideBanner({
     return (
       <div className="relative w-full rounded-[28px] overflow-hidden border border-line shadow-[var(--shadow-soft)] aspect-[16/9]">
         <img
-          src={product.bannerUrl}
+          src={resolveMediaUrl(product.bannerUrl)}
           alt={`${product.title} banner`}
           className="w-full h-full object-cover select-none"
           draggable={false}
@@ -106,7 +107,7 @@ export function CalendarWideBanner({
         <div className="lg:col-span-6 relative flex items-center justify-center lg:justify-end min-h-[300px] sm:min-h-[370px]">
           <div className="absolute left-2 sm:left-8 lg:left-4 top-4 w-[54%] max-w-[235px] aspect-[210/297] rounded-2xl overflow-hidden shadow-[0_18px_40px_-14px_rgba(61,48,40,0.22)] border border-[#E5D8CF] -rotate-3 bg-[#FAF5F1]">
             <img
-              src={`${PREVIEW_BASE}/2`}
+              src={resolveMediaUrl(`${PREVIEW_BASE}/2`)}
               alt="2027 Year at a Glance watermarked preview"
               draggable={false}
               className="w-full h-full object-cover select-none"
@@ -115,7 +116,7 @@ export function CalendarWideBanner({
 
           <div className="relative z-10 ml-auto mr-0 sm:mr-4 w-[60%] max-w-[265px] aspect-[210/297] rounded-2xl overflow-hidden shadow-[0_24px_50px_-16px_rgba(61,48,40,0.28)] border border-[#E5D8CF] rotate-2 bg-[#FAF5F1]">
             <img
-              src={`${PREVIEW_BASE}/3`}
+              src={resolveMediaUrl(`${PREVIEW_BASE}/3`)}
               alt="January 2027 watermarked preview"
               draggable={false}
               className="w-full h-full object-cover select-none"

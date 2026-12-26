@@ -1027,7 +1027,7 @@ app.post('/api/tickets', (req, res) => {
 });
 
 // Serves ONLY low-res JPEG previews with diagonal "HARU © Preview" burned into pixels!
-app.get('/api/previews/:slug/:page', (req, res) => {
+app.get(['/api/previews/:slug/:page', '/api/v1/previews/:slug/:page'], (req, res) => {
   const target = safeResolveWithin(PREVIEW_DIR, req.params.slug, `${req.params.page}.jpg`);
   if (!target || !fs.existsSync(target)) {
     res.status(404).json({ error: 'Preview page not found.' });
@@ -2918,17 +2918,30 @@ function injectThemeIntoHtml(html: string): string {
 }
 
 async function startServer() {
-  // Static HTML preview of Haru's Laravel 13 Blade templates (PHP/MySQL unavailable in this Node container)
-  app.use('/laravel-preview', createLaravelPreviewRouter(ROOT));
+  const externalBackend = (process.env.VITE_API_BASE_URL || '').trim();
+  const targetApp = externalBackend ? express() : app;
+
+  if (!externalBackend) {
+    // Static HTML preview of Haru's Laravel 13 Blade templates (PHP/MySQL unavailable in this Node container)
+    targetApp.use('/laravel-preview', createLaravelPreviewRouter(ROOT));
+  }
 
   if (process.env.NODE_ENV === 'production') {
     const distDir = path.resolve(ROOT, 'dist');
-    app.use(express.static(distDir, { index: false }));
-    app.get('*', (req, res, next) => {
-      if (req.path.startsWith('/api/') || req.path.startsWith('/laravel-preview')) return next();
+    targetApp.use(express.static(distDir, { index: false }));
+    targetApp.get('*', (req, res, next) => {
+      if (
+        req.path.startsWith('/api/') ||
+        req.path.startsWith('/sanctum/') ||
+        req.path.startsWith('/storage/') ||
+        req.path.startsWith('/laravel-preview')
+      ) {
+        return next();
+      }
       try {
         const rawHtml = fs.readFileSync(path.join(distDir, 'index.html'), 'utf8');
-        res.status(200).set('Content-Type', 'text/html; charset=utf-8').send(injectThemeIntoHtml(rawHtml));
+        const html = externalBackend ? rawHtml : injectThemeIntoHtml(rawHtml);
+        res.status(200).set('Content-Type', 'text/html; charset=utf-8').send(html);
       } catch (err) {
         next(err);
       }
@@ -2939,14 +2952,24 @@ async function startServer() {
       server: { middlewareMode: true },
       appType: 'custom',
     });
-    app.use(vite.middlewares);
-    app.use('*', async (req, res, next) => {
-      if (req.originalUrl.startsWith('/api/') || req.originalUrl.startsWith('/uploads/') || req.originalUrl.startsWith('/laravel-preview')) return next();
+    targetApp.use(vite.middlewares);
+    targetApp.use('*', async (req, res, next) => {
+      if (
+        req.originalUrl.startsWith('/api/') ||
+        req.originalUrl.startsWith('/sanctum/') ||
+        req.originalUrl.startsWith('/storage/') ||
+        req.originalUrl.startsWith('/uploads/') ||
+        req.originalUrl.startsWith('/laravel-preview')
+      ) {
+        return next();
+      }
       try {
         const templatePath = path.resolve(ROOT, 'index.html');
         let html = fs.readFileSync(templatePath, 'utf8');
         html = await vite.transformIndexHtml(req.originalUrl, html);
-        html = injectThemeIntoHtml(html);
+        if (!externalBackend) {
+          html = injectThemeIntoHtml(html);
+        }
         res.status(200).set('Content-Type', 'text/html; charset=utf-8').send(html);
       } catch (err) {
         vite.ssrFixStacktrace(err as Error);
@@ -2955,8 +2978,9 @@ async function startServer() {
     });
   }
 
-  app.listen(PORT, '0.0.0.0', () => {
-    console.log(`Haru secure server running on http://localhost:${PORT}`);
+  targetApp.listen(PORT, '0.0.0.0', () => {
+    const modeLabel = externalBackend ? ` (proxying API to ${externalBackend})` : '';
+    console.log(`Haru secure server running on http://localhost:${PORT}${modeLabel}`);
   });
 }
 

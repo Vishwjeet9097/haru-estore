@@ -24,6 +24,7 @@ import {
   encryptWithSession,
   EphemeralSession,
 } from './crypto';
+import { resolveBackendUrl } from './apiBase';
 
 // Bearer token kept strictly in JS memory — NEVER stored in localStorage or sessionStorage!
 let inMemoryToken: string | null = null;
@@ -45,7 +46,7 @@ function getXsrfToken(): string | null {
 
 async function ensureCsrfCookie(): Promise<void> {
   if (csrfFetched && getXsrfToken()) return;
-  await fetch('/sanctum/csrf-cookie', { credentials: 'include' }).catch(() => {});
+  await fetch(resolveBackendUrl('/sanctum/csrf-cookie'), { credentials: 'include' }).catch(() => {});
   csrfFetched = true;
 }
 
@@ -84,7 +85,7 @@ async function apiFetch<T>(url: string, init: RequestInit = {}): Promise<T> {
     headers.set('Content-Type', 'application/json');
   }
 
-  const res = await fetch(url, { ...init, body: bodyToSend, headers, credentials: 'include' });
+  const res = await fetch(resolveBackendUrl(url), { ...init, body: bodyToSend, headers, credentials: 'include' });
   let data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
 
   if (session && data && typeof data.encryptedResponse === 'object' && data.encryptedResponse !== null) {
@@ -226,9 +227,19 @@ export async function demoGoogleLogin(ageConfirmed18Plus: boolean) {
 }
 
 export async function fetchGoogleAuthUrl(ageConfirmed18Plus: boolean) {
+  const frontendOrigin = typeof window !== 'undefined' ? window.location.origin : '';
   return apiFetch<{ url: string }>(
-    `/api/v1/auth/google/url?ageConfirmed18Plus=${encodeURIComponent(String(ageConfirmed18Plus))}`
+    `/api/v1/auth/google/url?ageConfirmed18Plus=${encodeURIComponent(String(ageConfirmed18Plus))}&frontendOrigin=${encodeURIComponent(frontendOrigin)}`
   );
+}
+
+export async function exchangeGoogleOAuthCode(code: string) {
+  const res = await apiFetch<{ token: string; user: ApiUser }>('/api/v1/auth/google/exchange', {
+    method: 'POST',
+    body: JSON.stringify({ code }),
+  });
+  setAuthToken(res.token);
+  return res.user;
 }
 
 export async function syncGoogleOAuthSession() {
@@ -327,7 +338,7 @@ export async function downloadProtectedFile(downloadToken: string, filename: str
   if (session) {
     headers.set('X-Haru-Session-Key', session.encryptedKeyB64);
   }
-  const res = await fetch(`/api/v1/downloads/${encodeURIComponent(downloadToken)}`, {
+  const res = await fetch(resolveBackendUrl(`/api/v1/downloads/${encodeURIComponent(downloadToken)}`), {
     headers,
     credentials: 'include',
   });
@@ -351,8 +362,8 @@ export async function downloadProtectedFile(downloadToken: string, filename: str
 
 export function downloadFreebiePdf(slugOrUrl: string): void {
   const href = slugOrUrl.startsWith('http') || slugOrUrl.startsWith('/')
-    ? slugOrUrl
-    : `/api/v1/freebies/${encodeURIComponent(slugOrUrl)}/download`;
+    ? resolveBackendUrl(slugOrUrl)
+    : resolveBackendUrl(`/api/v1/freebies/${encodeURIComponent(slugOrUrl)}/download`);
   const a = document.createElement('a');
   a.href = href;
   a.download = 'haru-free-sampler.pdf';
@@ -424,7 +435,7 @@ export async function uploadAdminFile(
   const session = typeof window !== 'undefined' && window.crypto?.subtle ? await createEphemeralSession() : null;
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
-    xhr.open('POST', '/api/v1/admin/uploads');
+    xhr.open('POST', resolveBackendUrl('/api/v1/admin/uploads'));
     xhr.withCredentials = true;
     xhr.setRequestHeader('Accept', 'application/json');
     if (inMemoryToken) {
@@ -476,7 +487,12 @@ export async function deleteAdminUploadedFile(kind: 'pdf' | 'image', filename: s
 }
 
 export async function previewAdminPrivatePdf(filename: string): Promise<string> {
-  const res = await fetch(`/api/v1/admin/uploads/private/${encodeURIComponent(filename)}`, {
+  const headers = new Headers({ Accept: 'application/pdf' });
+  if (inMemoryToken) {
+    headers.set('Authorization', `Bearer ${inMemoryToken}`);
+  }
+  const res = await fetch(resolveBackendUrl(`/api/v1/admin/uploads/private/${encodeURIComponent(filename)}`), {
+    headers,
     credentials: 'include',
   });
   if (!res.ok) {

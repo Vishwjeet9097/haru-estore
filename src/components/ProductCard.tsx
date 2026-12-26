@@ -1,6 +1,7 @@
 import { Heart } from 'lucide-react';
 import { Product } from '../types';
 import { formatINR } from '../utils/storage';
+import { resolveMediaUrl } from '../utils/apiBase';
 import { getSoftBgForIndex } from '../utils/theme';
 import { StationeryArt } from './StationeryArt';
 
@@ -50,7 +51,7 @@ export function ProductCard({
       >
         {product.imageUrl ? (
           <img
-            src={product.imageUrl}
+            src={resolveMediaUrl(product.imageUrl)}
             alt={product.imageAlt || product.title}
             loading="lazy"
             draggable={false}

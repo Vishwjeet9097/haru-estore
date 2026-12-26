@@ -7,12 +7,14 @@ import {
   customerRegister,
   demoCustomerLogin,
   demoGoogleLogin,
+  exchangeGoogleOAuthCode,
   fetchAuthStatus,
   fetchGoogleAuthUrl,
   forgotPassword,
   syncGoogleOAuthSession,
   updateAccountPassword,
 } from '../utils/api';
+import { API_BASE_URL } from '../utils/apiBase';
 import { StationeryArt } from './StationeryArt';
 import { ProductCard } from './ProductCard';
 import { CuteSticker, CuteStickerKind, WashiTapeStrip } from './CuteStickers';
@@ -66,13 +68,12 @@ export function AccountView({
     }
   }, []);
 
-  const hydrateOAuthSession = useCallback(async () => {
-    try {
-      const user = await syncGoogleOAuthSession();
+  const applyOAuthUser = useCallback(
+    (user: Awaited<ReturnType<typeof syncGoogleOAuthSession>>) => {
       onLogin({
         name: user.name,
         email: user.email,
-        phone: '',
+        phone: user.phone || '',
         city: user.city || '',
         state: user.state || 'Karnataka',
         ageConfirmed18Plus: Boolean(user.ageConfirmed18Plus),
@@ -80,11 +81,19 @@ export function AccountView({
         authProvider: user.authProvider || 'google',
       });
       setAuthError('');
+    },
+    [onLogin]
+  );
+
+  const hydrateOAuthSession = useCallback(async () => {
+    try {
+      const user = await syncGoogleOAuthSession();
+      applyOAuthUser(user);
       return true;
     } catch {
       return false;
     }
-  }, [onLogin]);
+  }, [applyOAuthUser]);
 
   useEffect(() => {
     let active = true;
@@ -97,20 +106,64 @@ export function AccountView({
       .catch(() => {
         // Keep safe defaults
       });
+
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      const oauthCode = params.get('oauth_code');
+      const oauthError = params.get('oauth_error');
+      if (oauthCode || oauthError) {
+        window.history.replaceState({}, '', window.location.pathname);
+      }
+      if (oauthError) {
+        setAuthError(oauthError);
+      } else if (oauthCode) {
+        setAuthBusy(true);
+        void exchangeGoogleOAuthCode(oauthCode)
+          .then((user) => {
+            if (active) applyOAuthUser(user);
+          })
+          .catch((err) => {
+            if (active) {
+              setAuthError(err instanceof Error ? err.message : 'Google sign-in could not be completed.');
+            }
+          })
+          .finally(() => {
+            if (active) setAuthBusy(false);
+          });
+      }
+    }
+
     return () => {
       active = false;
     };
-  }, []);
+  }, [applyOAuthUser]);
 
   useEffect(() => {
+    const allowedOrigins = new Set<string>([window.location.origin]);
+    if (API_BASE_URL) {
+      try {
+        allowedOrigins.add(new URL(API_BASE_URL).origin);
+      } catch {
+        // Ignore invalid API_BASE_URL
+      }
+    }
+
     const handleMessage = (event: MessageEvent) => {
-      if (event.origin !== window.location.origin) return;
+      if (!allowedOrigins.has(event.origin)) return;
       if (!popupRef.current || event.source !== popupRef.current) return;
       if (event.data?.type === 'OAUTH_AUTH_SUCCESS') {
         stopOAuthPolling();
         popupRef.current = null;
         setAuthBusy(true);
-        void hydrateOAuthSession().finally(() => setAuthBusy(false));
+        const code = typeof event.data?.code === 'string' ? event.data.code : '';
+        const action = code
+          ? exchangeGoogleOAuthCode(code).then((user) => applyOAuthUser(user))
+          : hydrateOAuthSession();
+        void action
+          .catch((err) => {
+            setAuthError(err instanceof Error ? err.message : 'Google sign-in could not be completed.');
+          })
+          .finally(() => setAuthBusy(false));
       } else if (event.data?.type === 'OAUTH_AUTH_ERROR') {
         stopOAuthPolling();
         popupRef.current = null;
@@ -127,7 +180,7 @@ export function AccountView({
       window.removeEventListener('message', handleMessage);
       stopOAuthPolling();
     };
-  }, [hydrateOAuthSession, stopOAuthPolling]);
+  }, [applyOAuthUser, hydrateOAuthSession, stopOAuthPolling]);
 
   const [tab, setTab] = useState<'downloads' | 'orders' | 'wishlist' | 'reviews' | 'profile' | 'security' | 'support'>('downloads');
   const [ticketSubj, setTicketSubj] = useState('');

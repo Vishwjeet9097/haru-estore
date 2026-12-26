@@ -1,6 +1,7 @@
 import { ChangeEvent, DragEvent, useRef, useState } from 'react';
 import { CheckCircle2, Eye, FileText, Loader2, Lock, Replace, Trash2, Upload } from 'lucide-react';
 import { previewAdminPrivatePdf, UploadedAsset, uploadAdminFile } from '../utils/api';
+import { resolveMediaUrl } from '../utils/apiBase';
 
 interface AdminFileDropzoneProps {
   label: string;
@@ -165,7 +166,7 @@ export function AdminFileDropzone({
           <div className="space-y-3">
             {kind === 'image' && currentUrl ? (
               <div className={`w-full ${aspectClass} max-h-48 rounded-xl overflow-hidden bg-card border border-line flex items-center justify-center`}>
-                <img src={currentUrl} alt={label} className="w-full h-full object-contain" />
+                <img src={resolveMediaUrl(currentUrl)} alt={label} className="w-full h-full object-contain" />
               </div>
             ) : (
               <div className="flex items-center gap-3 rounded-xl bg-card border border-line p-3">

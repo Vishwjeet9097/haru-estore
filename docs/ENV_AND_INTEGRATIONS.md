@@ -9,6 +9,7 @@
 | Variable | Side | Purpose | Default / When Empty |
 | --- | --- | --- | --- |
 | `APP_URL` | Server | Canonical site URL used for OAuth callbacks, sitemap, emails | Required in prod |
+| `VITE_API_BASE_URL` | Client | Separate backend API origin (`http://127.0.0.1:8000` locally, or `https://api.yourdomain.com` in prod) | Same-origin relative paths when empty |
 | `APP_TIMEZONE` | Server | Display timezone | `Asia/Kolkata` |
 | `APP_DEMO_MODE` | Server | Enables demo checkout bypass & demo seed indicators | `true` in dev, `false` in prod |
 | `ADMIN_PASSCODE` | Server | First-run/owner passcode (Express preview only) | Prompts one-time setup on `/admin` |
@@ -39,8 +40,8 @@
 
 - Add `"Continue with Google"` on both Login and Register pages while **keeping email + password login**.
 - Register exact Authorized Redirect URI in Google Cloud Console:
-  - Local Laravel: `http://localhost:8000/auth/google/callback`
-  - Production: `https://yourdomain.in/auth/google/callback`
+  - Local Laravel: `http://127.0.0.1:8000/api/v1/auth/google/callback`
+  - Production: `https://yourdomain.in/api/v1/auth/google/callback`
 - **Safe account linking:** Only link a Google account to an existing local email account if Google reports `email_verified === true`.
 - **18+ Confirmation:** Require explicit 18+ checkbox confirmation before completing signup/Google Demo login.
 - Until `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are added, show a clearly labelled **Demo Google Sign-In** option.

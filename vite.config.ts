@@ -2,9 +2,12 @@ import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import fs from 'fs';
 import path from 'path';
-import {defineConfig} from 'vite';
+import {defineConfig, loadEnv} from 'vite';
 
-export default defineConfig(() => {
+export default defineConfig(({mode}) => {
+  const env = loadEnv(mode, process.cwd(), '');
+  const apiTarget = (env.VITE_API_BASE_URL || 'http://127.0.0.1:8000').trim().replace(/\/+$/, '');
+
   return {
     plugins: [
       react(),
@@ -40,15 +43,16 @@ export default defineConfig(() => {
       },
     },
     server: {
+      port: 3000,
       // HMR is disabled in AI Studio via DISABLE_HMR env var.
       // Do not modify—file watching is disabled to prevent flickering during agent edits.
       hmr: process.env.DISABLE_HMR !== 'true',
       // Disable file watching when DISABLE_HMR is true to save CPU during agent edits.
       watch: process.env.DISABLE_HMR === 'true' ? null : {},
       proxy: {
-        '/api': 'http://127.0.0.1:8000',
-        '/sanctum': 'http://127.0.0.1:8000',
-        '/storage': 'http://127.0.0.1:8000',
+        '/api': {target: apiTarget, changeOrigin: true},
+        '/sanctum': {target: apiTarget, changeOrigin: true},
+        '/storage': {target: apiTarget, changeOrigin: true},
       },
     },
   };

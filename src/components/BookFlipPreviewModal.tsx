@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { BookOpen, ChevronLeft, ChevronRight, FileText, X, ZoomIn, ZoomOut } from 'lucide-react';
 import { Product, ProductPreviewPage } from '../types';
+import { resolveMediaUrl } from '../utils/apiBase';
 import { StationeryArt } from './StationeryArt';
 
 interface BookFlipPreviewModalProps {
@@ -159,7 +160,7 @@ export function BookFlipPreviewModal({
       <div className={`w-full h-full flex items-center justify-center p-2 sm:p-3 ${zoomed ? 'overflow-auto' : 'overflow-hidden'}`}>
         {page.imageUrl ? (
           <img
-            src={page.imageUrl}
+            src={resolveMediaUrl(page.imageUrl)}
             alt={page.caption || `${product.title} page ${idx + 1}`}
             draggable={false}
             referrerPolicy="no-referrer"
@@ -470,7 +471,7 @@ export function BookFlipPreviewModal({
               >
                 {pg.imageUrl ? (
                   <img
-                    src={pg.imageUrl}
+                    src={resolveMediaUrl(pg.imageUrl)}
                     alt=""
                     aria-hidden="true"
                     className="h-8 w-6 object-contain rounded-[2px] bg-surface"

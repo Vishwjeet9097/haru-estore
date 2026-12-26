@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import { JournalPost, Product, ProductPreviewPage, RouteView } from '../types';
 import { IMG_JOURNAL_BANNER } from '../data/seed';
+import { resolveMediaUrl } from '../utils/apiBase';
 import { formatINR } from '../utils/storage';
 import { CuteSticker, CuteStickerKind, WashiTapeStrip } from './CuteStickers';
 import { StationeryArt } from './StationeryArt';
@@ -286,7 +287,7 @@ export function JournalView({
               />
               <div className="aspect-[16/10] w-full rounded-[14px] overflow-hidden bg-soft-4 flex items-center justify-center">
                 <img
-                  src={posts[0]?.imageUrl || IMG_JOURNAL_BANNER}
+                  src={resolveMediaUrl(posts[0]?.imageUrl) || IMG_JOURNAL_BANNER}
                   alt={posts[0]?.title || 'Haru slow paper living desk scene'}
                   referrerPolicy="no-referrer"
                   className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
@@ -433,7 +434,7 @@ export function JournalView({
               >
                 {featuredPost.imageUrl ? (
                   <img
-                    src={featuredPost.imageUrl}
+                    src={resolveMediaUrl(featuredPost.imageUrl)}
                     alt={featuredPost.title}
                     referrerPolicy="no-referrer"
                     className={`w-full h-full rounded-[14px] transition-transform duration-300 group-hover:scale-[1.02] ${
@@ -539,7 +540,7 @@ export function JournalView({
                 >
                   {post.imageUrl ? (
                     <img
-                      src={post.imageUrl}
+                      src={resolveMediaUrl(post.imageUrl)}
                       alt={post.title}
                       loading="lazy"
                       referrerPolicy="no-referrer"
@@ -1087,7 +1088,7 @@ export function ArticleView({
               >
                 {post.imageUrl ? (
                   <img
-                    src={post.imageUrl}
+                    src={resolveMediaUrl(post.imageUrl)}
                     alt={post.title}
                     referrerPolicy="no-referrer"
                     className={`w-full h-full rounded-[12px] ${
@@ -1328,7 +1329,7 @@ export function ArticleView({
                 >
                   {matchingProduct.imageUrl ? (
                     <img
-                      src={matchingProduct.imageUrl}
+                      src={resolveMediaUrl(matchingProduct.imageUrl)}
                       alt={matchingProduct.imageAlt || matchingProduct.title}
                       loading="lazy"
                       referrerPolicy="no-referrer"
@@ -1446,7 +1447,7 @@ export function ArticleView({
                     >
                       {rp.imageUrl ? (
                         <img
-                          src={rp.imageUrl}
+                          src={resolveMediaUrl(rp.imageUrl)}
                           alt={rp.title}
                           loading="lazy"
                           referrerPolicy="no-referrer"
@@ -1578,7 +1579,7 @@ export function ArticleView({
                   >
                     {matchingProduct.imageUrl ? (
                       <img
-                        src={matchingProduct.imageUrl}
+                        src={resolveMediaUrl(matchingProduct.imageUrl)}
                         alt={matchingProduct.title}
                         loading="lazy"
                         referrerPolicy="no-referrer"

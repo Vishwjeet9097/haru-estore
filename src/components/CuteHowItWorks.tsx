@@ -10,6 +10,7 @@ import {
   Search,
 } from 'lucide-react';
 import { Product, ProductPreviewPage, RouteView } from '../types';
+import { resolveMediaUrl } from '../utils/apiBase';
 import { formatINR } from '../utils/storage';
 import { CuteSticker, CuteStickerKind, WashiTapeStrip } from './CuteStickers';
 import { BookFlipPreviewModal } from './BookFlipPreviewModal';
@@ -371,7 +372,7 @@ export function CuteHowItWorks({ products, onNavigate }: CuteHowItWorksProps) {
             >
               {exampleProduct.imageUrl ? (
                 <img
-                  src={exampleProduct.imageUrl}
+                  src={resolveMediaUrl(exampleProduct.imageUrl)}
                   alt={exampleProduct.imageAlt || exampleProduct.title}
                   loading="lazy"
                   draggable={false}

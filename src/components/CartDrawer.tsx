@@ -1,5 +1,6 @@
 import { Trash2, X } from 'lucide-react';
 import { AppState } from '../types';
+import { resolveMediaUrl } from '../utils/apiBase';
 import { formatINR } from '../utils/storage';
 import { StationeryArt } from './StationeryArt';
 
@@ -69,7 +70,7 @@ export function CartDrawer({
                 <div className={`w-20 h-20 rounded-2xl ${product.accentBg} border border-line/60 shrink-0 overflow-hidden flex items-center justify-center`}>
                   {product.imageUrl ? (
                     <img
-                      src={product.imageUrl}
+                      src={resolveMediaUrl(product.imageUrl)}
                       alt={product.title}
                       draggable={false}
                       referrerPolicy="no-referrer"

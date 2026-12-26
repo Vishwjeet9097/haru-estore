@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { Order, Product } from '../types';
 import { AdminAnalytics, AnalyticsPeriod, fetchAdminAnalytics } from '../utils/api';
+import { resolveMediaUrl } from '../utils/apiBase';
 import { formatINR } from '../utils/storage';
 
 interface AdminAnalyticsPanelProps {
@@ -685,7 +686,7 @@ export function AdminAnalyticsPanel({
               <li key={tp.id} className="flex items-center gap-3">
                 <div className="w-11 h-12 rounded-xl bg-cream border border-line overflow-hidden shrink-0 flex items-center justify-center">
                   {tp.thumb ? (
-                    <img src={tp.thumb} alt={tp.title} className="w-full h-full object-cover" loading="lazy" />
+                    <img src={resolveMediaUrl(tp.thumb)} alt={tp.title} className="w-full h-full object-cover" loading="lazy" />
                   ) : (
                     <Package className="w-4 h-4 text-rose" />
                   )}

@@ -12,6 +12,7 @@ import {
   X,
 } from 'lucide-react';
 import { JournalPost, Product, RouteView } from '../types';
+import { resolveMediaUrl } from '../utils/apiBase';
 import { formatINR } from '../utils/storage';
 import { getSoftBgForIndex } from '../utils/theme';
 import { CuteSticker, WashiTapeStrip } from './CuteStickers';
@@ -483,7 +484,7 @@ export function SearchModal({
                         {item.kind === 'product' && item.product ? (
                           item.product.imageUrl ? (
                             <img
-                              src={item.product.imageUrl}
+                              src={resolveMediaUrl(item.product.imageUrl)}
                               alt={item.product.imageAlt || item.product.title}
                               loading="lazy"
                               referrerPolicy="no-referrer"
