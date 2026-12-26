@@ -8,6 +8,7 @@ import {
   FileCode2,
   Lock,
   Plus,
+  RefreshCw,
   RotateCcw,
   Search,
   Store,
@@ -98,6 +99,7 @@ interface AdminCrmViewProps {
   onSetWelcomeCoupon?: (code: string, isWelcome: boolean) => void;
   onDeleteCoupon: (code: string) => void;
   onRefundOrder: (orderId: string) => void;
+  onSyncRazorpayOrders?: () => Promise<void>;
   onResetDownloads: (orderId: string) => void;
   onViewInvoice: (order: Order) => void;
   onApproveReview: (productId: string, reviewId: string, approved: boolean) => void;
@@ -166,6 +168,7 @@ export function AdminCrmView({
   onSetWelcomeCoupon,
   onDeleteCoupon,
   onRefundOrder,
+  onSyncRazorpayOrders,
   onResetDownloads,
   onViewInvoice,
   onApproveReview,
@@ -194,7 +197,9 @@ export function AdminCrmView({
   const [tab, setTab] = useState<AdminTab>('dashboard');
   const [activeCoupons, setActiveCoupons] = useState(false);
   const [globalSearch, setGlobalSearch] = useState('');
+  const [searchOpen, setSearchOpen] = useState(false);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
+  const searchBoxRef = useRef<HTMLDivElement | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [confirmDeleteKey, setConfirmDeleteKey] = useState<string | null>(null);
 
@@ -211,10 +216,22 @@ export function AdminCrmView({
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         searchInputRef.current?.focus();
+        setSearchOpen(true);
+      } else if (e.key === 'Escape') {
+        setSearchOpen(false);
+      }
+    };
+    const onClickOutside = (e: MouseEvent) => {
+      if (searchBoxRef.current && !searchBoxRef.current.contains(e.target as Node)) {
+        setSearchOpen(false);
       }
     };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    document.addEventListener('mousedown', onClickOutside);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      document.removeEventListener('mousedown', onClickOutside);
+    };
   }, []);
 
   // Products & Editor state
@@ -252,6 +269,7 @@ export function AdminCrmView({
   // Orders state
   const [orderSearch, setOrderSearch] = useState('');
   const [orderStatusFilter, setOrderStatusFilter] = useState<string>('all');
+  const [syncingRazorpay, setSyncingRazorpay] = useState(false);
 
   // Reviews state
   const [reviewFilter, setReviewFilter] = useState<'all' | 'pending' | 'approved' | 'reported'>('all');
@@ -637,10 +655,191 @@ ${state.seoEntries.filter((s) => !s.noindex).map((s) => `  <url><loc>${s.canonic
 
   const handleGlobalSearchChange = (value: string) => {
     setGlobalSearch(value);
+    setSearchOpen(true);
     if (tab === 'orders') { setOrderSearch(value); setOrdersPage(1); }
     if (tab === 'crm') { setCrmSearch(value); setCrmPage(1); }
     if (tab === 'support') { setSupportSearch(value); setTicketsPage(1); setLeadsPage(1); }
   };
+
+  const globalSearchGroups = useMemo(() => {
+    const q = globalSearch.trim().toLowerCase();
+    if (!q) return [];
+
+    type Hit = { id: string; title: string; subtitle: string; badge: string; onSelect: () => void };
+    const groups: Array<{ label: string; items: Hit[] }> = [];
+
+    const navTargets: Array<{ label: string; keywords: string; run: () => void }> = [
+      { label: 'Dashboard / Analytics', keywords: 'dashboard analytics revenue graph stats home', run: () => navigateRail('dashboard') },
+      { label: 'Products', keywords: 'products catalog pdf edit create', run: () => navigateRail('products') },
+      { label: 'Coupons & Offers', keywords: 'coupons offers discount welcome popup code', run: () => navigateRail('products', 'admin-coupons-section') },
+      { label: 'Blog Posts', keywords: 'blog journal article posts cms', run: () => navigateRail('blog') },
+      { label: 'Orders & Payment Log', keywords: 'orders payments razorpay refund log failed paid', run: () => navigateRail('orders') },
+      { label: 'Reviews Moderation', keywords: 'reviews ratings reported approve', run: () => navigateRail('reviews') },
+      { label: 'Customers CRM', keywords: 'customers crm buyers segment', run: () => navigateRail('crm') },
+      { label: 'Leads & Tickets', keywords: 'leads tickets support contact', run: () => navigateRail('support') },
+      { label: 'Email Log', keywords: 'email mail log verification smtp', run: () => navigateRail('emails') },
+      { label: 'UI & Menus', keywords: 'ui menus header footer banner navigation', run: () => navigateRail('ui-menus') },
+      { label: 'SEO & Redirects', keywords: 'seo redirects sitemap meta', run: () => navigateRail('seo') },
+      { label: 'Staff & Deletions', keywords: 'staff deletions gdpr roles', run: () => navigateRail('staff') },
+      { label: 'Trash & Restore', keywords: 'trash restore deleted soft delete', run: () => navigateRail('trash') },
+      { label: 'Settings & Theme', keywords: 'settings theme branding colors logo', run: () => navigateRail('branding') },
+      { label: 'Product Suggestions', keywords: 'product suggestions ideas seo research demand signals', run: () => navigateRail('suggestions') },
+      { label: 'AI Assistant', keywords: 'ai assistant copywriter generate', run: () => navigateRail('assistant') },
+    ];
+
+    const navHits = navTargets
+      .filter((t) => t.label.toLowerCase().includes(q) || t.keywords.includes(q))
+      .slice(0, 5)
+      .map((t, i) => ({
+        id: `nav-${i}`,
+        title: t.label,
+        subtitle: 'Jump to section',
+        badge: 'Page',
+        onSelect: () => { t.run(); setSearchOpen(false); },
+      }));
+    if (navHits.length) groups.push({ label: 'Pages', items: navHits });
+
+    const prodHits = state.products
+      .filter((p) =>
+        p.title.toLowerCase().includes(q) ||
+        p.slug.toLowerCase().includes(q) ||
+        p.category.toLowerCase().includes(q) ||
+        p.tags.some((t) => t.toLowerCase().includes(q))
+      )
+      .slice(0, 5)
+      .map((p) => ({
+        id: `prod-${p.id}`,
+        title: p.title,
+        subtitle: `${p.category} · ₹${p.price} · ${p.publishStatus || 'published'}`,
+        badge: 'Product',
+        onSelect: () => {
+          setTab('products');
+          setActiveCoupons(false);
+          setEditorTarget({ mode: 'edit', productId: p.id });
+          setSearchOpen(false);
+        },
+      }));
+    if (prodHits.length) groups.push({ label: 'Products', items: prodHits });
+
+    const couponHits = state.coupons
+      .filter((c) => c.code.toLowerCase().includes(q) || c.description.toLowerCase().includes(q))
+      .slice(0, 5)
+      .map((c) => ({
+        id: `cpn-${c.code}`,
+        title: `${c.code} · ${c.discountPercent}% off`,
+        subtitle: `Min ₹${c.minOrder}${c.isWelcome ? ' · Welcome Popup' : ''} · ${c.active ? 'Active' : 'Paused'}`,
+        badge: 'Coupon',
+        onSelect: () => { navigateRail('products', 'admin-coupons-section'); setSearchOpen(false); },
+      }));
+    if (couponHits.length) groups.push({ label: 'Coupons', items: couponHits });
+
+    const orderHits = state.orders
+      .filter((o) =>
+        o.orderNumber.toLowerCase().includes(q) ||
+        o.customerName.toLowerCase().includes(q) ||
+        o.customerEmail.toLowerCase().includes(q) ||
+        (o.paymentMethod ?? '').toLowerCase().includes(q) ||
+        (o.razorpayPaymentId ?? '').toLowerCase().includes(q) ||
+        (o.razorpayOrderId ?? '').toLowerCase().includes(q) ||
+        o.status.toLowerCase().includes(q)
+      )
+      .slice(0, 5)
+      .map((o) => ({
+        id: `ord-${o.id}`,
+        title: `${o.orderNumber} · ${o.customerName}`,
+        subtitle: `₹${o.total} · ${o.status.toUpperCase()} · ${o.paymentMethod || 'online'}`,
+        badge: 'Order',
+        onSelect: () => {
+          setOrderSearch(o.orderNumber);
+          setOrderStatusFilter('all');
+          setOrdersPage(1);
+          navigateRail('orders');
+          setSearchOpen(false);
+        },
+      }));
+    if (orderHits.length) groups.push({ label: 'Orders & Payments', items: orderHits });
+
+    const custHits = state.crmCustomers
+      .filter((c) =>
+        c.name.toLowerCase().includes(q) ||
+        c.email.toLowerCase().includes(q) ||
+        c.segment.toLowerCase().includes(q) ||
+        c.tags.some((t) => t.toLowerCase().includes(q))
+      )
+      .slice(0, 4)
+      .map((c) => ({
+        id: `cust-${c.id}`,
+        title: c.name,
+        subtitle: `${c.email} · ${c.segment}`,
+        badge: 'Customer',
+        onSelect: () => {
+          setCrmSearch(c.email);
+          setCrmSegmentFilter('all');
+          setCrmPage(1);
+          navigateRail('crm');
+          setSearchOpen(false);
+        },
+      }));
+    if (custHits.length) groups.push({ label: 'Customers', items: custHits });
+
+    const ticketHits = state.tickets
+      .filter((t) =>
+        t.name.toLowerCase().includes(q) ||
+        t.email.toLowerCase().includes(q) ||
+        t.subject.toLowerCase().includes(q)
+      )
+      .slice(0, 4)
+      .map((t) => ({
+        id: `tkt-${t.id}`,
+        title: t.subject,
+        subtitle: `${t.name} · ${t.email} · ${t.status}`,
+        badge: 'Ticket',
+        onSelect: () => {
+          setSupportSearch(t.email);
+          setTicketStatusFilter('all');
+          setTicketsPage(1);
+          navigateRail('support');
+          setSearchOpen(false);
+        },
+      }));
+    if (ticketHits.length) groups.push({ label: 'Support Tickets', items: ticketHits });
+
+    const postHits = state.posts
+      .filter((p) =>
+        p.title.toLowerCase().includes(q) ||
+        p.slug.toLowerCase().includes(q) ||
+        (p.category ?? '').toLowerCase().includes(q)
+      )
+      .slice(0, 4)
+      .map((p) => ({
+        id: `post-${p.id}`,
+        title: p.title,
+        subtitle: p.category || 'Blog post',
+        badge: 'Blog',
+        onSelect: () => { navigateRail('blog'); setSearchOpen(false); },
+      }));
+    if (postHits.length) groups.push({ label: 'Blog Posts', items: postHits });
+
+    const emailHits = state.emailLogs
+      .filter((e) =>
+        e.to.toLowerCase().includes(q) ||
+        e.subject.toLowerCase().includes(q) ||
+        e.category.toLowerCase().includes(q)
+      )
+      .slice(0, 4)
+      .map((e) => ({
+        id: `eml-${e.id}`,
+        title: e.subject,
+        subtitle: `${e.to} · ${e.category}`,
+        badge: 'Email',
+        onSelect: () => { navigateRail('emails'); setSearchOpen(false); },
+      }));
+    if (emailHits.length) groups.push({ label: 'Email Log', items: emailHits });
+
+    return groups;
+  }, [globalSearch, state.products, state.coupons, state.orders, state.crmCustomers, state.tickets, state.posts, state.emailLogs]);
+
+  const totalSearchHits = globalSearchGroups.reduce((sum, g) => sum + g.items.length, 0);
 
   return (
     <div
@@ -678,21 +877,70 @@ ${state.seoEntries.filter((s) => !s.noindex).map((s) => `  <url><loc>${s.canonic
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
-            {/* Search Pill */}
-            <div className="relative flex-1 sm:flex-none sm:w-64">
-              <Search className="w-4 h-4 text-muted absolute left-3.5 top-1/2 -translate-y-1/2" aria-hidden="true" />
+            {/* Global Search Pill */}
+            <div ref={searchBoxRef} className="relative flex-1 sm:flex-none sm:w-72">
+              <Search className="w-4 h-4 text-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
               <input
                 ref={searchInputRef}
                 type="search"
                 value={globalSearch}
+                onFocus={() => setSearchOpen(true)}
                 onChange={(e) => handleGlobalSearchChange(e.target.value)}
-                placeholder="Search..."
+                placeholder="Search anything..."
                 aria-label="Search store dashboard"
                 className="w-full rounded-full bg-card border border-line/80 pl-10 pr-12 py-2.5 text-xs text-ink placeholder:text-muted/70 shadow-[var(--shadow-soft)] focus:outline-none focus:border-terracotta"
               />
-              <span className="hidden sm:inline-block absolute right-3.5 top-1/2 -translate-y-1/2 text-[10px] font-medium text-muted pointer-events-none">
-                ⌘K
-              </span>
+              {globalSearch ? (
+                <button
+                  type="button"
+                  aria-label="Clear search"
+                  onClick={() => {
+                    handleGlobalSearchChange('');
+                    searchInputRef.current?.focus();
+                  }}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-[11px] font-bold text-muted hover:text-ink cursor-pointer"
+                >
+                  ×
+                </button>
+              ) : (
+                <span className="hidden sm:inline-block absolute right-3.5 top-1/2 -translate-y-1/2 text-[10px] font-medium text-muted pointer-events-none">
+                  ⌘K
+                </span>
+              )}
+
+              {searchOpen && globalSearch.trim().length > 0 && (
+                <div className="absolute right-0 mt-2 w-[min(92vw,420px)] max-h-[65vh] overflow-y-auto rounded-2xl bg-card border border-line shadow-[0_18px_50px_rgba(61,48,40,0.18)] z-50 p-2 space-y-2">
+                  {totalSearchHits === 0 ? (
+                    <div className="px-3 py-6 text-center text-xs text-muted">
+                      No results for &ldquo;{globalSearch.trim()}&rdquo; across products, orders, coupons, customers, blog, or emails.
+                    </div>
+                  ) : (
+                    globalSearchGroups.map((group) => (
+                      <div key={group.label} className="space-y-1">
+                        <div className="px-2.5 pt-1 text-[10px] font-semibold uppercase tracking-wider text-muted">
+                          {group.label}
+                        </div>
+                        {group.items.map((item) => (
+                          <button
+                            key={item.id}
+                            type="button"
+                            onClick={item.onSelect}
+                            className="w-full text-left px-3 py-2 rounded-xl hover:bg-cream transition-colors flex items-center justify-between gap-2 cursor-pointer"
+                          >
+                            <div className="min-w-0">
+                              <div className="text-xs font-semibold text-ink truncate">{item.title}</div>
+                              <div className="text-[11px] text-muted truncate">{item.subtitle}</div>
+                            </div>
+                            <span className="shrink-0 px-2 py-0.5 rounded-full bg-cream border border-line text-[10px] font-medium text-muted">
+                              {item.badge}
+                            </span>
+                          </button>
+                        ))}
+                      </div>
+                    ))
+                  )}
+                </div>
+              )}
             </div>
 
             {/* Notification Bell */}
@@ -1173,6 +1421,24 @@ ${state.seoEntries.filter((s) => !s.noindex).map((s) => `  <url><loc>${s.canonic
                 <option value="pending">Pending</option>
                 <option value="refunded">Refunded</option>
               </select>
+              {onSyncRazorpayOrders && (
+                <button
+                  type="button"
+                  disabled={syncingRazorpay}
+                  onClick={async () => {
+                    setSyncingRazorpay(true);
+                    try {
+                      await onSyncRazorpayOrders();
+                    } finally {
+                      setSyncingRazorpay(false);
+                    }
+                  }}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-olive text-white text-xs font-medium hover:opacity-90 cursor-pointer disabled:opacity-60"
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 ${syncingRazorpay ? 'animate-spin' : ''}`} />
+                  <span>{syncingRazorpay ? 'Syncing…' : 'Sync Razorpay'}</span>
+                </button>
+              )}
               <button type="button" onClick={handleExportOrders} className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-card border border-line text-xs font-medium hover:border-terracotta cursor-pointer">
                 <Download className="w-3.5 h-3.5" />
                 <span>Export CSV ({filteredOrders.length})</span>

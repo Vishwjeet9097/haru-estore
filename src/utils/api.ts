@@ -799,6 +799,16 @@ export async function adminDeleteReview(productId: string, reviewId: string) {
   );
 }
 
+export async function adminSyncRazorpayOrders(orderId?: string) {
+  return apiFetch<{ ok: boolean; checked: number; updated: number; orders: Order[] }>(
+    '/api/v1/admin/orders/sync-razorpay',
+    {
+      method: 'POST',
+      body: JSON.stringify(orderId ? { orderId } : {}),
+    }
+  );
+}
+
 export async function adminRefundOrder(orderId: string) {
   return apiFetch<{ order: Order }>(`/api/v1/admin/orders/${encodeURIComponent(orderId)}/refund`, {
     method: 'POST',

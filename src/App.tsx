@@ -36,6 +36,7 @@ import {
   adminDuplicateProduct,
   adminPurgeDemo,
   adminRefundOrder,
+  adminSyncRazorpayOrders,
   adminResetOrderDownloads,
   adminRestorePost,
   adminRestoreTrashItem,
@@ -826,6 +827,23 @@ export default function App() {
                   title: 'Delete failed',
                 })
               );
+          }}
+          onSyncRazorpayOrders={async () => {
+            try {
+              const res = await adminSyncRazorpayOrders();
+              setState((prev) => ({ ...prev, orders: res.orders }));
+              showToast(
+                res.updated > 0
+                  ? `Synced ${res.updated} order${res.updated === 1 ? '' : 's'} from Razorpay (checked ${res.checked}).`
+                  : `All ${res.checked} Razorpay order${res.checked === 1 ? '' : 's'} are already up to date.`,
+                { sticker: 'bear', title: 'Razorpay synced' }
+              );
+            } catch (err) {
+              showToast(err instanceof Error ? err.message : 'Could not sync Razorpay orders.', {
+                tone: 'error',
+                title: 'Sync failed',
+              });
+            }
           }}
           onRefundOrder={(orderId) => {
             adminRefundOrder(orderId)
