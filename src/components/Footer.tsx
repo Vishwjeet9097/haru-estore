@@ -1,19 +1,40 @@
 import { FormEvent, useState } from 'react';
 import { Lock } from 'lucide-react';
-import { RouteView, SiteSettings } from '../types';
+import { NavigationMenusConfig, NavMenuItem, RouteView, SiteSettings } from '../types';
+import { DEFAULT_NAVIGATION_MENUS } from '../data/uiDefaults';
 import { BrandLogo } from './BrandLogo';
 
 interface FooterProps {
   settings: SiteSettings;
-  onNavigate: (view: RouteView, extra?: { category?: string }) => void;
+  menus?: NavigationMenusConfig;
+  onNavigate: (view: RouteView, extra?: { category?: string; productSlug?: string; postSlug?: string }) => void;
   onSubscribe: (name: string, email: string, consent18: boolean) => void;
 }
 
-export function Footer({ settings, onNavigate, onSubscribe }: FooterProps) {
+export function Footer({ settings, menus, onNavigate, onSubscribe }: FooterProps) {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [consent, setConsent] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+
+  const shopLinks: NavMenuItem[] = (menus?.footerShop?.length ? menus.footerShop : DEFAULT_NAVIGATION_MENUS.footerShop).filter(
+    (item) => item.enabled !== false
+  );
+  const helpfulLinks: NavMenuItem[] = (
+    menus?.footerHelpful?.length ? menus.footerHelpful : DEFAULT_NAVIGATION_MENUS.footerHelpful
+  ).filter((item) => item.enabled !== false);
+
+  const openMenuItem = (item: NavMenuItem) => {
+    if (item.externalUrl && /^https?:\/\//i.test(item.externalUrl)) {
+      window.open(item.externalUrl, '_blank', 'noopener,noreferrer');
+      return;
+    }
+    onNavigate(item.view, {
+      ...(item.category ? { category: item.category } : {}),
+      ...(item.productSlug ? { productSlug: item.productSlug } : {}),
+      ...(item.postSlug ? { postSlug: item.postSlug } : {}),
+    });
+  };
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
@@ -55,22 +76,26 @@ export function Footer({ settings, onNavigate, onSubscribe }: FooterProps) {
           <div className="md:col-span-2 space-y-3">
             <h3 className="text-sm font-semibold text-ink">Shop</h3>
             <ul className="space-y-2 text-sm text-muted">
-              <li><button type="button" onClick={() => onNavigate('shop', { category: 'all' })} className="hover:text-terracotta cursor-pointer">All Downloads</button></li>
-              <li><button type="button" onClick={() => onNavigate('kids-learning')} className="hover:text-terracotta cursor-pointer">Kids Learning</button></li>
-              <li><button type="button" onClick={() => onNavigate('shop', { category: 'calendars-2027' })} className="hover:text-terracotta cursor-pointer">2027 Calendars</button></li>
-              <li><button type="button" onClick={() => onNavigate('shop', { category: 'planners' })} className="hover:text-terracotta cursor-pointer">Planners</button></li>
-              <li><button type="button" onClick={() => onNavigate('shop', { category: 'ebooks' })} className="hover:text-terracotta cursor-pointer">E-books</button></li>
-              <li><button type="button" onClick={() => onNavigate('freebies')} className="hover:text-terracotta cursor-pointer">Freebies</button></li>
+              {shopLinks.map((item) => (
+                <li key={item.id || item.label}>
+                  <button type="button" onClick={() => openMenuItem(item)} className="hover:text-terracotta cursor-pointer">
+                    {item.label}
+                  </button>
+                </li>
+              ))}
             </ul>
           </div>
 
           <div className="md:col-span-2 space-y-3">
             <h3 className="text-sm font-semibold text-ink">Helpful</h3>
             <ul className="space-y-2 text-sm text-muted">
-              <li><button type="button" onClick={() => onNavigate('about')} className="hover:text-terracotta cursor-pointer">About Haru</button></li>
-              <li><button type="button" onClick={() => onNavigate('journal')} className="hover:text-terracotta cursor-pointer">Blog</button></li>
-              <li><button type="button" onClick={() => onNavigate('faq')} className="hover:text-terracotta cursor-pointer">FAQ</button></li>
-              <li><button type="button" onClick={() => onNavigate('contact')} className="hover:text-terracotta cursor-pointer">Contact</button></li>
+              {helpfulLinks.map((item) => (
+                <li key={item.id || item.label}>
+                  <button type="button" onClick={() => openMenuItem(item)} className="hover:text-terracotta cursor-pointer">
+                    {item.label}
+                  </button>
+                </li>
+              ))}
             </ul>
           </div>
 

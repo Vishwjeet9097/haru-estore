@@ -1,14 +1,16 @@
 import { useState } from 'react';
 import { Heart, Menu, Search, ShoppingBag, User, X } from 'lucide-react';
-import { RouteView, SiteSettings } from '../types';
+import { NavigationMenusConfig, NavMenuItem, RouteView, SiteSettings } from '../types';
+import { DEFAULT_NAVIGATION_MENUS } from '../data/uiDefaults';
 import { BrandLogo } from './BrandLogo';
 
 interface HeaderProps {
   settings: SiteSettings;
+  menus?: NavigationMenusConfig;
   route: RouteView;
   cartCount: number;
   wishlistCount: number;
-  onNavigate: (view: RouteView, extra?: { category?: string }) => void;
+  onNavigate: (view: RouteView, extra?: { category?: string; productSlug?: string; postSlug?: string }) => void;
   onOpenCart: () => void;
   onOpenSearch: () => void;
   onDismissAnnouncement: () => void;
@@ -16,6 +18,7 @@ interface HeaderProps {
 
 export function Header({
   settings,
+  menus,
   route,
   cartCount,
   wishlistCount,
@@ -26,15 +29,22 @@ export function Header({
 }: HeaderProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
 
-  const navItems: Array<{ label: string; view: RouteView; category?: string }> = [
-    { label: 'Shop', view: 'shop', category: 'all' },
-    { label: 'Kids Learning', view: 'kids-learning' },
-    { label: 'Calendars', view: 'shop', category: 'calendars-2027' },
-    { label: 'Planners', view: 'shop', category: 'planners' },
-    { label: 'E-books', view: 'shop', category: 'ebooks' },
-    { label: 'Freebies', view: 'freebies' },
-    { label: 'Blog', view: 'journal' },
-  ];
+  const navItems: NavMenuItem[] = (menus?.header?.length ? menus.header : DEFAULT_NAVIGATION_MENUS.header).filter(
+    (item) => item.enabled !== false
+  );
+
+  const handleNavItem = (item: NavMenuItem) => {
+    setMobileOpen(false);
+    if (item.externalUrl && /^https?:\/\//i.test(item.externalUrl)) {
+      window.open(item.externalUrl, '_blank', 'noopener,noreferrer');
+      return;
+    }
+    onNavigate(item.view, {
+      ...(item.category ? { category: item.category } : {}),
+      ...(item.productSlug ? { productSlug: item.productSlug } : {}),
+      ...(item.postSlug ? { postSlug: item.postSlug } : {}),
+    });
+  };
 
   const handleNav = (view: RouteView, category?: string) => {
     onNavigate(view, category ? { category } : undefined);
@@ -81,9 +91,9 @@ export function Header({
                 (item.view === 'shop' && route === 'shop' && item.category === 'all');
               return (
                 <button
-                  key={item.label}
+                  key={item.id || item.label}
                   type="button"
-                  onClick={() => handleNav(item.view, item.category)}
+                  onClick={() => handleNavItem(item)}
                   className={`whitespace-nowrap shrink-0 pb-0.5 transition-colors cursor-pointer border-b ${
                     isActive
                       ? 'text-ink border-terracotta'
@@ -153,9 +163,9 @@ export function Header({
             <div className="grid grid-cols-2 gap-1">
               {navItems.map((item) => (
                 <button
-                  key={item.label}
+                  key={item.id || item.label}
                   type="button"
-                  onClick={() => handleNav(item.view, item.category)}
+                  onClick={() => handleNavItem(item)}
                   className="text-left px-3 py-2.5 rounded-xl text-sm font-medium text-ink hover:bg-cream transition-colors cursor-pointer"
                 >
                   {item.label}

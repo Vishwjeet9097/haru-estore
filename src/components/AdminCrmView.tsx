@@ -17,13 +17,17 @@ import {
   AppState,
   CategorySlug,
   CrmCustomer,
+  JournalPost,
   LogoMode,
+  NavigationMenusConfig,
   Order,
   Product,
   RedirectRule,
   SiteSettings,
   SupportTicket,
   ThemeTokens,
+  TrashEntityType,
+  UiConfigSettings,
 } from '../types';
 import { LARAVEL_PHASES } from '../data/laravelBlueprint';
 import { formatINR, formatShortDate } from '../utils/storage';
@@ -31,16 +35,21 @@ import { exportCsv } from '../utils/csv';
 import { showAppToast } from '../utils/toast';
 import { AdminAnalyticsPanel } from './AdminAnalyticsPanel';
 import { AdminAiAssistantPanel } from './AdminAiAssistantPanel';
+import { AdminBlogPanel } from './AdminBlogPanel';
 import { AdminSidebar } from './AdminSidebar';
 import { AdminPagination } from './AdminPagination';
 import { AdminProductsList } from './AdminProductsList';
 import { AdminProductEditor } from './AdminProductEditor';
 import { AdminThemePanel } from './AdminThemePanel';
+import { AdminTrashPanel } from './AdminTrashPanel';
+import { AdminUiMenuPanel } from './AdminUiMenuPanel';
 
 type AdminTab =
   | 'dashboard'
   | 'assistant'
   | 'products'
+  | 'blog'
+  | 'ui-menus'
   | 'orders'
   | 'reviews'
   | 'crm'
@@ -49,6 +58,7 @@ type AdminTab =
   | 'branding'
   | 'seo'
   | 'staff'
+  | 'trash'
   | 'blueprint';
 
 interface AdminCrmViewProps {
@@ -93,6 +103,14 @@ interface AdminCrmViewProps {
   onAddRedirect: (fromPath: string, toPath: string) => Promise<boolean>;
   onRemoveRedirect: (id: string) => void;
   onUpdateSeo: (id: string, metaTitle: string, metaDescription: string, canonicalUrl: string) => void;
+  onSaveUiConfig: (payload: Partial<UiConfigSettings> & { resetToDefault?: boolean }) => Promise<UiConfigSettings | null>;
+  onSaveMenus: (payload: Partial<NavigationMenusConfig> & { resetToDefault?: boolean }) => Promise<NavigationMenusConfig | null>;
+  onCreatePost: (payload: Omit<JournalPost, 'id' | 'slug'> & { slug?: string }) => Promise<boolean>;
+  onUpdatePost: (postId: string, payload: Partial<JournalPost>) => Promise<boolean>;
+  onDeletePost: (postId: string) => Promise<boolean>;
+  onRestorePost: (postId: string) => Promise<boolean>;
+  onPreviewArticle: (slug: string) => void;
+  onRestoreTrashItem: (type: TrashEntityType, id: string) => Promise<boolean>;
   onPurgeDemoData: () => void;
   onResetDemoData: () => void;
 }
@@ -146,6 +164,14 @@ export function AdminCrmView({
   onAddRedirect,
   onRemoveRedirect,
   onUpdateSeo,
+  onSaveUiConfig,
+  onSaveMenus,
+  onCreatePost,
+  onUpdatePost,
+  onDeletePost,
+  onRestorePost,
+  onPreviewArticle,
+  onRestoreTrashItem,
   onPurgeDemoData,
   onResetDemoData,
 }: AdminCrmViewProps) {
@@ -546,6 +572,8 @@ export function AdminCrmView({
   const allTabTitles: Record<AdminTab, string> = {
     dashboard: 'Store Dashboard',
     products: activeCoupons ? 'Coupons & Offers' : 'Products & Coupons',
+    blog: 'Blog & Journal Notes',
+    'ui-menus': 'Storefront UI & Menus',
     orders: 'Orders & Refunds',
     reviews: 'Reviews Moderation',
     crm: 'Customers CRM',
@@ -554,6 +582,7 @@ export function AdminCrmView({
     branding: 'Settings & Theme',
     seo: 'SEO & Redirects',
     staff: 'Staff & Deletions',
+    trash: 'Trash & Soft-Delete Restore',
     assistant: 'AI Assistant',
     blueprint: 'Laravel Files',
   };
@@ -1701,6 +1730,37 @@ ${state.seoEntries.filter((s) => !s.noindex).map((s) => `  <url><loc>${s.canonic
               />
             </div>
           </div>
+        )}
+
+        {/* UI CONFIG & MENUS */}
+        {tab === 'ui-menus' && (
+          <AdminUiMenuPanel
+            uiConfig={state.uiConfig}
+            menus={state.menus}
+            products={state.products}
+            posts={state.posts}
+            brandName={state.settings.brandName}
+            koreanName={state.settings.koreanName}
+            onSaveUiConfig={onSaveUiConfig}
+            onSaveMenus={onSaveMenus}
+          />
+        )}
+
+        {/* BLOG MANAGEMENT */}
+        {tab === 'blog' && (
+          <AdminBlogPanel
+            posts={state.posts}
+            onCreatePost={onCreatePost}
+            onUpdatePost={onUpdatePost}
+            onDeletePost={onDeletePost}
+            onRestorePost={onRestorePost}
+            onPreviewArticle={onPreviewArticle}
+          />
+        )}
+
+        {/* SOFT-DELETE TRASH & RESTORE */}
+        {tab === 'trash' && (
+          <AdminTrashPanel onRestoreItem={onRestoreTrashItem} />
         )}
 
         {/* BLUEPRINT */}

@@ -291,6 +291,88 @@ export interface JournalPost {
   body: string[];
   metaTitle?: string;
   metaDescription?: string;
+  published?: boolean;
+  featured?: boolean;
+  updatedAt?: string;
+  deletedAt?: string;
+}
+
+export interface FeaturedReleaseConfig {
+  enabled: boolean;
+  productSlug: string;
+  eyebrow: string;
+  formatLabel: string;
+  headlineTop: string;
+  headlineMain: string;
+  highlights: string[];
+  ctaLabel: string;
+  footnote: string;
+  customBannerUrl?: string;
+  leftPreviewUrl?: string;
+  rightPreviewUrl?: string;
+}
+
+export interface UiSectionsConfig {
+  showHeroBanner: boolean;
+  showFavourites: boolean;
+  showCategories: boolean;
+  showOfferBanner: boolean;
+  showFeaturedRelease: boolean;
+  showHowItWorks: boolean;
+  showNewArrivals: boolean;
+  showJournal: boolean;
+}
+
+export interface UiHeadingsConfig {
+  favouritesEyebrow: string;
+  favouritesTitle: string;
+  categoriesEyebrow: string;
+  categoriesTitle: string;
+  newArrivalsEyebrow: string;
+  newArrivalsTitle: string;
+  journalEyebrow: string;
+  journalTitle: string;
+}
+
+export interface UiConfigSettings {
+  featuredRelease: FeaturedReleaseConfig;
+  sections: UiSectionsConfig;
+  headings: UiHeadingsConfig;
+}
+
+export interface NavMenuItem {
+  id: string;
+  label: string;
+  view: RouteView;
+  category?: string;
+  productSlug?: string;
+  postSlug?: string;
+  externalUrl?: string;
+  enabled: boolean;
+  sortOrder?: number;
+}
+
+export interface NavigationMenusConfig {
+  header: NavMenuItem[];
+  footerShop: NavMenuItem[];
+  footerHelpful: NavMenuItem[];
+}
+
+export type TrashEntityType =
+  | 'products'
+  | 'coupons'
+  | 'posts'
+  | 'customers'
+  | 'tickets'
+  | 'leads'
+  | 'redirects';
+
+export interface AdminTrashItem {
+  type: TrashEntityType;
+  id: string;
+  title: string;
+  subtitle: string;
+  deletedAt?: string;
 }
 
 export interface FaqItem {
@@ -421,6 +503,8 @@ export interface SiteSettings {
 
 export interface AppState {
   settings: SiteSettings;
+  uiConfig?: UiConfigSettings;
+  menus?: NavigationMenusConfig;
   products: Product[];
   coupons: Coupon[];
   cart: CartItem[];

@@ -22,11 +22,13 @@ import {
   adminBulkProducts,
   adminCreateCoupon,
   adminCreateCustomer,
+  adminCreatePost,
   adminCreateProduct,
   adminCreateRedirect,
   adminDeleteCoupon,
   adminDeleteCustomer,
   adminDeleteLead,
+  adminDeletePost,
   adminDeleteProduct,
   adminDeleteRedirect,
   adminDeleteReview,
@@ -35,13 +37,18 @@ import {
   adminPurgeDemo,
   adminRefundOrder,
   adminResetOrderDownloads,
+  adminRestorePost,
+  adminRestoreTrashItem,
   adminUpdateCoupon,
   adminUpdateCustomer,
+  adminUpdateMenus,
+  adminUpdatePost,
   adminUpdateProduct,
   adminUpdateReview,
   adminUpdateSeo,
   adminUpdateSettings,
   adminUpdateTicket,
+  adminUpdateUiConfig,
   apiLogout,
   ApiUser,
   downloadFreebiePdf,
@@ -156,7 +163,7 @@ export default function App() {
   // Fetch authoritative published catalog & active Sanctum session on mount
   useEffect(() => {
     fetchPublicCatalog()
-      .then(({ products, posts, faqs, coupons, settings }) => {
+      .then(({ products, posts, faqs, coupons, settings, uiConfig, menus }) => {
         setState((prev) => ({
           ...prev,
           products,
@@ -164,6 +171,8 @@ export default function App() {
           faqs: faqs?.length ? faqs : prev.faqs,
           coupons: coupons?.length ? coupons : prev.coupons,
           settings: { ...prev.settings, ...settings },
+          uiConfig: uiConfig ?? prev.uiConfig,
+          menus: menus ?? prev.menus,
         }));
       })
       .catch(() => {
@@ -461,8 +470,11 @@ export default function App() {
         activityLog: overview.activityLog,
         seoEntries: overview.seoEntries || prev.seoEntries,
         redirects: overview.redirects || prev.redirects,
+        posts: overview.posts?.length ? overview.posts : prev.posts,
         staff: overview.staff?.length ? overview.staff : prev.staff,
         settings: { ...prev.settings, ...overview.settings },
+        uiConfig: overview.uiConfig ?? prev.uiConfig,
+        menus: overview.menus ?? prev.menus,
       }));
     } catch {
       // Admin view will still render with current state
@@ -957,6 +969,135 @@ export default function App() {
                 });
               });
           }}
+          onSaveUiConfig={async (payload) => {
+            try {
+              const { uiConfig } = await adminUpdateUiConfig(payload);
+              setState((prev) => ({ ...prev, uiConfig }));
+              showToast(payload.resetToDefault ? 'Storefront UI config reset to defaults.' : 'Storefront UI config saved.', {
+                sticker: 'butterfly',
+                title: 'UI config saved',
+              });
+              return uiConfig;
+            } catch (err) {
+              showToast(err instanceof Error ? err.message : 'Could not save UI config.', {
+                tone: 'error',
+                title: 'UI config failed',
+              });
+              return null;
+            }
+          }}
+          onSaveMenus={async (payload) => {
+            try {
+              const { menus } = await adminUpdateMenus(payload);
+              setState((prev) => ({ ...prev, menus }));
+              showToast(payload.resetToDefault ? 'Navigation menus reset to defaults.' : 'Navigation menus saved.', {
+                sticker: 'panda',
+                title: 'Menus saved',
+              });
+              return menus;
+            } catch (err) {
+              showToast(err instanceof Error ? err.message : 'Could not save menus.', {
+                tone: 'error',
+                title: 'Menus save failed',
+              });
+              return null;
+            }
+          }}
+          onCreatePost={async (payload) => {
+            try {
+              const { post } = await adminCreatePost(payload);
+              setState((prev) => {
+                const rest = post.featured ? prev.posts.map((p) => ({ ...p, featured: false })) : prev.posts;
+                return { ...prev, posts: [post, ...rest] };
+              });
+              showToast(`Saved journal post "${post.title}".`, { sticker: 'bear', title: 'Post saved' });
+              return true;
+            } catch (err) {
+              showToast(err instanceof Error ? err.message : 'Could not save post.', {
+                tone: 'error',
+                title: 'Post save failed',
+              });
+              return false;
+            }
+          }}
+          onUpdatePost={async (postId, payload) => {
+            try {
+              const { post } = await adminUpdatePost(postId, payload);
+              setState((prev) => ({
+                ...prev,
+                posts: prev.posts.map((p) => {
+                  if (p.id === post.id) return post;
+                  return post.featured ? { ...p, featured: false } : p;
+                }),
+              }));
+              showToast(`Updated "${post.title}".`, { sticker: 'bear', title: 'Post updated' });
+              return true;
+            } catch (err) {
+              showToast(err instanceof Error ? err.message : 'Could not update post.', {
+                tone: 'error',
+                title: 'Update failed',
+              });
+              return false;
+            }
+          }}
+          onDeletePost={async (postId) => {
+            try {
+              await adminDeletePost(postId);
+              setState((prev) => ({ ...prev, posts: prev.posts.filter((p) => p.id !== postId) }));
+              showToast('Post moved to Trash.', { sticker: 'panda', title: 'Post moved to Trash' });
+              return true;
+            } catch (err) {
+              showToast(err instanceof Error ? err.message : 'Could not delete post.', {
+                tone: 'error',
+                title: 'Delete failed',
+              });
+              return false;
+            }
+          }}
+          onRestorePost={async (postId) => {
+            try {
+              const { post } = await adminRestorePost(postId);
+              setState((prev) => ({
+                ...prev,
+                posts: [post, ...prev.posts.filter((p) => p.id !== post.id)],
+              }));
+              showToast(`Restored "${post.title}".`, { sticker: 'butterfly', title: 'Post restored' });
+              return true;
+            } catch (err) {
+              showToast(err instanceof Error ? err.message : 'Could not restore post.', {
+                tone: 'error',
+                title: 'Restore failed',
+              });
+              return false;
+            }
+          }}
+          onPreviewArticle={(slug) => {
+            handleNavigate('article', { postSlug: slug });
+          }}
+          onRestoreTrashItem={async (type, id) => {
+            try {
+              await adminRestoreTrashItem(type, id);
+              const overview = await fetchAdminOverview();
+              setState((prev) => ({
+                ...prev,
+                products: overview.products,
+                coupons: overview.coupons,
+                crmCustomers: overview.crmCustomers,
+                leads: overview.leads,
+                tickets: overview.tickets,
+                redirects: overview.redirects || prev.redirects,
+                posts: overview.posts?.length ? overview.posts : prev.posts,
+              }));
+              showToast('Record restored from Trash.', { sticker: 'butterfly', title: 'Restored' });
+              return true;
+            } catch (err) {
+              showToast(err instanceof Error ? err.message : 'Could not restore record.', {
+                tone: 'error',
+                title: 'Restore failed',
+              });
+              return false;
+            }
+          }}
           onPurgeDemoData={handlePurgeDemoData}
           onResetDemoData={() => {
             setState(resetAppState());
@@ -969,7 +1110,8 @@ export default function App() {
     );
   }
 
-  const activePost = state.posts.find((p) => p.slug === activePostSlug) || state.posts[0];
+  const publishedPosts = state.posts.filter((p) => p.published !== false);
+  const activePost = publishedPosts.find((p) => p.slug === activePostSlug) || publishedPosts[0] || state.posts[0];
   const infoRoutes: RouteView[] = [
     'about', 'contact', 'faq', 'terms', 'privacy', 'refund', 'digital-delivery',
     'licence', 'cookies', 'disclaimer', 'copyright', 'grievance', 'childrens-privacy', 'not-found',
@@ -979,6 +1121,7 @@ export default function App() {
     <div className="min-h-screen flex flex-col bg-cream text-ink">
       <Header
         settings={state.settings}
+        menus={state.menus}
         route={route}
         cartCount={cartCount}
         wishlistCount={state.wishlist.length}
@@ -1016,12 +1159,12 @@ export default function App() {
           <FreebiesView state={state} onUnlockFreebie={handleUnlockFreebie} onDownloadFreebie={handleDownloadFreebie} />
         )}
         {route === 'journal' && (
-          <JournalView posts={state.posts} onOpenPost={(slug) => handleNavigate('article', { postSlug: slug })} />
+          <JournalView posts={publishedPosts} onOpenPost={(slug) => handleNavigate('article', { postSlug: slug })} />
         )}
         {route === 'article' && activePost && (
           <ArticleView
             post={activePost}
-            allPosts={state.posts}
+            allPosts={publishedPosts}
             products={state.products}
             onBack={() => handleNavigate('journal')}
             onOpenPost={(slug) => handleNavigate('article', { postSlug: slug })}
@@ -1067,7 +1210,7 @@ export default function App() {
         )}
       </main>
 
-      <Footer settings={state.settings} onNavigate={handleNavigate} onSubscribe={handleSubscribe} />
+      <Footer settings={state.settings} menus={state.menus} onNavigate={handleNavigate} onSubscribe={handleSubscribe} />
 
       <AmbientPaperBuddies routeKey={route} />
 

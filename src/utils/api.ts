@@ -1,5 +1,6 @@
 import {
   ActivityEntry,
+  AdminTrashItem,
   CategoryInfo,
   Coupon,
   CrmCustomer,
@@ -7,6 +8,7 @@ import {
   EmailLogEntry,
   FaqItem,
   JournalPost,
+  NavigationMenusConfig,
   NewsletterLead,
   Order,
   PaymentMethod,
@@ -17,6 +19,8 @@ import {
   SiteSettings,
   StaffMember,
   SupportTicket,
+  TrashEntityType,
+  UiConfigSettings,
 } from '../types';
 import {
   createEphemeralSession,
@@ -287,7 +291,17 @@ export async function fetchPublicCatalog() {
     faqs: FaqItem[];
     coupons: Coupon[];
     settings: SiteSettings;
+    uiConfig?: UiConfigSettings;
+    menus?: NavigationMenusConfig;
   }>('/api/v1/catalog');
+}
+
+export async function fetchUiConfig() {
+  return apiFetch<{ uiConfig: UiConfigSettings }>('/api/v1/ui-config');
+}
+
+export async function fetchNavigationMenus() {
+  return apiFetch<{ menus: NavigationMenusConfig }>('/api/v1/menus');
 }
 
 export async function submitProductReview(
@@ -413,7 +427,11 @@ export async function fetchAdminOverview() {
     redirects: RedirectRule[];
     staff: StaffMember[];
     settings: SiteSettings;
+    uiConfig?: UiConfigSettings;
+    menus?: NavigationMenusConfig;
+    posts?: JournalPost[];
     usersCount: number;
+    trashCounts?: Record<string, number>;
   }>('/api/v1/admin/overview');
 }
 
@@ -872,4 +890,77 @@ export async function generateAdminAi(input: {
     method: 'POST',
     body: JSON.stringify(input),
   });
+}
+
+// Separate Admin APIs: Storefront UI Config, Navigation Menus, Blog CMS, Soft-Delete Trash
+export async function adminFetchUiConfig() {
+  return apiFetch<{ uiConfig: UiConfigSettings }>('/api/v1/admin/ui-config');
+}
+
+export async function adminUpdateUiConfig(
+  payload: Partial<UiConfigSettings> & { resetToDefault?: boolean }
+) {
+  return apiFetch<{ uiConfig: UiConfigSettings }>('/api/v1/admin/ui-config', {
+    method: 'PUT',
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function adminFetchMenus() {
+  return apiFetch<{ menus: NavigationMenusConfig }>('/api/v1/admin/menus');
+}
+
+export async function adminUpdateMenus(
+  payload: Partial<NavigationMenusConfig> & { resetToDefault?: boolean }
+) {
+  return apiFetch<{ menus: NavigationMenusConfig }>('/api/v1/admin/menus', {
+    method: 'PUT',
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function adminListPosts(mode: 'active' | 'trashed' | 'all' = 'active') {
+  const qs = mode === 'trashed' ? '?trashed=1' : mode === 'all' ? '?withTrashed=1' : '';
+  return apiFetch<{ posts: JournalPost[] }>(`/api/v1/admin/posts${qs}`);
+}
+
+export async function adminCreatePost(
+  payload: Omit<JournalPost, 'id' | 'slug'> & { slug?: string }
+) {
+  return apiFetch<{ post: JournalPost }>('/api/v1/admin/posts', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function adminUpdatePost(postId: string, payload: Partial<JournalPost>) {
+  return apiFetch<{ post: JournalPost }>(`/api/v1/admin/posts/${encodeURIComponent(postId)}`, {
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function adminDeletePost(postId: string) {
+  return apiFetch<{ ok: boolean }>(`/api/v1/admin/posts/${encodeURIComponent(postId)}`, {
+    method: 'DELETE',
+  });
+}
+
+export async function adminRestorePost(postId: string) {
+  return apiFetch<{ post: JournalPost }>(`/api/v1/admin/posts/${encodeURIComponent(postId)}/restore`, {
+    method: 'POST',
+  });
+}
+
+export async function adminFetchTrash(type: TrashEntityType | 'all' = 'all') {
+  return apiFetch<{ items: AdminTrashItem[] }>(
+    `/api/v1/admin/trash?type=${encodeURIComponent(type)}`
+  );
+}
+
+export async function adminRestoreTrashItem(type: TrashEntityType, id: string) {
+  return apiFetch<{ ok: boolean }>(
+    `/api/v1/admin/trash/${encodeURIComponent(type)}/${encodeURIComponent(id)}/restore`,
+    { method: 'POST' }
+  );
 }

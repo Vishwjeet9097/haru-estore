@@ -75,7 +75,16 @@ export function HomeView({
   const bundleProduct = activeProducts.find((p) => p.isBundle);
   const freebieProduct = state.products.find((p) => p.isFree && p.publishStatus === 'published');
   const activeCoupon = state.coupons.find((c) => c.active);
-  const calendarB = state.products.find((p) => p.productKey === 'B' && p.publishStatus === 'published');
+  const uiConfig = state.uiConfig;
+  const sections = uiConfig?.sections;
+  const headings = uiConfig?.headings;
+  const featuredRelease = uiConfig?.featuredRelease;
+  const featuredSlug = featuredRelease?.productSlug;
+  const calendarB =
+    (featuredSlug ? state.products.find((p) => p.slug === featuredSlug && p.publishStatus === 'published') : undefined) ||
+    state.products.find((p) => p.productKey === 'B' && p.publishStatus === 'published') ||
+    activeProducts[0];
+  const visiblePosts = state.posts.filter((p) => p.published !== false);
 
   // Hide verified reviews completely until genuine, approved, non-demo verified buyer reviews exist
   const verifiedReviews = useMemo(
@@ -116,21 +125,24 @@ export function HomeView({
   return (
     <div className="space-y-16 sm:space-y-20 animate-fade-soft">
       {/* 1 & 2. HOME HERO BANNER + TRUST STRIP */}
-      <HomeHeroBanner
-        banner={state.settings.heroBanner}
-        products={state.products}
-        heroTitle={state.settings.heroTitle}
-        heroSubtitle={state.settings.heroSubtitle}
-        tagline={state.settings.tagline}
-        onNavigate={onNavigate}
-      />
+      {sections?.showHeroBanner !== false && (
+        <HomeHeroBanner
+          banner={state.settings.heroBanner}
+          products={state.products}
+          heroTitle={state.settings.heroTitle}
+          heroSubtitle={state.settings.heroSubtitle}
+          tagline={state.settings.tagline}
+          onNavigate={onNavigate}
+        />
+      )}
 
       {/* 3. PRODUCT SECTION (Desktop: 5 cards + ~270px optional right column; 3 tablet; 2 mobile) */}
+      {sections?.showFavourites !== false && (
       <section className="max-w-[1360px] mx-auto px-4 sm:px-6 space-y-5">
         <div className="flex items-end justify-between gap-4">
           <div>
-            <p className="text-xs text-primary font-medium mb-1">Reader picks</p>
-            <h2 className="font-display text-2xl sm:text-3xl text-text font-semibold">Favourites</h2>
+            <p className="text-xs text-primary font-medium mb-1">{headings?.favouritesEyebrow || 'Reader picks'}</p>
+            <h2 className="font-display text-2xl sm:text-3xl text-text font-semibold">{headings?.favouritesTitle || 'Favourites'}</h2>
           </div>
           <button
             type="button"
@@ -220,13 +232,15 @@ export function HomeView({
           )}
         </div>
       </section>
+      )}
 
       {/* 4. SHOP BY CATEGORY (matches Hero & ProductCard rhythm, pastel glow, uncropped images) */}
+      {sections?.showCategories !== false && (
       <section className="max-w-[1360px] mx-auto px-4 sm:px-6 space-y-5">
         <div className="flex items-end justify-between gap-4">
           <div>
-            <p className="text-xs text-primary font-medium mb-1">Browse the paper shelves</p>
-            <h2 className="font-display text-2xl sm:text-3xl text-text font-semibold">Shop by category</h2>
+            <p className="text-xs text-primary font-medium mb-1">{headings?.categoriesEyebrow || 'Browse the paper shelves'}</p>
+            <h2 className="font-display text-2xl sm:text-3xl text-text font-semibold">{headings?.categoriesTitle || 'Shop by category'}</h2>
           </div>
           <button
             type="button"
@@ -298,9 +312,12 @@ export function HomeView({
           })}
         </div>
       </section>
+      )}
 
-      {/* 5. OFFER BANNER (real bundle / active coupon only) */}
+      {/* 5. OFFER BANNER & FEATURED RELEASE SHOWCASE */}
+      {(sections?.showOfferBanner !== false || (sections?.showFeaturedRelease !== false && featuredRelease?.enabled !== false && Boolean(calendarB))) && (
       <section className="max-w-7xl mx-auto px-4 sm:px-6 space-y-6">
+        {sections?.showOfferBanner !== false && (
         <div className="rounded-[28px] bg-soft-1 border border-border-token p-7 sm:p-10 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center relative overflow-hidden">
           <BotanicalLeaf className="hidden sm:block absolute -top-4 -right-4 w-32 h-32 text-terracotta/15 pointer-events-none" />
           <div className="lg:col-span-8 space-y-3 relative z-10">
@@ -347,27 +364,31 @@ export function HomeView({
             )}
           </div>
         </div>
+        )}
 
-        {calendarB && (
+        {sections?.showFeaturedRelease !== false && featuredRelease?.enabled !== false && calendarB && (
           <CalendarWideBanner
             product={calendarB}
+            config={featuredRelease}
             brandName={state.settings.brandName}
             koreanName={state.settings.koreanName}
-            ctaLabel="View Calendar & PDF"
+            ctaLabel={featuredRelease?.ctaLabel || 'View Calendar & PDF'}
             onCtaClick={() => onNavigate('product', { productSlug: calendarB.slug })}
           />
         )}
       </section>
+      )}
 
       {/* 6. 4 STEPS: BROWSE, CHOOSE, PAY, DOWNLOAD */}
-      <CuteHowItWorks products={state.products} onNavigate={onNavigate} />
+      {sections?.showHowItWorks !== false && <CuteHowItWorks products={state.products} onNavigate={onNavigate} />}
 
       {/* 7. NEW ARRIVALS */}
+      {sections?.showNewArrivals !== false && (
       <section className="max-w-[1360px] mx-auto px-4 sm:px-6 space-y-5">
         <div className="flex items-end justify-between gap-4">
           <div>
-            <p className="text-xs text-primary font-medium mb-1">Fresh off the studio desk</p>
-            <h2 className="font-display text-2xl sm:text-3xl text-text font-semibold">New arrivals</h2>
+            <p className="text-xs text-primary font-medium mb-1">{headings?.newArrivalsEyebrow || 'Fresh off the studio desk'}</p>
+            <h2 className="font-display text-2xl sm:text-3xl text-text font-semibold">{headings?.newArrivalsTitle || 'New arrivals'}</h2>
           </div>
           <button
             type="button"
@@ -395,13 +416,15 @@ export function HomeView({
           ))}
         </div>
       </section>
+      )}
 
       {/* 8. PARENT & PLANNING TIPS */}
+      {sections?.showJournal !== false && visiblePosts.length > 0 && (
       <section className="max-w-7xl mx-auto px-4 sm:px-6 space-y-8">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div>
-            <p className="text-xs text-terracotta font-medium mb-1">From the Haru journal</p>
-            <h2 className="font-display text-3xl sm:text-4xl text-ink font-semibold">Parent & planning tips</h2>
+            <p className="text-xs text-terracotta font-medium mb-1">{headings?.journalEyebrow || 'From the Haru journal'}</p>
+            <h2 className="font-display text-3xl sm:text-4xl text-ink font-semibold">{headings?.journalTitle || 'Parent & planning tips'}</h2>
           </div>
           <button
             type="button"
@@ -415,11 +438,13 @@ export function HomeView({
 
         {(() => {
           const featuredPost =
-            state.posts.find((p) => p.slug === 'notes-on-slow-paper-living') || state.posts[0];
+            visiblePosts.find((p) => p.featured) ||
+            visiblePosts.find((p) => p.slug === 'notes-on-slow-paper-living') ||
+            visiblePosts[0];
           return (
             <div className="relative rounded-[28px] overflow-hidden border border-line shadow-[var(--shadow-soft)] min-h-[260px] sm:min-h-[320px] flex items-end">
               <img
-                src={IMG_JOURNAL_BANNER}
+                src={resolveMediaUrl(featuredPost?.imageUrl) || IMG_JOURNAL_BANNER}
                 alt="Warm wooden desk with open pastel paper journal, botanical leaves, and morning tea"
                 loading="lazy"
                 referrerPolicy="no-referrer"
@@ -466,7 +491,7 @@ export function HomeView({
         })()}
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {state.posts.slice(0, 3).map((post) => (
+          {visiblePosts.slice(0, 3).map((post) => (
             <button
               key={post.id}
               type="button"
@@ -501,6 +526,7 @@ export function HomeView({
           ))}
         </div>
       </section>
+      )}
 
       {/* 9. VERIFIED REVIEWS (hidden completely until real approved non-demo verified buyer reviews exist) */}
       {verifiedReviews.length > 0 && (
@@ -821,16 +847,22 @@ export function ShopView({
         </div>
       </div>
 
-      {/* Wide Product B Banner inside 2027 Calendars category */}
-      {activeCategory === 'calendars-2027' && (() => {
-        const calendarB = state.products.find((p) => p.productKey === 'B' && p.publishStatus === 'published');
+      {/* Wide Featured Release Banner inside 2027 Calendars category */}
+      {activeCategory === 'calendars-2027' && state.uiConfig?.featuredRelease?.enabled !== false && (() => {
+        const featured = state.uiConfig?.featuredRelease;
+        const calendarB =
+          (featured?.productSlug
+            ? state.products.find((p) => p.slug === featured.productSlug && p.publishStatus === 'published')
+            : undefined) ||
+          state.products.find((p) => p.productKey === 'B' && p.publishStatus === 'published');
         if (!calendarB) return null;
         return (
           <CalendarWideBanner
             product={calendarB}
+            config={featured}
             brandName={state.settings.brandName}
             koreanName={state.settings.koreanName}
-            ctaLabel="Preview & view details"
+            ctaLabel={featured?.ctaLabel || 'Preview & view details'}
             onCtaClick={() => onNavigate('product', { productSlug: calendarB.slug })}
           />
         );

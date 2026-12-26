@@ -1,9 +1,11 @@
 import { FocusEvent, useEffect, useRef, useState } from 'react';
 import {
+  BookOpen,
   Code2,
   Globe,
   Headphones,
   LayoutDashboard,
+  LayoutTemplate,
   LogOut,
   Mail,
   Menu,
@@ -17,6 +19,7 @@ import {
   Sparkles,
   Store,
   Ticket,
+  Trash2,
   Users,
   X,
 } from 'lucide-react';
@@ -25,6 +28,8 @@ export type AdminSidebarTab =
   | 'dashboard'
   | 'assistant'
   | 'products'
+  | 'blog'
+  | 'ui-menus'
   | 'orders'
   | 'reviews'
   | 'crm'
@@ -33,6 +38,7 @@ export type AdminSidebarTab =
   | 'branding'
   | 'seo'
   | 'staff'
+  | 'trash'
   | 'blueprint';
 
 interface SidebarItem {
@@ -108,6 +114,7 @@ export function AdminSidebar({
         { key: 'analytics', id: 'dashboard', label: 'Analytics', icon: LayoutDashboard },
         { key: 'products', id: 'products', label: 'Products', icon: Package },
         { key: 'coupons', id: 'products', label: 'Coupons', icon: Ticket, scrollTo: 'admin-coupons-section' },
+        { key: 'blog', id: 'blog', label: 'Blog Posts', icon: BookOpen },
       ],
     },
     {
@@ -122,9 +129,11 @@ export function AdminSidebar({
     {
       heading: 'System',
       items: [
+        { key: 'ui-menus', id: 'ui-menus', label: 'UI & Menus', icon: LayoutTemplate },
         { key: 'emails', id: 'emails', label: 'Email Log', icon: Mail, badge: emailLogsCount },
         { key: 'seo', id: 'seo', label: 'SEO & Redirects', icon: Globe },
         { key: 'staff', id: 'staff', label: 'Staff & Deletions', icon: Shield },
+        { key: 'trash', id: 'trash', label: 'Trash & Restore', icon: Trash2 },
         { key: 'branding', id: 'branding', label: 'Settings & Theme', icon: Settings },
       ],
     },
