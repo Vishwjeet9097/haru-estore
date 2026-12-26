@@ -14,6 +14,7 @@ import {
 import { AppState, DownloadGrant, Order, PaymentMethod } from '../types';
 import { createServerOrder, fetchPaymentConfig, validateCouponCode, verifyServerPayment } from '../utils/api';
 import { formatINR, formatShortDate } from '../utils/storage';
+import { showAppToast } from '../utils/toast';
 import { BrandLogo } from './BrandLogo';
 
 type PendingOrder = Order & { paymentMode?: 'demo_bypass' | 'razorpay' };
@@ -102,6 +103,10 @@ export function CheckoutView({
       const { coupon } = await validateCouponCode(code, subtotal);
       setAppliedCoupon(coupon.code);
       setCouponMessage(`Applied ${coupon.code}: ${coupon.discountPercent}% off (verified by server).`);
+      showAppToast(`Applied ${coupon.code}: ${coupon.discountPercent}% off!`, {
+        sticker: 'butterfly',
+        title: 'Coupon applied',
+      });
     } catch (err) {
       setAppliedCoupon(null);
       setCouponMessage(err instanceof Error ? err.message : 'Coupon code not found.');

@@ -22,6 +22,7 @@ import { JournalPost, Product, ProductPreviewPage, RouteView } from '../types';
 import { IMG_JOURNAL_BANNER } from '../data/seed';
 import { resolveMediaUrl } from '../utils/apiBase';
 import { formatINR } from '../utils/storage';
+import { showAppToast } from '../utils/toast';
 import { CuteSticker, CuteStickerKind, WashiTapeStrip } from './CuteStickers';
 import { StationeryArt } from './StationeryArt';
 import { BookFlipPreviewModal } from './BookFlipPreviewModal';
@@ -805,6 +806,10 @@ export function ArticleView({
     });
     setNoteSavedToast(true);
     setBuddyPopKey((k) => k + 1);
+    showAppToast(cleaned ? 'Margin note saved to your device.' : 'Margin note cleared.', {
+      sticker: 'dog',
+      title: 'Note saved',
+    });
     window.setTimeout(() => setNoteSavedToast(false), 1800);
   };
 
@@ -812,6 +817,7 @@ export function ArticleView({
     try {
       await navigator.clipboard.writeText(window.location.href);
       setCopiedLink(true);
+      showAppToast('Article link copied to clipboard.', { sticker: 'dog', title: 'Link copied' });
       window.setTimeout(() => setCopiedLink(false), 1800);
     } catch {
       setCopiedLink(false);

@@ -79,9 +79,12 @@ async function apiFetch<T>(url: string, init: RequestInit = {}): Promise<T> {
   if (inMemoryToken) {
     headers.set('Authorization', `Bearer ${inMemoryToken}`);
   }
-  const xsrf = getXsrfToken();
-  if (xsrf) {
-    headers.set('X-XSRF-TOKEN', xsrf);
+  const shareCookies = canShareCookieOrigin();
+  if (shareCookies) {
+    const xsrf = getXsrfToken();
+    if (xsrf) {
+      headers.set('X-XSRF-TOKEN', xsrf);
+    }
   }
 
   let bodyToSend = init.body;
@@ -103,7 +106,12 @@ async function apiFetch<T>(url: string, init: RequestInit = {}): Promise<T> {
     headers.set('Content-Type', 'application/json');
   }
 
-  const res = await fetch(resolveBackendUrl(url), { ...init, body: bodyToSend, headers, credentials: 'include' });
+  const res = await fetch(resolveBackendUrl(url), {
+    ...init,
+    body: bodyToSend,
+    headers,
+    credentials: shareCookies ? 'include' : 'omit',
+  });
   let data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
 
   if (session && data && typeof data.encryptedResponse === 'object' && data.encryptedResponse !== null) {
@@ -358,7 +366,7 @@ export async function downloadProtectedFile(downloadToken: string, filename: str
   }
   const res = await fetch(resolveBackendUrl(`/api/v1/downloads/${encodeURIComponent(downloadToken)}`), {
     headers,
-    credentials: 'include',
+    credentials: canShareCookieOrigin() ? 'include' : 'omit',
   });
   if (!res.ok) {
     let err = (await res.json().catch(() => ({}))) as Record<string, unknown>;
@@ -449,12 +457,15 @@ export async function uploadAdminFile(
   slot: string,
   onProgress?: (pct: number) => void
 ): Promise<UploadedAsset> {
-  await ensureCsrfCookie();
+  const shareCookies = canShareCookieOrigin();
+  if (shareCookies) {
+    await ensureCsrfCookie();
+  }
   const session = typeof window !== 'undefined' && window.crypto?.subtle ? await createEphemeralSession() : null;
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     xhr.open('POST', resolveBackendUrl('/api/v1/admin/uploads'));
-    xhr.withCredentials = true;
+    xhr.withCredentials = shareCookies;
     xhr.setRequestHeader('Accept', 'application/json');
     if (inMemoryToken) {
       xhr.setRequestHeader('Authorization', `Bearer ${inMemoryToken}`);
@@ -462,9 +473,11 @@ export async function uploadAdminFile(
     if (session) {
       xhr.setRequestHeader('X-Haru-Session-Key', session.encryptedKeyB64);
     }
-    const xsrf = getXsrfToken();
-    if (xsrf) {
-      xhr.setRequestHeader('X-XSRF-TOKEN', xsrf);
+    if (shareCookies) {
+      const xsrf = getXsrfToken();
+      if (xsrf) {
+        xhr.setRequestHeader('X-XSRF-TOKEN', xsrf);
+      }
     }
     xhr.upload.onprogress = (evt) => {
       if (evt.lengthComputable && onProgress) {
@@ -511,7 +524,7 @@ export async function previewAdminPrivatePdf(filename: string): Promise<string> 
   }
   const res = await fetch(resolveBackendUrl(`/api/v1/admin/uploads/private/${encodeURIComponent(filename)}`), {
     headers,
-    credentials: 'include',
+    credentials: canShareCookieOrigin() ? 'include' : 'omit',
   });
   if (!res.ok) {
     const err = await res.json().catch(() => ({}));

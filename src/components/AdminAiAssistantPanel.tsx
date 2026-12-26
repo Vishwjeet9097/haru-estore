@@ -9,6 +9,7 @@ import {
   AiTask,
   generateAdminAi,
 } from '../utils/api';
+import { showAppToast } from '../utils/toast';
 
 interface AdminAiAssistantPanelProps {
   products: Product[];
@@ -45,6 +46,7 @@ export function AdminAiAssistantPanel({
   const handleCopy = (key: string, text: string) => {
     if (navigator.clipboard) navigator.clipboard.writeText(text).catch(() => {});
     setCopiedKey(key);
+    showAppToast('Copied AI draft to clipboard.', { sticker: 'dog', title: 'Copied' });
     window.setTimeout(() => setCopiedKey(null), 1800);
   };
 
@@ -62,8 +64,11 @@ export function AdminAiAssistantPanel({
       });
       setResult(res.result);
       setResultTask(res.task);
+      showAppToast('AI draft generated cleanly!', { sticker: 'butterfly', title: 'AI ready' });
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not generate suggestion.');
+      const msg = err instanceof Error ? err.message : 'Could not generate suggestion.';
+      setError(msg);
+      showAppToast(msg, { tone: 'error', title: 'AI generation failed' });
     } finally {
       setLoading(false);
     }

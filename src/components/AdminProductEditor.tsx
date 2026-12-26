@@ -21,6 +21,7 @@ import {
 } from '../utils/api';
 import { AdminFileDropzone } from './AdminFileDropzone';
 import { resolveMediaUrl } from '../utils/apiBase';
+import { showAppToast } from '../utils/toast';
 
 const CATEGORY_OPTIONS: Array<{ value: CategorySlug; label: string }> = [
   { value: 'kids-learning', label: 'Kids Learning' },
@@ -243,11 +244,15 @@ export function AdminProductEditor({
     setError('');
     setSuccess('');
     if (!draft.title.trim()) {
-      setError('Add a product title before saving.');
+      const msg = 'Add a product title before saving.';
+      setError(msg);
+      showAppToast(msg, { tone: 'warning', title: 'Missing title' });
       return;
     }
     if (mode === 'publish' && publishBlockers.length > 0) {
-      setError(`Cannot publish yet. Please add: ${publishBlockers.join(', ')}.`);
+      const msg = `Cannot publish yet. Please add: ${publishBlockers.join(', ')}.`;
+      setError(msg);
+      showAppToast(msg, { tone: 'warning', title: 'Cannot publish yet' });
       return;
     }
     const targetStatus: PublishStatus = mode === 'publish' ? 'published' : 'draft';
@@ -257,7 +262,9 @@ export function AdminProductEditor({
       setDraft(toDraft(saved));
       setSuccess(mode === 'publish' ? 'Product published to the store.' : 'Draft saved to server.');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not save product.');
+      const msg = err instanceof Error ? err.message : 'Could not save product.';
+      setError(msg);
+      showAppToast(msg, { tone: 'error', title: 'Save failed' });
     } finally {
       setSaving(null);
     }
@@ -277,7 +284,9 @@ export function AdminProductEditor({
     setAcceptedKeys({});
     setDismissedKeys({});
     if (!draft.pdfFilename && !product?.id) {
-      setAiError('Upload a PDF file in Section 1 first so AI Suggest can read its pages and text.');
+      const msg = 'Upload a PDF file in Section 1 first so AI Suggest can read its pages and text.';
+      setAiError(msg);
+      showAppToast(msg, { tone: 'warning', title: 'PDF required' });
       return;
     }
     setAiBusy(true);
@@ -288,8 +297,14 @@ export function AdminProductEditor({
         currentTitle: draft.title,
       });
       setAiData(res);
+      showAppToast('AI suggestions ready — pick fields to accept.', {
+        sticker: 'butterfly',
+        title: 'AI Suggest ready',
+      });
     } catch (err) {
-      setAiError(err instanceof Error ? err.message : 'Could not analyze PDF.');
+      const msg = err instanceof Error ? err.message : 'Could not analyze PDF.';
+      setAiError(msg);
+      showAppToast(msg, { tone: 'error', title: 'AI Suggest failed' });
     } finally {
       setAiBusy(false);
     }
@@ -451,6 +466,7 @@ export function AdminProductEditor({
       ...prev,
       galleryUrls: [...prev.galleryUrls, asset.url].slice(0, 3),
     }));
+    showAppToast('Gallery image saved on server.', { sticker: 'panda', title: 'Image uploaded' });
   };
 
   const handleRemoveGalleryAt = (index: number) => {
@@ -622,7 +638,9 @@ export function AdminProductEditor({
                 pages: asset.pageCount || prev.pages,
                 hasRealPdf: true,
               }));
-              setSuccess(`PDF uploaded to private storage (${asset.sizeLabel}, ${asset.pageCount || 1} pages).`);
+              const pdfMsg = `PDF uploaded to private storage (${asset.sizeLabel}, ${asset.pageCount || 1} pages).`;
+              setSuccess(pdfMsg);
+              showAppToast(pdfMsg, { sticker: 'panda', title: 'PDF uploaded' });
             }}
             onRemove={() => {
               if (draft.pdfFilename) {
@@ -651,6 +669,7 @@ export function AdminProductEditor({
             onUploaded={(asset) => {
               update('portraitBannerUrl', asset.url);
               setSuccess('Portrait banner saved on server.');
+              showAppToast('Portrait banner saved on server.', { sticker: 'panda', title: 'Banner uploaded' });
             }}
             onRemove={() => {
               if (draft.portraitBannerUrl?.startsWith('/uploads/products/') || draft.portraitBannerUrl?.startsWith('/storage/products/')) {
@@ -672,6 +691,7 @@ export function AdminProductEditor({
             onUploaded={(asset) => {
               update('imageUrl', asset.url);
               setSuccess('Cover image saved on server.');
+              showAppToast('Cover image saved on server.', { sticker: 'panda', title: 'Cover uploaded' });
             }}
             onRemove={() => {
               if (draft.imageUrl?.startsWith('/uploads/products/') || draft.imageUrl?.startsWith('/storage/products/')) {

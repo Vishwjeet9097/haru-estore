@@ -28,6 +28,7 @@ import {
 import { LARAVEL_PHASES } from '../data/laravelBlueprint';
 import { formatINR, formatShortDate } from '../utils/storage';
 import { exportCsv } from '../utils/csv';
+import { showAppToast } from '../utils/toast';
 import { AdminAnalyticsPanel } from './AdminAnalyticsPanel';
 import { AdminAiAssistantPanel } from './AdminAiAssistantPanel';
 import { AdminSidebar } from './AdminSidebar';
@@ -68,7 +69,7 @@ interface AdminCrmViewProps {
   onBulkProducts: (ids: string[], action: 'publish' | 'archive' | 'draft' | 'delete') => void;
   onPreviewProduct: (slug: string) => void;
   onDeleteProduct: (productId: string) => void;
-  onAddCoupon: (code: string, percent: number, minOrder: number, desc: string) => void;
+  onAddCoupon: (code: string, percent: number, minOrder: number, desc: string) => Promise<boolean>;
   onToggleCoupon: (code: string, active: boolean) => void;
   onDeleteCoupon: (code: string) => void;
   onRefundOrder: (orderId: string) => void;
@@ -82,14 +83,14 @@ interface AdminCrmViewProps {
     segment: CrmCustomer['segment'];
     tags: string[];
     notes: string;
-  }) => void;
+  }) => Promise<boolean>;
   onUpdateCustomer: (custId: string, updates: Partial<CrmCustomer>) => void;
   onDeleteCustomer: (custId: string) => void;
   onDeleteLead: (leadId: string) => void;
-  onReplyTicket: (ticketId: string, reply: string, status?: SupportTicket['status'], followUpDate?: string) => void;
+  onReplyTicket: (ticketId: string, reply: string, status?: SupportTicket['status'], followUpDate?: string) => Promise<boolean>;
   onUpdateTicketStatus: (ticketId: string, status: SupportTicket['status']) => void;
   onDeleteTicket: (ticketId: string) => void;
-  onAddRedirect: (fromPath: string, toPath: string) => void;
+  onAddRedirect: (fromPath: string, toPath: string) => Promise<boolean>;
   onRemoveRedirect: (id: string) => void;
   onUpdateSeo: (id: string, metaTitle: string, metaDescription: string, canonicalUrl: string) => void;
   onPurgeDemoData: () => void;
@@ -236,9 +237,12 @@ export function AdminCrmView({
   const [announcementDraft, setAnnouncementDraft] = useState(state.settings.announcementText);
   const [settingsSavedNote, setSettingsSavedNote] = useState('');
 
-  // Redirects state
+  // Redirects & SEO drafts state
   const [redFrom, setRedFrom] = useState('');
   const [redTo, setRedTo] = useState('');
+  const [seoDrafts, setSeoDrafts] = useState<
+    Record<string, { metaTitle: string; metaDescription: string; canonicalUrl: string }>
+  >({});
 
   const askOrConfirm = (key: string, action: () => void) => {
     if (confirmDeleteKey === key) {
@@ -246,6 +250,10 @@ export function AdminCrmView({
       action();
     } else {
       setConfirmDeleteKey(key);
+      showAppToast('Click Confirm again within 4 seconds to remove.', {
+        tone: 'warning',
+        title: 'Confirm removal',
+      });
       window.setTimeout(() => {
         setConfirmDeleteKey((prev) => (prev === key ? null : prev));
       }, 4000);
@@ -354,6 +362,10 @@ export function AdminCrmView({
   }, [paidOrders, state.products]);
 
   const handleExportProductsList = (rows: Product[]) => {
+    if (rows.length === 0) {
+      showAppToast('No matching products to export.', { tone: 'warning', title: 'Nothing to export' });
+      return;
+    }
     exportCsv(
       'haru-products',
       ['ID', 'Title', 'Slug', 'Category', 'Price INR', 'Sale Price INR', 'Pages', 'Format', 'Language', 'Status', 'Updated'],
@@ -371,14 +383,33 @@ export function AdminCrmView({
         p.updatedAt ?? '',
       ])
     );
+    showAppToast(`Exported ${rows.length} product${rows.length === 1 ? '' : 's'} to CSV.`, {
+      sticker: 'bear',
+      title: 'CSV exported',
+    });
   };
 
-  const handleCreateCustomer = (e: FormEvent) => {
+  const handleCreateCustomer = async (e: FormEvent) => {
     e.preventDefault();
-    if (!newCustName.trim() || !newCustEmail.trim()) return;
-    onAddCustomer({
-      name: newCustName.trim(),
-      email: newCustEmail.trim(),
+    const trimmedName = newCustName.trim();
+    const trimmedEmail = newCustEmail.trim();
+    if (!trimmedName || !trimmedEmail) {
+      showAppToast('Enter both a customer name and email address.', {
+        tone: 'warning',
+        title: 'Missing details',
+      });
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+      showAppToast('Enter a valid email address for the contact.', {
+        tone: 'warning',
+        title: 'Invalid email',
+      });
+      return;
+    }
+    const ok = await onAddCustomer({
+      name: trimmedName,
+      email: trimmedEmail,
       segment: newCustSegment,
       tags: newCustTags
         .split(',')
@@ -386,20 +417,31 @@ export function AdminCrmView({
         .filter(Boolean),
       notes: '',
     });
-    setNewCustName('');
-    setNewCustEmail('');
-    setNewCustTags('');
+    if (ok) {
+      setNewCustName('');
+      setNewCustEmail('');
+      setNewCustTags('');
+      setCrmSegmentFilter('all');
+      setCrmSearch('');
+      setCrmPage(1);
+      document.getElementById('admin-crm-list')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
   };
 
   const handleCopy = (id: string, text: string) => {
     if (navigator.clipboard) navigator.clipboard.writeText(text).catch(() => {});
     setCopiedId(id);
+    showAppToast('Copied to clipboard.', { sticker: 'dog', title: 'Copied' });
     window.setTimeout(() => setCopiedId(null), 1800);
   };
 
   // handleExportProducts replaced by handleExportProductsList
 
   const handleExportOrders = () => {
+    if (filteredOrders.length === 0) {
+      showAppToast('No matching orders to export.', { tone: 'warning', title: 'Nothing to export' });
+      return;
+    }
     exportCsv(
       'haru-orders',
       ['Order #', 'Date', 'Customer', 'Email', 'Status', 'Items', 'Subtotal', 'Discount', 'GST', 'Total INR', 'Coupon'],
@@ -417,9 +459,17 @@ export function AdminCrmView({
         o.couponCode || '',
       ])
     );
+    showAppToast(`Exported ${filteredOrders.length} order${filteredOrders.length === 1 ? '' : 's'} to CSV.`, {
+      sticker: 'bear',
+      title: 'CSV exported',
+    });
   };
 
   const handleExportCustomers = () => {
+    if (filteredCustomers.length === 0) {
+      showAppToast('No matching contacts to export.', { tone: 'warning', title: 'Nothing to export' });
+      return;
+    }
     exportCsv(
       'haru-crm-customers',
       ['ID', 'Name', 'Email', 'Segment', 'Tags', 'Orders', 'Lifetime Spend INR', 'Last Active', 'Newsletter Consent', 'Notes'],
@@ -436,9 +486,17 @@ export function AdminCrmView({
         c.notes,
       ])
     );
+    showAppToast(`Exported ${filteredCustomers.length} contact${filteredCustomers.length === 1 ? '' : 's'} to CSV.`, {
+      sticker: 'bear',
+      title: 'CSV exported',
+    });
   };
 
   const handleExportTickets = () => {
+    if (filteredTickets.length === 0) {
+      showAppToast('No matching tickets to export.', { tone: 'warning', title: 'Nothing to export' });
+      return;
+    }
     exportCsv(
       'haru-support-tickets',
       ['ID', 'Date', 'Status', 'Name', 'Email', 'Order Ref', 'Subject', 'Message', 'Reply', 'Follow-up'],
@@ -455,9 +513,17 @@ export function AdminCrmView({
         t.followUpDate || '',
       ])
     );
+    showAppToast(`Exported ${filteredTickets.length} ticket${filteredTickets.length === 1 ? '' : 's'} to CSV.`, {
+      sticker: 'bear',
+      title: 'CSV exported',
+    });
   };
 
   const handleExportLeads = () => {
+    if (filteredLeads.length === 0) {
+      showAppToast('No matching leads to export.', { tone: 'warning', title: 'Nothing to export' });
+      return;
+    }
     exportCsv(
       'haru-leads',
       ['ID', 'Name', 'Email', 'Source', '18+ Confirmed', 'Unlocked Product', 'Date'],
@@ -471,6 +537,10 @@ export function AdminCrmView({
         l.createdAt,
       ])
     );
+    showAppToast(`Exported ${filteredLeads.length} lead${filteredLeads.length === 1 ? '' : 's'} to CSV.`, {
+      sticker: 'bear',
+      title: 'CSV exported',
+    });
   };
 
   const allTabTitles: Record<AdminTab, string> = {
@@ -657,7 +727,9 @@ ${state.seoEntries.filter((s) => !s.noindex).map((s) => `  <url><loc>${s.canonic
                     publishStatus: mode === 'publish' ? 'published' : payload.publishStatus === 'archived' ? 'archived' : 'draft',
                     active: mode === 'publish',
                   });
-                  setEditorTarget({ mode: 'edit', productId: saved.id });
+                  setEditorTarget(null);
+                  setActiveCoupons(false);
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
                   return saved;
                 }}
                 onPreviewProduct={onPreviewProduct}
@@ -719,30 +791,43 @@ ${state.seoEntries.filter((s) => !s.noindex).map((s) => `  <url><loc>${s.canonic
                     </div>
 
                     <form
-                      onSubmit={(e) => {
+                      noValidate
+                      onSubmit={async (e) => {
                         e.preventDefault();
                         setCouponError('');
                         const code = newCouponCode.trim().toUpperCase();
                         const pct = Number(newCouponPct);
                         const min = Number(newCouponMin);
                         if (!code || !/^[A-Z0-9_-]{3,24}$/.test(code)) {
-                          setCouponError('Use 3–24 letters, numbers, dashes or underscores for the coupon code.');
+                          const msg = 'Use 3–24 letters, numbers, dashes or underscores for the coupon code.';
+                          setCouponError(msg);
+                          showAppToast(msg, { tone: 'warning', title: 'Check coupon code' });
                           return;
                         }
                         if (!Number.isFinite(pct) || pct < 1 || pct > 90) {
-                          setCouponError('Discount percentage must be between 1% and 90%.');
+                          const msg = 'Discount percentage must be between 1% and 90%.';
+                          setCouponError(msg);
+                          showAppToast(msg, { tone: 'warning', title: 'Check discount' });
                           return;
                         }
                         if (!Number.isFinite(min) || min < 0) {
-                          setCouponError('Minimum order must be ₹0 or more.');
+                          const msg = 'Minimum order must be ₹0 or more.';
+                          setCouponError(msg);
+                          showAppToast(msg, { tone: 'warning', title: 'Check minimum order' });
                           return;
                         }
                         if (state.coupons.some((c) => c.code.toUpperCase() === code)) {
-                          setCouponError(`Coupon "${code}" already exists.`);
+                          const msg = `Coupon "${code}" already exists.`;
+                          setCouponError(msg);
+                          showAppToast(msg, { tone: 'warning', title: 'Duplicate coupon' });
                           return;
                         }
-                        onAddCoupon(code, Math.round(pct), Math.round(min), 'Store coupon');
-                        setNewCouponCode('');
+                        const ok = await onAddCoupon(code, Math.round(pct), Math.round(min), 'Store coupon');
+                        if (ok) {
+                          setNewCouponCode('');
+                          setCouponsPage(1);
+                          document.getElementById('admin-coupons-list')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                        }
                       }}
                       className="rounded-2xl bg-cream/70 border border-line p-4 flex flex-wrap gap-2.5 items-end"
                     >
@@ -796,7 +881,7 @@ ${state.seoEntries.filter((s) => !s.noindex).map((s) => `  <url><loc>${s.canonic
                       </div>
                     ) : (
                       <>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
+                        <div id="admin-coupons-list" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
                           {state.coupons
                             .slice((couponsPage - 1) * couponsPageSize, couponsPage * couponsPageSize)
                             .map((c) => (
@@ -986,14 +1071,14 @@ ${state.seoEntries.filter((s) => !s.noindex).map((s) => `  <url><loc>${s.canonic
         {/* CUSTOMERS CRM */}
         {tab === 'crm' && (
           <div className="space-y-5">
-            <form onSubmit={handleCreateCustomer} className="rounded-2xl bg-card border border-line p-5 grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+            <form noValidate onSubmit={handleCreateCustomer} className="rounded-2xl bg-card border border-line p-5 grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
               <div className="sm:col-span-3">
                 <label className="text-xs text-muted">Customer name</label>
-                <input required value={newCustName} onChange={(e) => setNewCustName(e.target.value)} placeholder="Ananya Rao" className="mt-1 w-full rounded-xl bg-cream border border-line px-3 py-2 text-xs" />
+                <input value={newCustName} onChange={(e) => setNewCustName(e.target.value)} placeholder="Ananya Rao" className="mt-1 w-full rounded-xl bg-cream border border-line px-3 py-2 text-xs" />
               </div>
               <div className="sm:col-span-3">
                 <label className="text-xs text-muted">Email</label>
-                <input type="email" required value={newCustEmail} onChange={(e) => setNewCustEmail(e.target.value)} placeholder="ananya@example.com" className="mt-1 w-full rounded-xl bg-cream border border-line px-3 py-2 text-xs" />
+                <input type="email" value={newCustEmail} onChange={(e) => setNewCustEmail(e.target.value)} placeholder="ananya@example.com" className="mt-1 w-full rounded-xl bg-cream border border-line px-3 py-2 text-xs" />
               </div>
               <div className="sm:col-span-2">
                 <label className="text-xs text-muted">Segment</label>
@@ -1023,7 +1108,7 @@ ${state.seoEntries.filter((s) => !s.noindex).map((s) => `  <url><loc>${s.canonic
               </button>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <div id="admin-crm-list" className="grid grid-cols-1 md:grid-cols-2 gap-5">
               {filteredCustomers
                 .slice((crmPage - 1) * crmPageSize, crmPage * crmPageSize)
                 .map((cust) => {
@@ -1183,10 +1268,17 @@ ${state.seoEntries.filter((s) => !s.noindex).map((s) => `  <url><loc>${s.canonic
                       />
                       <button
                         type="button"
-                        onClick={() => {
+                        onClick={async () => {
                           const v = replyDrafts[tkt.id]?.trim();
-                          if (v) {
-                            onReplyTicket(tkt.id, v, 'replied', followUpDrafts[tkt.id] || undefined);
+                          if (!v) {
+                            showAppToast('Write a reply message before sending.', {
+                              tone: 'warning',
+                              title: 'Empty reply',
+                            });
+                            return;
+                          }
+                          const ok = await onReplyTicket(tkt.id, v, 'replied', followUpDrafts[tkt.id] || undefined);
+                          if (ok) {
                             setReplyDrafts((p) => ({ ...p, [tkt.id]: '' }));
                           }
                         }}
@@ -1349,7 +1441,16 @@ ${state.seoEntries.filter((s) => !s.noindex).map((s) => `  <url><loc>${s.canonic
                   />
                   <button
                     type="button"
-                    onClick={() => onUpdateSettings({ announcementText: announcementDraft })}
+                    onClick={() => {
+                      if (!announcementDraft.trim()) {
+                        showAppToast('Enter announcement banner text before saving.', {
+                          tone: 'warning',
+                          title: 'Empty announcement',
+                        });
+                        return;
+                      }
+                      onUpdateSettings({ announcementText: announcementDraft.trim() });
+                    }}
                     className="px-4 py-2 rounded-full bg-terracotta text-white text-xs font-medium cursor-pointer"
                   >
                     Save
@@ -1385,12 +1486,19 @@ ${state.seoEntries.filter((s) => !s.noindex).map((s) => `  <url><loc>${s.canonic
                 <button
                   type="button"
                   onClick={() => {
+                    if (!brandNameDraft.trim() || !supportEmailDraft.trim()) {
+                      showAppToast('Enter both a brand name and support email before saving.', {
+                        tone: 'warning',
+                        title: 'Missing brand details',
+                      });
+                      return;
+                    }
                     onUpdateSettings({
-                      brandName: brandNameDraft,
-                      koreanName: koreanNameDraft,
-                      tagline: taglineDraft,
-                      supportEmail: supportEmailDraft,
-                      studioCity: studioCityDraft,
+                      brandName: brandNameDraft.trim(),
+                      koreanName: koreanNameDraft.trim(),
+                      tagline: taglineDraft.trim(),
+                      supportEmail: supportEmailDraft.trim(),
+                      studioCity: studioCityDraft.trim(),
                     });
                     setSettingsSavedNote('Brand settings saved.');
                     window.setTimeout(() => setSettingsSavedNote(''), 3000);
@@ -1443,16 +1551,67 @@ ${state.seoEntries.filter((s) => !s.noindex).map((s) => `  <url><loc>${s.canonic
           <div className="space-y-6">
             {state.seoEntries
               .slice((seoPage - 1) * seoPageSize, seoPage * seoPageSize)
-              .map((seo) => (
-              <div key={seo.id} className="rounded-2xl bg-card border border-line p-5 space-y-2.5 shadow-[var(--shadow-soft)]">
-                <div className="flex justify-between text-xs">
-                  <span className="font-semibold text-ink">{seo.pageKey}</span>
-                  <span className={seo.noindex ? 'text-terracotta' : 'text-olive'}>{seo.noindex ? 'noindex, nofollow' : `Schema: ${seo.schemaType}`}</span>
+              .map((seo) => {
+              const draft = seoDrafts[seo.id] ?? {
+                metaTitle: seo.metaTitle,
+                metaDescription: seo.metaDescription,
+                canonicalUrl: seo.canonicalUrl,
+              };
+              const isDirty =
+                draft.metaTitle !== seo.metaTitle ||
+                draft.metaDescription !== seo.metaDescription ||
+                draft.canonicalUrl !== seo.canonicalUrl;
+              return (
+                <div key={seo.id} className="rounded-2xl bg-card border border-line p-5 space-y-2.5 shadow-[var(--shadow-soft)]">
+                  <div className="flex justify-between items-center text-xs">
+                    <span className="font-semibold text-ink">{seo.pageKey}</span>
+                    <span className={seo.noindex ? 'text-terracotta' : 'text-olive'}>{seo.noindex ? 'noindex, nofollow' : `Schema: ${seo.schemaType}`}</span>
+                  </div>
+                  <input
+                    value={draft.metaTitle}
+                    onChange={(e) =>
+                      setSeoDrafts((prev) => ({ ...prev, [seo.id]: { ...draft, metaTitle: e.target.value } }))
+                    }
+                    placeholder="Meta title"
+                    className="w-full rounded-xl bg-cream border border-line px-3 py-1.5 text-xs"
+                  />
+                  <textarea
+                    rows={2}
+                    value={draft.metaDescription}
+                    onChange={(e) =>
+                      setSeoDrafts((prev) => ({ ...prev, [seo.id]: { ...draft, metaDescription: e.target.value } }))
+                    }
+                    placeholder="Meta description"
+                    className="w-full rounded-xl bg-cream border border-line px-3 py-1.5 text-xs"
+                  />
+                  <div className="flex items-center justify-end gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (!draft.metaTitle.trim()) {
+                          showAppToast('Enter a meta title before saving SEO settings.', {
+                            tone: 'warning',
+                            title: 'Meta title required',
+                          });
+                          return;
+                        }
+                        onUpdateSeo(
+                          seo.id,
+                          draft.metaTitle.trim(),
+                          draft.metaDescription.trim(),
+                          draft.canonicalUrl.trim()
+                        );
+                      }}
+                      className={`px-4 py-1.5 rounded-full text-xs font-medium cursor-pointer transition-colors ${
+                        isDirty ? 'bg-terracotta text-white hover:bg-terracotta-dark' : 'bg-cream border border-line text-ink hover:border-terracotta'
+                      }`}
+                    >
+                      Save metadata
+                    </button>
+                  </div>
                 </div>
-                <input value={seo.metaTitle} onChange={(e) => onUpdateSeo(seo.id, e.target.value, seo.metaDescription, seo.canonicalUrl)} className="w-full rounded-xl bg-cream border border-line px-3 py-1.5 text-xs" />
-                <textarea rows={2} value={seo.metaDescription} onChange={(e) => onUpdateSeo(seo.id, seo.metaTitle, e.target.value, seo.canonicalUrl)} className="w-full rounded-xl bg-cream border border-line px-3 py-1.5 text-xs" />
-              </div>
-            ))}
+              );
+            })}
             <AdminPagination
               totalItems={state.seoEntries.length}
               page={seoPage}
@@ -1462,7 +1621,7 @@ ${state.seoEntries.filter((s) => !s.noindex).map((s) => `  <url><loc>${s.canonic
               label="SEO entries"
             />
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              <div className="rounded-2xl bg-card border border-line p-5 space-y-3">
+              <div id="admin-redirects-list" className="rounded-2xl bg-card border border-line p-5 space-y-3">
                 <h3 className="font-display text-lg">Redirects</h3>
                 {state.redirects.length === 0 && <p className="text-xs text-muted">No redirect rules yet.</p>}
                 {state.redirects.map((r: RedirectRule) => (
@@ -1471,7 +1630,28 @@ ${state.seoEntries.filter((s) => !s.noindex).map((s) => `  <url><loc>${s.canonic
                     <button type="button" onClick={() => onRemoveRedirect(r.id)} className="text-terracotta cursor-pointer">Remove</button>
                   </div>
                 ))}
-                <form onSubmit={(e) => { e.preventDefault(); if (redFrom && redTo) { onAddRedirect(redFrom, redTo); setRedFrom(''); setRedTo(''); } }} className="flex gap-2">
+                <form
+                  noValidate
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    const from = redFrom.trim();
+                    const to = redTo.trim();
+                    if (!from || !to) {
+                      showAppToast('Enter both the old path (/old) and destination (/new).', {
+                        tone: 'warning',
+                        title: 'Missing redirect path',
+                      });
+                      return;
+                    }
+                    const ok = await onAddRedirect(from, to);
+                    if (ok) {
+                      setRedFrom('');
+                      setRedTo('');
+                      document.getElementById('admin-redirects-list')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    }
+                  }}
+                  className="flex gap-2"
+                >
                   <input value={redFrom} onChange={(e) => setRedFrom(e.target.value)} placeholder="/old" className="flex-1 rounded-full bg-cream border border-line px-3 py-1.5 text-xs" />
                   <input value={redTo} onChange={(e) => setRedTo(e.target.value)} placeholder="/new" className="flex-1 rounded-full bg-cream border border-line px-3 py-1.5 text-xs" />
                   <button type="submit" className="px-4 py-1.5 rounded-full bg-terracotta text-white text-xs cursor-pointer">Add</button>

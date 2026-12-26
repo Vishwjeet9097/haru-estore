@@ -28,6 +28,7 @@ import {
   semanticToThemeTokens,
   THEME_PRESETS,
 } from '../utils/theme';
+import { showAppToast } from '../utils/toast';
 import { resolveMediaUrl } from '../utils/apiBase';
 
 const TOKEN_FIELDS: Array<{ key: SemanticThemeKey; label: string; group: 'Base' | 'Brand' | 'Soft' | 'Sidebar' }> = [
@@ -113,7 +114,9 @@ export function AdminThemePanel({ settings, products, onPublishSettings }: Admin
 
   const handlePublishTheme = async () => {
     if (!contrast.allPass) {
-      setThemeMsg({ kind: 'err', text: 'Fix failing contrast pairs below (minimum 4.5:1) before publishing.' });
+      const msg = 'Fix failing contrast pairs below (minimum 4.5:1) before publishing.';
+      setThemeMsg({ kind: 'err', text: msg });
+      showAppToast(msg, { tone: 'warning', title: 'Contrast check' });
       return;
     }
     setSavingTheme(true);
@@ -125,7 +128,9 @@ export function AdminThemePanel({ settings, products, onPublishSettings }: Admin
       });
       setThemeMsg({ kind: 'ok', text: 'Theme published and saved to server.' });
     } catch (err) {
-      setThemeMsg({ kind: 'err', text: err instanceof Error ? err.message : 'Could not publish theme.' });
+      const msg = err instanceof Error ? err.message : 'Could not publish theme.';
+      setThemeMsg({ kind: 'err', text: msg });
+      showAppToast(msg, { tone: 'error', title: 'Publish failed' });
     } finally {
       setSavingTheme(false);
     }
@@ -141,13 +146,22 @@ export function AdminThemePanel({ settings, products, onPublishSettings }: Admin
       await onPublishSettings({ resetThemeToDefault: true });
       setThemeMsg({ kind: 'ok', text: 'Reset to locked Haru Default theme.' });
     } catch (err) {
-      setThemeMsg({ kind: 'err', text: err instanceof Error ? err.message : 'Reset failed.' });
+      const msg = err instanceof Error ? err.message : 'Reset failed.';
+      setThemeMsg({ kind: 'err', text: msg });
+      showAppToast(msg, { tone: 'error', title: 'Reset failed' });
     } finally {
       setSavingTheme(false);
     }
   };
 
   const toggleBannerProduct = (id: string) => {
+    if (!bannerDraft.productIds.includes(id) && bannerDraft.productIds.length >= 5) {
+      showAppToast('Up to 5 products can be featured in the hero banner podium.', {
+        tone: 'warning',
+        title: 'Maximum 5 products',
+      });
+      return;
+    }
     setBannerDraft((prev) => {
       if (prev.productIds.includes(id)) {
         return { ...prev, productIds: prev.productIds.filter((x) => x !== id) };
@@ -458,6 +472,11 @@ export function AdminThemePanel({ settings, products, onPublishSettings }: Admin
                 await onPublishSettings({ heroBanner: bannerDraft });
                 setBannerSaved('Banner saved.');
                 window.setTimeout(() => setBannerSaved(''), 3000);
+              } catch (err) {
+                showAppToast(err instanceof Error ? err.message : 'Could not save hero banner.', {
+                  tone: 'error',
+                  title: 'Banner save failed',
+                });
               } finally {
                 setSavingBanner(false);
               }
@@ -635,6 +654,11 @@ export function AdminThemePanel({ settings, products, onPublishSettings }: Admin
                 });
                 setColsSaved('Right column saved.');
                 window.setTimeout(() => setColsSaved(''), 3000);
+              } catch (err) {
+                showAppToast(err instanceof Error ? err.message : 'Could not save right column.', {
+                  tone: 'error',
+                  title: 'Save failed',
+                });
               } finally {
                 setSavingCols(false);
               }
@@ -695,7 +719,13 @@ export function AdminThemePanel({ settings, products, onPublishSettings }: Admin
                 <button
                   type="button"
                   onClick={() => {
-                    if (!newBenefit.trim()) return;
+                    if (!newBenefit.trim()) {
+                      showAppToast('Enter a membership benefit before clicking Add.', {
+                        tone: 'warning',
+                        title: 'Empty benefit',
+                      });
+                      return;
+                    }
                     setMembershipDraft((m) => ({ ...m, benefits: [...m.benefits, newBenefit.trim()] }));
                     setNewBenefit('');
                   }}
@@ -771,7 +801,20 @@ export function AdminThemePanel({ settings, products, onPublishSettings }: Admin
                 <button
                   type="button"
                   onClick={() => {
-                    if (!newSocialLabel.trim() || !/^https?:\/\//i.test(newSocialUrl.trim())) return;
+                    if (!newSocialLabel.trim()) {
+                      showAppToast('Enter a platform label (e.g. Instagram) before clicking Add.', {
+                        tone: 'warning',
+                        title: 'Label required',
+                      });
+                      return;
+                    }
+                    if (!/^https?:\/\//i.test(newSocialUrl.trim())) {
+                      showAppToast('Social URL must start with https:// or http://.', {
+                        tone: 'warning',
+                        title: 'Invalid URL',
+                      });
+                      return;
+                    }
                     setSocialDraft((s) => ({
                       ...s,
                       links: [...s.links, { label: newSocialLabel.trim(), url: newSocialUrl.trim() }],

@@ -16,6 +16,8 @@ import {
 } from './types';
 import { loadAppState, resetAppState, saveAppState } from './utils/storage';
 import { applyThemeToDocument } from './utils/theme';
+import { dismissAppToast, showAppToast, subscribeToast, ToastOptions, ToastPayload } from './utils/toast';
+import { HaruToast } from './components/HaruToast';
 import {
   adminBulkProducts,
   adminCreateCoupon,
@@ -138,7 +140,9 @@ export default function App() {
   const [searchQuery, setSearchQuery] = useState('');
   const [lastOrder, setLastOrder] = useState<Order | null>(null);
   const [invoiceOrder, setInvoiceOrder] = useState<Order | null>(null);
-  const [toast, setToast] = useState<string | null>(null);
+  const [toast, setToast] = useState<ToastPayload | null>(null);
+
+  useEffect(() => subscribeToast(setToast), []);
 
   // Persist only non-sensitive UI preferences (cart, wishlist, etc.) — never auth tokens or paid orders.
   useEffect(() => {
@@ -219,9 +223,8 @@ export default function App() {
     robots.content = blocked ? 'noindex, nofollow' : 'index, follow';
   }, [state.settings.theme, state.settings.brandName, state.settings.tagline, state.settings.demoMode, route]);
 
-  const showToast = (msg: string) => {
-    setToast(msg);
-    window.setTimeout(() => setToast((curr) => (curr === msg ? null : curr)), 2800);
+  const showToast = (msg: string, options?: ToastOptions) => {
+    showAppToast(msg, options);
   };
 
   const nowShort = () =>
@@ -276,10 +279,16 @@ export default function App() {
   };
 
   const handleRemoveCart = (productId: string) => {
+    const product = state.products.find((p) => p.id === productId);
     setState((prev) => ({ ...prev, cart: prev.cart.filter((c) => c.productId !== productId) }));
+    if (product) {
+      showToast(`Removed "${product.title}" from cart`, { tone: 'info', sticker: 'cat', title: 'Bag updated' });
+    }
   };
 
   const handleToggleWishlist = (productId: string) => {
+    const product = state.products.find((p) => p.id === productId);
+    const alreadySaved = state.wishlist.includes(productId);
     setState((prev) => {
       const has = prev.wishlist.includes(productId);
       return {
@@ -287,6 +296,12 @@ export default function App() {
         wishlist: has ? prev.wishlist.filter((id) => id !== productId) : [productId, ...prev.wishlist],
       };
     });
+    if (product) {
+      showToast(
+        alreadySaved ? `Removed "${product.title}" from wishlist` : `Saved "${product.title}" to wishlist`,
+        { tone: alreadySaved ? 'info' : 'success', sticker: 'dog', title: alreadySaved ? 'Updated' : 'Saved' }
+      );
+    }
   };
 
   const handleAddReview = (productId: string, author: string, rating: number, comment: string) => {
@@ -383,6 +398,10 @@ export default function App() {
     setLastOrder(order);
     setRoute('order-success');
     window.scrollTo({ top: 0, behavior: 'smooth' });
+    showToast(`Order ${order.orderNumber} confirmed! Downloads unlocked.`, {
+      sticker: 'butterfly',
+      title: 'Order confirmed',
+    });
   };
 
   const handleDownloadGrant = async (orderId: string, grant: DownloadGrant) => {
@@ -491,7 +510,12 @@ export default function App() {
         }));
         showToast('Sample records cleared.');
       })
-      .catch((err) => showToast(err instanceof Error ? err.message : 'Could not clear sample records.'));
+      .catch((err) =>
+        showToast(err instanceof Error ? err.message : 'Could not clear sample records.', {
+          tone: 'error',
+          title: 'Clear failed',
+        })
+      );
   };
 
   const cartCount = state.cart.reduce((sum, item) => sum + item.quantity, 0);
@@ -500,11 +524,17 @@ export default function App() {
   if (route === 'admin') {
     if (!adminUser || adminUser.role !== 'admin') {
       return (
-        <AdminGate
-          settings={state.settings}
-          onAuthenticated={handleAdminAuthenticated}
-          onBackToStore={() => handleNavigate('home')}
-        />
+        <>
+          <AdminGate
+            settings={state.settings}
+            onAuthenticated={(user) => {
+              void handleAdminAuthenticated(user);
+              showToast(`Welcome to Admin, ${user.name}`, { sticker: 'bear', title: 'Admin signed in' });
+            }}
+            onBackToStore={() => handleNavigate('home')}
+          />
+          <HaruToast toast={toast} onDismiss={dismissAppToast} />
+        </>
       );
     }
 
@@ -544,7 +574,12 @@ export default function App() {
                     : 'Settings saved.'
                 );
               })
-              .catch((err) => showToast(err instanceof Error ? err.message : 'Failed to save settings'));
+              .catch((err) =>
+                showToast(err instanceof Error ? err.message : 'Failed to save settings', {
+                  tone: 'error',
+                  title: 'Save failed',
+                })
+              );
           }}
           onPublishSettingsAsync={async (updates) => {
             const { settings } = await adminUpdateSettings(updates as Partial<SiteSettings>);
@@ -561,7 +596,12 @@ export default function App() {
               ...prev,
               settings: { ...prev.settings, theme: nextTheme },
             }));
-            adminUpdateSettings({ theme: nextTheme }).catch(() => {});
+            adminUpdateSettings({ theme: nextTheme }).catch((err) =>
+              showToast(err instanceof Error ? err.message : 'Could not update theme', {
+                tone: 'error',
+                title: 'Theme save failed',
+              })
+            );
           }}
           onUpdateProduct={(productId, updates) => {
             const snapshot = state.products;
@@ -575,10 +615,14 @@ export default function App() {
                   ...prev,
                   products: prev.products.map((p) => (p.id === product.id ? product : p)),
                 }));
+                showToast(`Updated "${product.title}".`, { sticker: 'bear', title: 'Product updated' });
               })
               .catch((err) => {
                 setState((prev) => ({ ...prev, products: snapshot }));
-                showToast(err instanceof Error ? err.message : 'Product update failed');
+                showToast(err instanceof Error ? err.message : 'Product update failed', {
+                  tone: 'error',
+                  title: 'Update failed',
+                });
               });
           }}
           onSaveProductFull={async (productId, payload) => {
@@ -611,7 +655,12 @@ export default function App() {
                 }));
                 showToast(`Duplicated as "${product.title}".`);
               })
-              .catch((err) => showToast(err instanceof Error ? err.message : 'Duplicate failed'));
+              .catch((err) =>
+                showToast(err instanceof Error ? err.message : 'Duplicate failed', {
+                  tone: 'error',
+                  title: 'Duplicate failed',
+                })
+              );
           }}
           onBulkProducts={(ids, action) => {
             adminBulkProducts(ids, action)
@@ -622,12 +671,20 @@ export default function App() {
                   activityLog: [logActivity('Admin', `Bulk ${action}: ${affected} products`), ...prev.activityLog],
                 }));
                 if (skipped.length > 0) {
-                  showToast(`Updated ${affected}. Skipped ${skipped.length} (missing PDF, cover or price).`);
+                  showToast(`Updated ${affected}. Skipped ${skipped.length} (missing PDF, cover or price).`, {
+                    tone: 'warning',
+                    title: 'Some items skipped',
+                  });
                 } else {
                   showToast(`Bulk ${action} applied to ${affected} product${affected === 1 ? '' : 's'}.`);
                 }
               })
-              .catch((err) => showToast(err instanceof Error ? err.message : 'Bulk action failed'));
+              .catch((err) =>
+                showToast(err instanceof Error ? err.message : 'Bulk action failed', {
+                  tone: 'error',
+                  title: 'Bulk action failed',
+                })
+              );
           }}
           onPreviewProduct={(slug) => {
             handleNavigate('product', { productSlug: slug });
@@ -641,15 +698,26 @@ export default function App() {
                 }));
                 showToast('Product deleted.');
               })
-              .catch((err) => showToast(err instanceof Error ? err.message : 'Delete failed'));
+              .catch((err) =>
+                showToast(err instanceof Error ? err.message : 'Delete failed', {
+                  tone: 'error',
+                  title: 'Delete failed',
+                })
+              );
           }}
-          onAddCoupon={(code, discountPercent, minOrder, description) => {
-            adminCreateCoupon({ code, discountPercent, minOrder, description })
-              .then(({ coupon }) => {
-                setState((prev) => ({ ...prev, coupons: [coupon, ...prev.coupons] }));
-                showToast(`Coupon ${coupon.code} created.`);
-              })
-              .catch((err) => showToast(err instanceof Error ? err.message : 'Could not create coupon'));
+          onAddCoupon={async (code, discountPercent, minOrder, description) => {
+            try {
+              const { coupon } = await adminCreateCoupon({ code, discountPercent, minOrder, description });
+              setState((prev) => ({ ...prev, coupons: [coupon, ...prev.coupons] }));
+              showToast(`Coupon ${coupon.code} created.`, { sticker: 'panda', title: 'Coupon created' });
+              return true;
+            } catch (err) {
+              showToast(err instanceof Error ? err.message : 'Could not create coupon', {
+                tone: 'error',
+                title: 'Coupon failed',
+              });
+              return false;
+            }
           }}
           onToggleCoupon={(code, active) => {
             adminUpdateCoupon(code, { active })
@@ -660,7 +728,12 @@ export default function App() {
                 }));
                 showToast(`${coupon.code} ${active ? 'enabled' : 'paused'}.`);
               })
-              .catch((err) => showToast(err instanceof Error ? err.message : 'Update failed'));
+              .catch((err) =>
+                showToast(err instanceof Error ? err.message : 'Update failed', {
+                  tone: 'error',
+                  title: 'Update failed',
+                })
+              );
           }}
           onDeleteCoupon={(code) => {
             adminDeleteCoupon(code)
@@ -671,7 +744,12 @@ export default function App() {
                 }));
                 showToast(`Coupon ${code} removed.`);
               })
-              .catch((err) => showToast(err instanceof Error ? err.message : 'Delete failed'));
+              .catch((err) =>
+                showToast(err instanceof Error ? err.message : 'Delete failed', {
+                  tone: 'error',
+                  title: 'Delete failed',
+                })
+              );
           }}
           onRefundOrder={(orderId) => {
             adminRefundOrder(orderId)
@@ -679,7 +757,12 @@ export default function App() {
                 setState((prev) => ({ ...prev, orders: prev.orders.map((o) => (o.id === order.id ? order : o)) }));
                 showToast('Order refunded & links locked.');
               })
-              .catch((err) => showToast(err instanceof Error ? err.message : 'Refund failed'));
+              .catch((err) =>
+                showToast(err instanceof Error ? err.message : 'Refund failed', {
+                  tone: 'error',
+                  title: 'Refund failed',
+                })
+              );
           }}
           onResetDownloads={(orderId) => {
             adminResetOrderDownloads(orderId)
@@ -687,7 +770,12 @@ export default function App() {
                 setState((prev) => ({ ...prev, orders: prev.orders.map((o) => (o.id === order.id ? order : o)) }));
                 showToast('Download counters reset.');
               })
-              .catch((err) => showToast(err instanceof Error ? err.message : 'Reset failed'));
+              .catch((err) =>
+                showToast(err instanceof Error ? err.message : 'Reset failed', {
+                  tone: 'error',
+                  title: 'Reset failed',
+                })
+              );
           }}
           onViewInvoice={(order) => setInvoiceOrder(order)}
           onApproveReview={(productId, reviewId, approved) => {
@@ -699,7 +787,12 @@ export default function App() {
                 }));
                 showToast(approved ? 'Review published.' : 'Review hidden.');
               })
-              .catch((err) => showToast(err instanceof Error ? err.message : 'Review update failed'));
+              .catch((err) =>
+                showToast(err instanceof Error ? err.message : 'Review update failed', {
+                  tone: 'error',
+                  title: 'Review update failed',
+                })
+              );
           }}
           onDeleteReview={(productId, reviewId) => {
             adminDeleteReview(productId, reviewId)
@@ -712,15 +805,26 @@ export default function App() {
                 }));
                 showToast('Review deleted.');
               })
-              .catch((err) => showToast(err instanceof Error ? err.message : 'Delete failed'));
+              .catch((err) =>
+                showToast(err instanceof Error ? err.message : 'Delete failed', {
+                  tone: 'error',
+                  title: 'Delete failed',
+                })
+              );
           }}
-          onAddCustomer={(input) => {
-            adminCreateCustomer(input)
-              .then(({ customer }) => {
-                setState((prev) => ({ ...prev, crmCustomers: [customer, ...prev.crmCustomers] }));
-                showToast(`Added ${customer.name} to CRM.`);
-              })
-              .catch((err) => showToast(err instanceof Error ? err.message : 'Could not add contact'));
+          onAddCustomer={async (input) => {
+            try {
+              const { customer } = await adminCreateCustomer(input);
+              setState((prev) => ({ ...prev, crmCustomers: [customer, ...prev.crmCustomers] }));
+              showToast(`Added ${customer.name} to CRM.`, { sticker: 'fox', title: 'Contact added' });
+              return true;
+            } catch (err) {
+              showToast(err instanceof Error ? err.message : 'Could not add contact', {
+                tone: 'error',
+                title: 'Could not add contact',
+              });
+              return false;
+            }
           }}
           onUpdateCustomer={(custId, updates) => {
             adminUpdateCustomer(custId, updates)
@@ -731,7 +835,12 @@ export default function App() {
                 }));
                 showToast('Customer updated.');
               })
-              .catch((err) => showToast(err instanceof Error ? err.message : 'Update failed'));
+              .catch((err) =>
+                showToast(err instanceof Error ? err.message : 'Update failed', {
+                  tone: 'error',
+                  title: 'Update failed',
+                })
+              );
           }}
           onDeleteCustomer={(custId) => {
             adminDeleteCustomer(custId)
@@ -739,7 +848,12 @@ export default function App() {
                 setState((prev) => ({ ...prev, crmCustomers: prev.crmCustomers.filter((c) => c.id !== custId) }));
                 showToast('Customer removed.');
               })
-              .catch((err) => showToast(err instanceof Error ? err.message : 'Delete failed'));
+              .catch((err) =>
+                showToast(err instanceof Error ? err.message : 'Delete failed', {
+                  tone: 'error',
+                  title: 'Delete failed',
+                })
+              );
           }}
           onDeleteLead={(leadId) => {
             adminDeleteLead(leadId)
@@ -747,18 +861,29 @@ export default function App() {
                 setState((prev) => ({ ...prev, leads: prev.leads.filter((l) => l.id !== leadId) }));
                 showToast('Lead removed.');
               })
-              .catch((err) => showToast(err instanceof Error ? err.message : 'Delete failed'));
+              .catch((err) =>
+                showToast(err instanceof Error ? err.message : 'Delete failed', {
+                  tone: 'error',
+                  title: 'Delete failed',
+                })
+              );
           }}
-          onReplyTicket={(ticketId, reply, status, followUpDate) => {
-            adminUpdateTicket(ticketId, { reply, status: status || 'replied', followUpDate })
-              .then(({ ticket }) => {
-                setState((prev) => ({
-                  ...prev,
-                  tickets: prev.tickets.map((t) => (t.id === ticket.id ? ticket : t)),
-                }));
-                showToast('Reply saved.');
-              })
-              .catch((err) => showToast(err instanceof Error ? err.message : 'Reply failed'));
+          onReplyTicket={async (ticketId, reply, status, followUpDate) => {
+            try {
+              const { ticket } = await adminUpdateTicket(ticketId, { reply, status: status || 'replied', followUpDate });
+              setState((prev) => ({
+                ...prev,
+                tickets: prev.tickets.map((t) => (t.id === ticket.id ? ticket : t)),
+              }));
+              showToast('Reply saved.', { sticker: 'dog', title: 'Reply sent' });
+              return true;
+            } catch (err) {
+              showToast(err instanceof Error ? err.message : 'Reply failed', {
+                tone: 'error',
+                title: 'Reply failed',
+              });
+              return false;
+            }
           }}
           onUpdateTicketStatus={(ticketId, status) => {
             adminUpdateTicket(ticketId, { status })
@@ -769,7 +894,12 @@ export default function App() {
                 }));
                 showToast(`Ticket marked ${status}.`);
               })
-              .catch((err) => showToast(err instanceof Error ? err.message : 'Update failed'));
+              .catch((err) =>
+                showToast(err instanceof Error ? err.message : 'Update failed', {
+                  tone: 'error',
+                  title: 'Update failed',
+                })
+              );
           }}
           onDeleteTicket={(ticketId) => {
             adminDeleteTicket(ticketId)
@@ -777,15 +907,26 @@ export default function App() {
                 setState((prev) => ({ ...prev, tickets: prev.tickets.filter((t) => t.id !== ticketId) }));
                 showToast('Ticket deleted.');
               })
-              .catch((err) => showToast(err instanceof Error ? err.message : 'Delete failed'));
+              .catch((err) =>
+                showToast(err instanceof Error ? err.message : 'Delete failed', {
+                  tone: 'error',
+                  title: 'Delete failed',
+                })
+              );
           }}
-          onAddRedirect={(fromPath, toPath) => {
-            adminCreateRedirect(fromPath, toPath)
-              .then(({ redirect }) => {
-                setState((prev) => ({ ...prev, redirects: [redirect, ...prev.redirects] }));
-                showToast('Redirect saved.');
-              })
-              .catch((err) => showToast(err instanceof Error ? err.message : 'Redirect failed'));
+          onAddRedirect={async (fromPath, toPath) => {
+            try {
+              const { redirect } = await adminCreateRedirect(fromPath, toPath);
+              setState((prev) => ({ ...prev, redirects: [redirect, ...prev.redirects] }));
+              showToast('Redirect saved.', { sticker: 'butterfly', title: 'Redirect created' });
+              return true;
+            } catch (err) {
+              showToast(err instanceof Error ? err.message : 'Redirect failed', {
+                tone: 'error',
+                title: 'Redirect failed',
+              });
+              return false;
+            }
           }}
           onRemoveRedirect={(id) => {
             adminDeleteRedirect(id)
@@ -793,14 +934,28 @@ export default function App() {
                 setState((prev) => ({ ...prev, redirects: prev.redirects.filter((r) => r.id !== id) }));
                 showToast('Redirect removed.');
               })
-              .catch(() => {});
+              .catch((err) =>
+                showToast(err instanceof Error ? err.message : 'Could not remove redirect', {
+                  tone: 'error',
+                  title: 'Delete failed',
+                })
+              );
           }}
           onUpdateSeo={(id, metaTitle, metaDescription, canonicalUrl) => {
+            const snapshot = state.seoEntries;
             setState((prev) => ({
               ...prev,
               seoEntries: prev.seoEntries.map((s) => (s.id === id ? { ...s, metaTitle, metaDescription, canonicalUrl } : s)),
             }));
-            adminUpdateSeo(id, { metaTitle, metaDescription, canonicalUrl }).catch(() => {});
+            adminUpdateSeo(id, { metaTitle, metaDescription, canonicalUrl })
+              .then(() => showToast('SEO metadata saved.', { sticker: 'butterfly', title: 'SEO saved' }))
+              .catch((err) => {
+                setState((prev) => ({ ...prev, seoEntries: snapshot }));
+                showToast(err instanceof Error ? err.message : 'Could not save SEO settings.', {
+                  tone: 'error',
+                  title: 'SEO save failed',
+                });
+              });
           }}
           onPurgeDemoData={handlePurgeDemoData}
           onResetDemoData={() => {
@@ -809,7 +964,7 @@ export default function App() {
           }}
         />
         <InvoiceModal order={invoiceOrder} settings={state.settings} onClose={() => setInvoiceOrder(null)} />
-        {toast && <div className="fixed bottom-5 right-5 z-50 rounded-full bg-ink text-cream px-5 py-2.5 text-xs font-medium shadow-lg">{toast}</div>}
+        <HaruToast toast={toast} onDismiss={dismissAppToast} />
       </>
     );
   }
@@ -938,11 +1093,7 @@ export default function App() {
         onAddToCart={handleAddToCart}
       />
 
-      {toast && (
-        <div role="status" className="fixed bottom-5 right-5 z-50 rounded-full bg-ink text-cream px-5 py-2.5 text-xs font-medium shadow-lg animate-fade-soft">
-          {toast}
-        </div>
-      )}
+      <HaruToast toast={toast} onDismiss={dismissAppToast} />
     </div>
   );
 }

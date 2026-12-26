@@ -2,6 +2,7 @@ import { ChangeEvent, DragEvent, useRef, useState } from 'react';
 import { CheckCircle2, Eye, FileText, Loader2, Lock, Replace, Trash2, Upload } from 'lucide-react';
 import { previewAdminPrivatePdf, UploadedAsset, uploadAdminFile } from '../utils/api';
 import { resolveMediaUrl } from '../utils/apiBase';
+import { showAppToast } from '../utils/toast';
 
 interface AdminFileDropzoneProps {
   label: string;
@@ -52,19 +53,25 @@ export function AdminFileDropzone({
     if (kind === 'pdf') {
       const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
       if (!isPdf) {
-        setError('Please choose a PDF file (.pdf).');
+        const msg = 'Please choose a PDF file (.pdf).';
+        setError(msg);
+        showAppToast(msg, { tone: 'warning', title: 'Invalid file' });
         return;
       }
     } else {
       const okType = ['image/png', 'image/jpeg', 'image/webp'].includes(file.type) || /\.(png|jpe?g|webp)$/i.test(file.name);
       if (!okType) {
-        setError('Only PNG, JPG, and WebP images are supported.');
+        const msg = 'Only PNG, JPG, and WebP images are supported.';
+        setError(msg);
+        showAppToast(msg, { tone: 'warning', title: 'Invalid image' });
         return;
       }
     }
 
     if (file.size > effectiveMaxMb * 1024 * 1024) {
-      setError(`File is too large (${(file.size / (1024 * 1024)).toFixed(1)} MB). Max allowed is ${effectiveMaxMb} MB.`);
+      const msg = `File is too large (${(file.size / (1024 * 1024)).toFixed(1)} MB). Max allowed is ${effectiveMaxMb} MB.`;
+      setError(msg);
+      showAppToast(msg, { tone: 'warning', title: 'File too large' });
       return;
     }
 
@@ -75,7 +82,9 @@ export function AdminFileDropzone({
       setJustUploaded(true);
       onUploaded(asset);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Upload failed. Please try again.');
+      const msg = err instanceof Error ? err.message : 'Upload failed. Please try again.';
+      setError(msg);
+      showAppToast(msg, { tone: 'error', title: 'Upload failed' });
     } finally {
       setUploading(false);
       if (inputRef.current) inputRef.current.value = '';
@@ -111,7 +120,9 @@ export function AdminFileDropzone({
       a.remove();
       window.setTimeout(() => URL.revokeObjectURL(blobUrl), 5000);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not open PDF preview.');
+      const msg = err instanceof Error ? err.message : 'Could not open PDF preview.';
+      setError(msg);
+      showAppToast(msg, { tone: 'error', title: 'Preview failed' });
     } finally {
       setPreviewBusy(false);
     }

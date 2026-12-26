@@ -15,6 +15,7 @@ import {
   updateAccountPassword,
 } from '../utils/api';
 import { API_BASE_URL } from '../utils/apiBase';
+import { showAppToast } from '../utils/toast';
 import { StationeryArt } from './StationeryArt';
 import { ProductCard } from './ProductCard';
 import { CuteSticker, CuteStickerKind, WashiTapeStrip } from './CuteStickers';
@@ -242,6 +243,7 @@ export function AccountView({
         try {
           await forgotPassword(authEmail.trim());
           setResetSent(true);
+          showAppToast('Reset instructions recorded for your email.', { sticker: 'fox', title: 'Reset requested' });
         } catch (err) {
           setAuthError(err instanceof Error ? err.message : 'Could not send reset request.');
         } finally {
@@ -759,7 +761,9 @@ export function AccountView({
               setPwMsg('');
               try {
                 const res = await updateAccountPassword(currentPw, newPw);
-                setPwMsg(res.message || 'Password updated.');
+                const msg = res.message || 'Password updated.';
+                setPwMsg(msg);
+                showAppToast(msg, { sticker: 'bear', title: 'Password updated' });
                 setCurrentPw('');
                 setNewPw('');
               } catch (err) {

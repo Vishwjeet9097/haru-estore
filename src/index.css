@@ -126,6 +126,28 @@ html {
   animation: fadeInSoft 220ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
+@keyframes toastDropIn {
+  0% { opacity: 0; transform: translateY(-14px) scale(0.95); }
+  70% { opacity: 1; transform: translateY(2px) scale(1.01); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes toastProgressShrink {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0); }
+}
+
+.animate-toast-in {
+  animation: toastDropIn 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.animate-toast-progress {
+  transform-origin: left center;
+  animation-name: toastProgressShrink;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}
+
 /* 3D Book-Flip PDF Reader */
 .book-stage {
   perspective: 2200px;

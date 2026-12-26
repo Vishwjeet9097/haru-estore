@@ -28,6 +28,7 @@ import {
 import { CATEGORIES, IMG_JOURNAL_BANNER, KIDS_SKILLS } from '../data/seed';
 import { resolveMediaUrl } from '../utils/apiBase';
 import { formatINR } from '../utils/storage';
+import { showAppToast } from '../utils/toast';
 import { getSoftBgForIndex } from '../utils/theme';
 import { ProductCard } from './ProductCard';
 import { HomeHeroBanner } from './HomeHeroBanner';
@@ -986,6 +987,7 @@ export function ProductDetailView({
       navigator.clipboard.writeText(`${product.title} — ${formatINR(product.price)} at Haru`).catch(() => {});
     }
     setCopiedShare(true);
+    showAppToast(`Copied "${product.title}" share details.`, { sticker: 'dog', title: 'Copied' });
     window.setTimeout(() => setCopiedShare(false), 2400);
   };
 
