@@ -1,0 +1,8 @@
+{
+  "name": "Haru — Digital Stationery Store",
+  "description": "Warm, Korean-inspired digital stationery store selling e-books, 2027 calendars, planners, printables, and free downloads with customer portal, Razorpay checkout flow, and Filament-style Admin CRM.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

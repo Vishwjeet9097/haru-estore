@@ -1,0 +1,948 @@
+/**
+ * @license
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+import { useEffect, useState } from 'react';
+import {
+  AppState,
+  CustomerAccount,
+  DownloadGrant,
+  Order,
+  Product,
+  RouteView,
+  SiteSettings,
+  ThemeTokens,
+} from './types';
+import { loadAppState, resetAppState, saveAppState } from './utils/storage';
+import { applyThemeToDocument } from './utils/theme';
+import {
+  adminBulkProducts,
+  adminCreateCoupon,
+  adminCreateCustomer,
+  adminCreateProduct,
+  adminCreateRedirect,
+  adminDeleteCoupon,
+  adminDeleteCustomer,
+  adminDeleteLead,
+  adminDeleteProduct,
+  adminDeleteRedirect,
+  adminDeleteReview,
+  adminDeleteTicket,
+  adminDuplicateProduct,
+  adminPurgeDemo,
+  adminRefundOrder,
+  adminResetOrderDownloads,
+  adminUpdateCoupon,
+  adminUpdateCustomer,
+  adminUpdateProduct,
+  adminUpdateReview,
+  adminUpdateSeo,
+  adminUpdateSettings,
+  adminUpdateTicket,
+  apiLogout,
+  ApiUser,
+  downloadFreebiePdf,
+  downloadProtectedFile,
+  fetchAdminOverview,
+  fetchCurrentUser,
+  fetchMyOrders,
+  fetchPublicCatalog,
+  reportProductReview,
+  requestAccountDeletion,
+  submitProductReview,
+  submitPublicLead,
+  submitPublicTicket,
+  unlockFreebieApi,
+  updateAccountProfile,
+} from './utils/api';
+import { Header } from './components/Header';
+import { Footer } from './components/Footer';
+import {
+  ArticleView,
+  FreebiesView,
+  HomeView,
+  JournalView,
+  KidsLearningView,
+  ProductDetailView,
+  ShopView,
+} from './components/StorefrontViews';
+import { InfoViews } from './components/InfoViews';
+import { CartDrawer } from './components/CartDrawer';
+import { CheckoutView, OrderFailedView, OrderSuccessView } from './components/CheckoutView';
+import { InvoiceModal } from './components/InvoiceModal';
+import { AccountView } from './components/AccountView';
+import { AdminCrmView } from './components/AdminCrmView';
+import { AdminGate } from './components/AdminGate';
+import { AmbientPaperBuddies } from './components/AmbientPaperBuddies';
+import { SearchModal } from './components/SearchModal';
+
+function detectInitialState(): { route: RouteView; productSlug: string | null; postSlug: string | null } {
+  if (typeof window === 'undefined') {
+    return { route: 'home', productSlug: null, postSlug: null };
+  }
+  const p = window.location.pathname;
+  if (p.startsWith('/admin')) return { route: 'admin', productSlug: null, postSlug: null };
+  if (p.startsWith('/product/')) return { route: 'product', productSlug: p.slice('/product/'.length), postSlug: null };
+  if (p.startsWith('/journal/')) return { route: 'article', productSlug: null, postSlug: p.slice('/journal/'.length) };
+  const map: Record<string, RouteView> = {
+    '/': 'home',
+    '/shop': 'shop',
+    '/kids-learning': 'kids-learning',
+    '/freebies': 'freebies',
+    '/journal': 'journal',
+    '/checkout': 'checkout',
+    '/account': 'account',
+    '/about': 'about',
+    '/contact': 'contact',
+    '/faq': 'faq',
+    '/terms': 'terms',
+    '/privacy': 'privacy',
+    '/refund': 'refund',
+    '/digital-delivery': 'digital-delivery',
+    '/licence': 'licence',
+    '/cookies': 'cookies',
+    '/disclaimer': 'disclaimer',
+    '/copyright': 'copyright',
+    '/grievance': 'grievance',
+    '/childrens-privacy': 'childrens-privacy',
+  };
+  return { route: map[p] || 'home', productSlug: null, postSlug: null };
+}
+
+function routeToPath(view: RouteView, extra?: { productSlug?: string; postSlug?: string }): string {
+  if (view === 'home') return '/';
+  if (view === 'product' && extra?.productSlug) return `/product/${extra.productSlug}`;
+  if (view === 'article' && extra?.postSlug) return `/journal/${extra.postSlug}`;
+  return `/${view}`;
+}
+
+export default function App() {
+  const [state, setState] = useState<AppState>(() => {
+    const loaded = loadAppState();
+    // Auth sessions & paid orders are strictly server-verified (never trusted from localStorage).
+    return {
+      ...loaded,
+      account: null,
+      orders: [],
+    };
+  });
+  const initial = detectInitialState();
+  const [route, setRoute] = useState<RouteView>(initial.route);
+  const [adminUser, setAdminUser] = useState<ApiUser | null>(null);
+  const [activeCategory, setActiveCategory] = useState<string>('all');
+  const [activeProductSlug, setActiveProductSlug] = useState<string | null>(initial.productSlug);
+  const [activePostSlug, setActivePostSlug] = useState<string | null>(initial.postSlug);
+  const [cartOpen, setCartOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [lastOrder, setLastOrder] = useState<Order | null>(null);
+  const [invoiceOrder, setInvoiceOrder] = useState<Order | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
+
+  // Persist only non-sensitive UI preferences (cart, wishlist, etc.) — never auth tokens or paid orders.
+  useEffect(() => {
+    saveAppState({
+      ...state,
+      account: null,
+      orders: [],
+    });
+  }, [state]);
+
+  // Fetch authoritative published catalog & active Sanctum session on mount
+  useEffect(() => {
+    fetchPublicCatalog()
+      .then(({ products, posts, faqs, coupons, settings }) => {
+        setState((prev) => ({
+          ...prev,
+          products,
+          posts: posts?.length ? posts : prev.posts,
+          faqs: faqs?.length ? faqs : prev.faqs,
+          coupons: coupons?.length ? coupons : prev.coupons,
+          settings: { ...prev.settings, ...settings },
+        }));
+      })
+      .catch(() => {
+        // Keep sanitized seed view if server temporarily unreachable
+      });
+
+    fetchCurrentUser()
+      .then(async ({ user }) => {
+        if (!user) return;
+        if (user.role === 'admin') {
+          await handleAdminAuthenticated(user);
+        }
+        setState((prev) => ({
+          ...prev,
+          account: {
+            name: user.name,
+            email: user.email,
+            phone: user.phone || '',
+            city: user.city || '',
+            state: user.state || 'Karnataka',
+            ageConfirmed18Plus: Boolean(user.ageConfirmed18Plus),
+            joinedAt: user.joinedAt || new Date().toISOString().slice(0, 10),
+            authProvider: user.authProvider || 'email',
+          },
+        }));
+        const { orders } = await fetchMyOrders().catch(() => ({ orders: [] }));
+        setState((prev) => ({ ...prev, orders }));
+      })
+      .catch(() => {});
+  }, []);
+
+  // Support real browser URL navigation & Back/Forward buttons
+  useEffect(() => {
+    const onPopState = () => {
+      const next = detectInitialState();
+      setRoute(next.route);
+      if (next.productSlug) setActiveProductSlug(next.productSlug);
+      if (next.postSlug) setActivePostSlug(next.postSlug);
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+
+  // Apply semantic theme CSS variables live (server also injects them in <head> on first paint)
+  useEffect(() => {
+    applyThemeToDocument(state.settings.theme);
+    document.title = `${state.settings.brandName} — ${state.settings.tagline}`;
+
+    let robots = document.querySelector('meta[name="robots"]') as HTMLMetaElement | null;
+    if (!robots) {
+      robots = document.createElement('meta');
+      robots.name = 'robots';
+      document.head.appendChild(robots);
+    }
+    const blocked =
+      state.settings.demoMode || ['checkout', 'account', 'admin', 'order-success', 'order-failed'].includes(route);
+    robots.content = blocked ? 'noindex, nofollow' : 'index, follow';
+  }, [state.settings.theme, state.settings.brandName, state.settings.tagline, state.settings.demoMode, route]);
+
+  const showToast = (msg: string) => {
+    setToast(msg);
+    window.setTimeout(() => setToast((curr) => (curr === msg ? null : curr)), 2800);
+  };
+
+  const nowShort = () =>
+    new Date().toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+
+  const logActivity = (actor: string, action: string) => ({
+    id: `act-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    actor,
+    action,
+    timestamp: nowShort(),
+  });
+
+  const handleNavigate = (
+    view: RouteView,
+    extra?: { category?: string; productSlug?: string; postSlug?: string }
+  ) => {
+    setRoute(view);
+    if (typeof window !== 'undefined') {
+      const targetPath = routeToPath(view, extra);
+      if (window.location.pathname !== targetPath) {
+        window.history.pushState({}, '', targetPath);
+      }
+    }
+    if (extra?.category) setActiveCategory(extra.category);
+    if (extra?.productSlug) {
+      setActiveProductSlug(extra.productSlug);
+      const found = state.products.find((p) => p.slug === extra.productSlug);
+      if (found) {
+        setState((prev) => ({
+          ...prev,
+          recentlyViewed: [found.id, ...prev.recentlyViewed.filter((id) => id !== found.id)].slice(0, 6),
+        }));
+      }
+    }
+    if (extra?.postSlug) setActivePostSlug(extra.postSlug);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleAddToCart = (productId: string) => {
+    const product = state.products.find((p) => p.id === productId);
+    if (!product) return;
+    const already = state.cart.some((c) => c.productId === productId);
+    if (already) {
+      showToast(`"${product.title}" is already in your cart`);
+      return;
+    }
+    setState((prev) => ({
+      ...prev,
+      cart: [...prev.cart, { productId, quantity: 1 }],
+    }));
+    showToast(`Added "${product.title}" to cart`);
+  };
+
+  const handleRemoveCart = (productId: string) => {
+    setState((prev) => ({ ...prev, cart: prev.cart.filter((c) => c.productId !== productId) }));
+  };
+
+  const handleToggleWishlist = (productId: string) => {
+    setState((prev) => {
+      const has = prev.wishlist.includes(productId);
+      return {
+        ...prev,
+        wishlist: has ? prev.wishlist.filter((id) => id !== productId) : [productId, ...prev.wishlist],
+      };
+    });
+  };
+
+  const handleAddReview = (productId: string, author: string, rating: number, comment: string) => {
+    submitProductReview(productId, { author, rating, comment })
+      .then(({ review }) => {
+        setState((prev) => ({
+          ...prev,
+          products: prev.products.map((p) => (p.id === productId ? { ...p, reviews: [review, ...p.reviews] } : p)),
+        }));
+        showToast('Review submitted for approval.');
+      })
+      .catch((err) => showToast(err instanceof Error ? err.message : 'Could not submit review.'));
+  };
+
+  const handleReportReview = (productId: string, reviewId: string) => {
+    reportProductReview(productId, reviewId)
+      .then(() => {
+        setState((prev) => ({
+          ...prev,
+          products: prev.products.map((p) =>
+            p.id === productId
+              ? { ...p, reviews: p.reviews.map((r) => (r.id === reviewId ? { ...r, reported: true } : r)) }
+              : p
+          ),
+        }));
+        showToast('Thank you — review flagged for moderation.');
+      })
+      .catch(() => showToast('Could not flag review right now.'));
+  };
+
+  const handleSubscribe = (name: string, email: string, consent18: boolean) => {
+    submitPublicLead({ name, email, source: 'Footer Newsletter', consent18Plus: consent18 })
+      .then(({ lead }) => {
+        setState((prev) => ({
+          ...prev,
+          leads: [lead, ...prev.leads],
+          activityLog: [logActivity('Storefront', `New 18+ subscriber: ${email}`), ...prev.activityLog],
+        }));
+      })
+      .catch(() => {
+        setState((prev) => ({
+          ...prev,
+          leads: [
+            {
+              id: `lead-${Date.now()}`,
+              name,
+              email,
+              source: 'Footer Newsletter',
+              consent18Plus: consent18,
+              marketingConsent: true,
+              createdAt: new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }),
+            },
+            ...prev.leads,
+          ],
+        }));
+      });
+    showToast('Subscribed to Haru slow mail letters.');
+  };
+
+  const [freebieDownloadUrls, setFreebieDownloadUrls] = useState<Record<string, string>>({});
+
+  const handleUnlockFreebie = (productId: string, name: string, email: string, consent18: boolean) => {
+    const prod = state.products.find((p) => p.id === productId);
+    if (!prod) return;
+    unlockFreebieApi(prod.slug, { name, email, consent18Plus: consent18 })
+      .then(({ lead, downloadUrl }) => {
+        setFreebieDownloadUrls((prev) => ({ ...prev, [productId]: downloadUrl }));
+        setState((prev) => ({
+          ...prev,
+          unlockedFreebies: Array.from(new Set([...prev.unlockedFreebies, productId])),
+          leads: [lead, ...prev.leads],
+        }));
+        showToast('Sampler unlocked! Click Download PDF sheet.');
+      })
+      .catch((err) => showToast(err instanceof Error ? err.message : 'Could not unlock sampler.'));
+  };
+
+  const handleDownloadFreebie = (product: Product) => {
+    const signedUrl = freebieDownloadUrls[product.id];
+    if (!signedUrl) {
+      showToast('Please unlock this sampler with your email first.');
+      return;
+    }
+    downloadFreebiePdf(signedUrl);
+    showToast(`Downloading ${product.title}`);
+  };
+
+  const handleOrderPaid = (order: Order) => {
+    setState((prev) => ({
+      ...prev,
+      cart: [],
+      orders: [order, ...prev.orders.filter((o) => o.id !== order.id)],
+    }));
+    setLastOrder(order);
+    setRoute('order-success');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleDownloadGrant = async (orderId: string, grant: DownloadGrant) => {
+    if (grant.maxDownloads - grant.downloadsUsed <= 0) {
+      showToast('Download limit reached.');
+      return;
+    }
+    try {
+      showToast(`Preparing ${grant.productTitle}…`);
+      const safeName = `${grant.productTitle.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.pdf`;
+      await downloadProtectedFile(grant.token, safeName);
+      // Sync updated download counts directly from server
+      const { orders } = await fetchMyOrders();
+      setState((prev) => ({ ...prev, orders }));
+      const refreshed = orders.find((o) => o.id === orderId);
+      if (refreshed && lastOrder?.id === orderId) {
+        setLastOrder(refreshed);
+      }
+      showToast(`Downloaded ${grant.productTitle}`);
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Download blocked. Please sign in.');
+    }
+  };
+
+  const handleCustomerLogin = async (account: CustomerAccount) => {
+    setState((prev) => ({ ...prev, account }));
+    try {
+      const { orders } = await fetchMyOrders();
+      setState((prev) => ({ ...prev, orders }));
+    } catch {
+      // Keep empty order list on error
+    }
+    showToast(`Welcome back, ${account.name}`);
+  };
+
+  const handleLogout = async () => {
+    await apiLogout();
+    setAdminUser(null);
+    setState((prev) => ({ ...prev, account: null, orders: [] }));
+    showToast('Signed out');
+  };
+
+  const handleAdminAuthenticated = async (user: ApiUser) => {
+    setAdminUser(user);
+    try {
+      const overview = await fetchAdminOverview();
+      setState((prev) => ({
+        ...prev,
+        products: overview.products,
+        orders: overview.orders,
+        coupons: overview.coupons,
+        crmCustomers: overview.crmCustomers,
+        leads: overview.leads,
+        tickets: overview.tickets,
+        emailLogs: overview.emailLogs,
+        deletionRequests: overview.deletionRequests,
+        activityLog: overview.activityLog,
+        seoEntries: overview.seoEntries || prev.seoEntries,
+        redirects: overview.redirects || prev.redirects,
+        staff: overview.staff?.length ? overview.staff : prev.staff,
+        settings: { ...prev.settings, ...overview.settings },
+      }));
+    } catch {
+      // Admin view will still render with current state
+    }
+  };
+
+  const handleSubmitTicket = (name: string, email: string, subject: string, message: string, orderRef?: string) => {
+    submitPublicTicket({ name, email, subject, message, orderRef })
+      .then(({ ticket }) => {
+        setState((prev) => ({ ...prev, tickets: [ticket, ...prev.tickets] }));
+        showToast('Support ticket received.');
+      })
+      .catch(() => {
+        setState((prev) => ({
+          ...prev,
+          tickets: [
+            { id: `tkt-${Date.now()}`, name, email, subject, message, orderRef, status: 'open', createdAt: new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) },
+            ...prev.tickets,
+          ],
+        }));
+        showToast('Support ticket saved.');
+      });
+  };
+
+  const handleRequestDeletion = (reason: string) => {
+    if (!state.account) return;
+    requestAccountDeletion(reason)
+      .then(({ deletionRequest }) => {
+        setState((prev) => ({
+          ...prev,
+          deletionRequests: [deletionRequest, ...prev.deletionRequests],
+        }));
+        showToast('Account deletion request submitted.');
+      })
+      .catch((err) => showToast(err instanceof Error ? err.message : 'Could not submit deletion request.'));
+  };
+
+  const handlePurgeDemoData = () => {
+    adminPurgeDemo()
+      .then(() => {
+        setState((prev) => ({
+          ...prev,
+          products: prev.products.filter((p) => !p.isDemo).map((p) => ({ ...p, reviews: p.reviews.filter((r) => !r.isDemo) })),
+          orders: prev.orders.filter((o) => !o.isDemo),
+        }));
+        showToast('Sample records cleared.');
+      })
+      .catch((err) => showToast(err instanceof Error ? err.message : 'Could not clear sample records.'));
+  };
+
+  const cartCount = state.cart.reduce((sum, item) => sum + item.quantity, 0);
+
+  // Separate protected /admin route — never renders AdminCrmView until server confirms role === 'admin'
+  if (route === 'admin') {
+    if (!adminUser || adminUser.role !== 'admin') {
+      return (
+        <AdminGate
+          settings={state.settings}
+          onAuthenticated={handleAdminAuthenticated}
+          onBackToStore={() => handleNavigate('home')}
+        />
+      );
+    }
+
+    return (
+      <>
+        <AdminCrmView
+          state={state}
+          adminName={adminUser.name}
+          adminEmail={adminUser.email}
+          onLogout={async () => {
+            await handleLogout();
+            handleNavigate('home');
+          }}
+          onExitAdmin={async () => {
+            try {
+              const { products, settings } = await fetchPublicCatalog();
+              setState((prev) => ({
+                ...prev,
+                products,
+                settings: { ...prev.settings, ...settings },
+              }));
+            } catch {
+              // Keep current state
+            }
+            handleNavigate('home');
+          }}
+          onUpdateSettings={(updates: Partial<SiteSettings>) => {
+            setState((prev) => ({ ...prev, settings: { ...prev.settings, ...updates } }));
+            adminUpdateSettings(updates)
+              .then(({ settings }) => {
+                setState((prev) => ({ ...prev, settings: { ...prev.settings, ...settings } }));
+                showToast(
+                  typeof updates.showAdminFooterLink === 'boolean'
+                    ? updates.showAdminFooterLink
+                      ? 'Footer Admin Panel link shown.'
+                      : 'Footer Admin Panel link hidden.'
+                    : 'Settings saved.'
+                );
+              })
+              .catch((err) => showToast(err instanceof Error ? err.message : 'Failed to save settings'));
+          }}
+          onPublishSettingsAsync={async (updates) => {
+            const { settings } = await adminUpdateSettings(updates as Partial<SiteSettings>);
+            setState((prev) => ({
+              ...prev,
+              settings: { ...prev.settings, ...settings },
+            }));
+            applyThemeToDocument(settings.theme);
+            showToast('Settings saved.');
+          }}
+          onUpdateTheme={(updates: Partial<ThemeTokens>) => {
+            const nextTheme = { ...state.settings.theme, ...updates };
+            setState((prev) => ({
+              ...prev,
+              settings: { ...prev.settings, theme: nextTheme },
+            }));
+            adminUpdateSettings({ theme: nextTheme }).catch(() => {});
+          }}
+          onUpdateProduct={(productId, updates) => {
+            const snapshot = state.products;
+            setState((prev) => ({
+              ...prev,
+              products: prev.products.map((p) => (p.id === productId ? { ...p, ...updates } : p)),
+            }));
+            adminUpdateProduct(productId, updates)
+              .then(({ product }) => {
+                setState((prev) => ({
+                  ...prev,
+                  products: prev.products.map((p) => (p.id === product.id ? product : p)),
+                }));
+              })
+              .catch((err) => {
+                setState((prev) => ({ ...prev, products: snapshot }));
+                showToast(err instanceof Error ? err.message : 'Product update failed');
+              });
+          }}
+          onSaveProductFull={async (productId, payload) => {
+            if (productId) {
+              const { product } = await adminUpdateProduct(productId, payload);
+              setState((prev) => ({
+                ...prev,
+                products: prev.products.map((p) => (p.id === product.id ? product : p)),
+                activityLog: [logActivity('Admin', `Updated edition: ${product.title}`), ...prev.activityLog],
+              }));
+              showToast(`Saved "${product.title}".`);
+              return product;
+            }
+            const { product } = await adminCreateProduct(payload);
+            setState((prev) => ({
+              ...prev,
+              products: [product, ...prev.products],
+              activityLog: [logActivity('Admin', `Created edition: ${product.title}`), ...prev.activityLog],
+            }));
+            showToast(`Created "${product.title}".`);
+            return product;
+          }}
+          onDuplicateProduct={(productId) => {
+            adminDuplicateProduct(productId)
+              .then(({ product }) => {
+                setState((prev) => ({
+                  ...prev,
+                  products: [product, ...prev.products],
+                  activityLog: [logActivity('Admin', `Duplicated edition: ${product.title}`), ...prev.activityLog],
+                }));
+                showToast(`Duplicated as "${product.title}".`);
+              })
+              .catch((err) => showToast(err instanceof Error ? err.message : 'Duplicate failed'));
+          }}
+          onBulkProducts={(ids, action) => {
+            adminBulkProducts(ids, action)
+              .then(({ affected, skipped, products }) => {
+                setState((prev) => ({
+                  ...prev,
+                  products,
+                  activityLog: [logActivity('Admin', `Bulk ${action}: ${affected} products`), ...prev.activityLog],
+                }));
+                if (skipped.length > 0) {
+                  showToast(`Updated ${affected}. Skipped ${skipped.length} (missing PDF, cover or price).`);
+                } else {
+                  showToast(`Bulk ${action} applied to ${affected} product${affected === 1 ? '' : 's'}.`);
+                }
+              })
+              .catch((err) => showToast(err instanceof Error ? err.message : 'Bulk action failed'));
+          }}
+          onPreviewProduct={(slug) => {
+            handleNavigate('product', { productSlug: slug });
+          }}
+          onDeleteProduct={(productId) => {
+            adminDeleteProduct(productId)
+              .then(() => {
+                setState((prev) => ({
+                  ...prev,
+                  products: prev.products.filter((p) => p.id !== productId),
+                }));
+                showToast('Product deleted.');
+              })
+              .catch((err) => showToast(err instanceof Error ? err.message : 'Delete failed'));
+          }}
+          onAddCoupon={(code, discountPercent, minOrder, description) => {
+            adminCreateCoupon({ code, discountPercent, minOrder, description })
+              .then(({ coupon }) => {
+                setState((prev) => ({ ...prev, coupons: [coupon, ...prev.coupons] }));
+                showToast(`Coupon ${coupon.code} created.`);
+              })
+              .catch((err) => showToast(err instanceof Error ? err.message : 'Could not create coupon'));
+          }}
+          onToggleCoupon={(code, active) => {
+            adminUpdateCoupon(code, { active })
+              .then(({ coupon }) => {
+                setState((prev) => ({
+                  ...prev,
+                  coupons: prev.coupons.map((c) => (c.code === coupon.code ? coupon : c)),
+                }));
+                showToast(`${coupon.code} ${active ? 'enabled' : 'paused'}.`);
+              })
+              .catch((err) => showToast(err instanceof Error ? err.message : 'Update failed'));
+          }}
+          onDeleteCoupon={(code) => {
+            adminDeleteCoupon(code)
+              .then(() => {
+                setState((prev) => ({
+                  ...prev,
+                  coupons: prev.coupons.filter((c) => c.code !== code),
+                }));
+                showToast(`Coupon ${code} removed.`);
+              })
+              .catch((err) => showToast(err instanceof Error ? err.message : 'Delete failed'));
+          }}
+          onRefundOrder={(orderId) => {
+            adminRefundOrder(orderId)
+              .then(({ order }) => {
+                setState((prev) => ({ ...prev, orders: prev.orders.map((o) => (o.id === order.id ? order : o)) }));
+                showToast('Order refunded & links locked.');
+              })
+              .catch((err) => showToast(err instanceof Error ? err.message : 'Refund failed'));
+          }}
+          onResetDownloads={(orderId) => {
+            adminResetOrderDownloads(orderId)
+              .then(({ order }) => {
+                setState((prev) => ({ ...prev, orders: prev.orders.map((o) => (o.id === order.id ? order : o)) }));
+                showToast('Download counters reset.');
+              })
+              .catch((err) => showToast(err instanceof Error ? err.message : 'Reset failed'));
+          }}
+          onViewInvoice={(order) => setInvoiceOrder(order)}
+          onApproveReview={(productId, reviewId, approved) => {
+            adminUpdateReview(productId, reviewId, { approved, reported: false })
+              .then(({ product }) => {
+                setState((prev) => ({
+                  ...prev,
+                  products: prev.products.map((p) => (p.id === product.id ? product : p)),
+                }));
+                showToast(approved ? 'Review published.' : 'Review hidden.');
+              })
+              .catch((err) => showToast(err instanceof Error ? err.message : 'Review update failed'));
+          }}
+          onDeleteReview={(productId, reviewId) => {
+            adminDeleteReview(productId, reviewId)
+              .then(() => {
+                setState((prev) => ({
+                  ...prev,
+                  products: prev.products.map((p) =>
+                    p.id === productId ? { ...p, reviews: p.reviews.filter((r) => r.id !== reviewId) } : p
+                  ),
+                }));
+                showToast('Review deleted.');
+              })
+              .catch((err) => showToast(err instanceof Error ? err.message : 'Delete failed'));
+          }}
+          onAddCustomer={(input) => {
+            adminCreateCustomer(input)
+              .then(({ customer }) => {
+                setState((prev) => ({ ...prev, crmCustomers: [customer, ...prev.crmCustomers] }));
+                showToast(`Added ${customer.name} to CRM.`);
+              })
+              .catch((err) => showToast(err instanceof Error ? err.message : 'Could not add contact'));
+          }}
+          onUpdateCustomer={(custId, updates) => {
+            adminUpdateCustomer(custId, updates)
+              .then(({ customer }) => {
+                setState((prev) => ({
+                  ...prev,
+                  crmCustomers: prev.crmCustomers.map((c) => (c.id === customer.id ? customer : c)),
+                }));
+                showToast('Customer updated.');
+              })
+              .catch((err) => showToast(err instanceof Error ? err.message : 'Update failed'));
+          }}
+          onDeleteCustomer={(custId) => {
+            adminDeleteCustomer(custId)
+              .then(() => {
+                setState((prev) => ({ ...prev, crmCustomers: prev.crmCustomers.filter((c) => c.id !== custId) }));
+                showToast('Customer removed.');
+              })
+              .catch((err) => showToast(err instanceof Error ? err.message : 'Delete failed'));
+          }}
+          onDeleteLead={(leadId) => {
+            adminDeleteLead(leadId)
+              .then(() => {
+                setState((prev) => ({ ...prev, leads: prev.leads.filter((l) => l.id !== leadId) }));
+                showToast('Lead removed.');
+              })
+              .catch((err) => showToast(err instanceof Error ? err.message : 'Delete failed'));
+          }}
+          onReplyTicket={(ticketId, reply, status, followUpDate) => {
+            adminUpdateTicket(ticketId, { reply, status: status || 'replied', followUpDate })
+              .then(({ ticket }) => {
+                setState((prev) => ({
+                  ...prev,
+                  tickets: prev.tickets.map((t) => (t.id === ticket.id ? ticket : t)),
+                }));
+                showToast('Reply saved.');
+              })
+              .catch((err) => showToast(err instanceof Error ? err.message : 'Reply failed'));
+          }}
+          onUpdateTicketStatus={(ticketId, status) => {
+            adminUpdateTicket(ticketId, { status })
+              .then(({ ticket }) => {
+                setState((prev) => ({
+                  ...prev,
+                  tickets: prev.tickets.map((t) => (t.id === ticket.id ? ticket : t)),
+                }));
+                showToast(`Ticket marked ${status}.`);
+              })
+              .catch((err) => showToast(err instanceof Error ? err.message : 'Update failed'));
+          }}
+          onDeleteTicket={(ticketId) => {
+            adminDeleteTicket(ticketId)
+              .then(() => {
+                setState((prev) => ({ ...prev, tickets: prev.tickets.filter((t) => t.id !== ticketId) }));
+                showToast('Ticket deleted.');
+              })
+              .catch((err) => showToast(err instanceof Error ? err.message : 'Delete failed'));
+          }}
+          onAddRedirect={(fromPath, toPath) => {
+            adminCreateRedirect(fromPath, toPath)
+              .then(({ redirect }) => {
+                setState((prev) => ({ ...prev, redirects: [redirect, ...prev.redirects] }));
+                showToast('Redirect saved.');
+              })
+              .catch((err) => showToast(err instanceof Error ? err.message : 'Redirect failed'));
+          }}
+          onRemoveRedirect={(id) => {
+            adminDeleteRedirect(id)
+              .then(() => {
+                setState((prev) => ({ ...prev, redirects: prev.redirects.filter((r) => r.id !== id) }));
+                showToast('Redirect removed.');
+              })
+              .catch(() => {});
+          }}
+          onUpdateSeo={(id, metaTitle, metaDescription, canonicalUrl) => {
+            setState((prev) => ({
+              ...prev,
+              seoEntries: prev.seoEntries.map((s) => (s.id === id ? { ...s, metaTitle, metaDescription, canonicalUrl } : s)),
+            }));
+            adminUpdateSeo(id, { metaTitle, metaDescription, canonicalUrl }).catch(() => {});
+          }}
+          onPurgeDemoData={handlePurgeDemoData}
+          onResetDemoData={() => {
+            setState(resetAppState());
+            showToast('Local UI seed restored.');
+          }}
+        />
+        <InvoiceModal order={invoiceOrder} settings={state.settings} onClose={() => setInvoiceOrder(null)} />
+        {toast && <div className="fixed bottom-5 right-5 z-50 rounded-full bg-ink text-cream px-5 py-2.5 text-xs font-medium shadow-lg">{toast}</div>}
+      </>
+    );
+  }
+
+  const activePost = state.posts.find((p) => p.slug === activePostSlug) || state.posts[0];
+  const infoRoutes: RouteView[] = [
+    'about', 'contact', 'faq', 'terms', 'privacy', 'refund', 'digital-delivery',
+    'licence', 'cookies', 'disclaimer', 'copyright', 'grievance', 'childrens-privacy', 'not-found',
+  ];
+
+  return (
+    <div className="min-h-screen flex flex-col bg-cream text-ink">
+      <Header
+        settings={state.settings}
+        route={route}
+        cartCount={cartCount}
+        wishlistCount={state.wishlist.length}
+        onNavigate={handleNavigate}
+        onOpenCart={() => setCartOpen(true)}
+        onOpenSearch={() => setSearchOpen(true)}
+        onDismissAnnouncement={() =>
+          setState((prev) => ({ ...prev, settings: { ...prev.settings, announcementEnabled: false } }))
+        }
+      />
+
+      <main className="flex-1">
+        {route === 'home' && (
+          <HomeView state={state} onNavigate={handleNavigate} onAddToCart={handleAddToCart} onOpenCart={() => setCartOpen(true)} onToggleWishlist={handleToggleWishlist} />
+        )}
+        {route === 'kids-learning' && (
+          <KidsLearningView state={state} onNavigate={handleNavigate} onAddToCart={handleAddToCart} onOpenCart={() => setCartOpen(true)} onToggleWishlist={handleToggleWishlist} />
+        )}
+        {route === 'shop' && (
+          <ShopView state={state} activeCategory={activeCategory} onNavigate={handleNavigate} onAddToCart={handleAddToCart} onOpenCart={() => setCartOpen(true)} onToggleWishlist={handleToggleWishlist} />
+        )}
+        {route === 'product' && (
+          <ProductDetailView
+            state={state}
+            productSlug={activeProductSlug}
+            onNavigate={handleNavigate}
+            onAddToCart={handleAddToCart}
+            onOpenCart={() => setCartOpen(true)}
+            onToggleWishlist={handleToggleWishlist}
+            onAddReview={handleAddReview}
+            onReportReview={handleReportReview}
+          />
+        )}
+        {route === 'freebies' && (
+          <FreebiesView state={state} onUnlockFreebie={handleUnlockFreebie} onDownloadFreebie={handleDownloadFreebie} />
+        )}
+        {route === 'journal' && (
+          <JournalView posts={state.posts} onOpenPost={(slug) => handleNavigate('article', { postSlug: slug })} />
+        )}
+        {route === 'article' && activePost && (
+          <ArticleView
+            post={activePost}
+            allPosts={state.posts}
+            products={state.products}
+            onBack={() => handleNavigate('journal')}
+            onOpenPost={(slug) => handleNavigate('article', { postSlug: slug })}
+            onNavigate={handleNavigate}
+          />
+        )}
+        {route === 'checkout' && (
+          <CheckoutView
+            state={state}
+            onOrderPaid={handleOrderPaid}
+            onPaymentFailed={() => handleNavigate('order-failed')}
+            onBackToShop={() => handleNavigate('shop', { category: 'all' })}
+            onGoAccount={() => handleNavigate('account')}
+          />
+        )}
+        {route === 'order-failed' && (
+          <OrderFailedView onRetry={() => handleNavigate('checkout')} onBackShop={() => handleNavigate('shop', { category: 'all' })} />
+        )}
+        {route === 'order-success' && lastOrder && (
+          <OrderSuccessView order={lastOrder} onDownload={handleDownloadGrant} onViewInvoice={(o) => setInvoiceOrder(o)} onGoAccount={() => handleNavigate('account')} />
+        )}
+        {route === 'account' && (
+          <AccountView
+            state={state}
+            onLogin={handleCustomerLogin}
+            onLogout={handleLogout}
+            onUpdateProfile={(updates) => {
+              setState((prev) => ({ ...prev, account: prev.account ? { ...prev.account, ...updates } : null }));
+              updateAccountProfile(updates).catch(() => {});
+            }}
+            onDownload={handleDownloadGrant}
+            onViewInvoice={(o) => setInvoiceOrder(o)}
+            onToggleWishlist={handleToggleWishlist}
+            onOpenProduct={(slug) => handleNavigate('product', { productSlug: slug })}
+            onAddToCart={handleAddToCart}
+            onSubmitTicket={handleSubmitTicket}
+            onRequestDeletion={handleRequestDeletion}
+            onNavigate={handleNavigate}
+          />
+        )}
+        {infoRoutes.includes(route) && (
+          <InfoViews state={state} view={route} onNavigate={handleNavigate} onSubmitTicket={handleSubmitTicket} />
+        )}
+      </main>
+
+      <Footer settings={state.settings} onNavigate={handleNavigate} onSubscribe={handleSubscribe} />
+
+      <AmbientPaperBuddies routeKey={route} />
+
+      <CartDrawer
+        open={cartOpen}
+        state={state}
+        onClose={() => setCartOpen(false)}
+        onRemoveItem={handleRemoveCart}
+        onProceedCheckout={() => { setCartOpen(false); handleNavigate('checkout'); }}
+      />
+
+      <InvoiceModal order={invoiceOrder} settings={state.settings} onClose={() => setInvoiceOrder(null)} />
+
+      <SearchModal
+        open={searchOpen}
+        query={searchQuery}
+        products={state.products}
+        posts={state.posts}
+        cartProductIds={state.cart.map((c) => c.productId)}
+        onQueryChange={setSearchQuery}
+        onClose={() => setSearchOpen(false)}
+        onNavigate={handleNavigate}
+        onAddToCart={handleAddToCart}
+      />
+
+      {toast && (
+        <div role="status" className="fixed bottom-5 right-5 z-50 rounded-full bg-ink text-cream px-5 py-2.5 text-xs font-medium shadow-lg animate-fade-soft">
+          {toast}
+        </div>
+      )}
+    </div>
+  );
+}

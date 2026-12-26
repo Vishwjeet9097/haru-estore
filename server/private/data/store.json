@@ -1,0 +1,1752 @@
+{
+  "adminPasswordHash": null,
+  "users": [
+    {
+      "id": "usr-demo-buyer",
+      "name": "Demo Buyer",
+      "email": "info.vishwjeetkumar@gmail.com",
+      "phone": "",
+      "city": "Bengaluru",
+      "state": "Karnataka",
+      "ageConfirmed18Plus": true,
+      "role": "customer",
+      "passwordHash": "0d94ef519eebc94a6119454280977d9a:7247e1604eeb967ecf8c755fe5327083de5ffae704c1dae92801a27d5202d54f047bd52d4ec12c3e170eb3850cf39a6dcb2d1c65404a1bd84f4be9b9fe5e9e10",
+      "joinedAt": "2026-12-25"
+    }
+  ],
+  "products": [
+    {
+      "id": "prod-cal-pastel-friends-2027",
+      "slug": "2027-pastel-friends-calendar",
+      "productKey": "B",
+      "title": "2027 Pastel Friends Calendar",
+      "subtitle": "14 print-ready pages: Cover, Year at a Glance & 12 monthly planners with Notes, Goals & exact calculated 2027 dates.",
+      "category": "calendars-2027",
+      "price": 299,
+      "compareAtPrice": 449,
+      "format": "PDF (A4 + US Letter)",
+      "fileSize": "4.2 MB",
+      "pages": 14,
+      "language": "English + Korean (Hangul embedded)",
+      "ageGroup": "all-ages",
+      "hasRealPdf": true,
+      "pdfSizes": [
+        "A4 (210×297 mm)",
+        "US Letter (8.5×11 in)"
+      ],
+      "howToUse": "Download either the A4 or US Letter PDF. Print single-sided at 100% (Actual Size) on 160–220gsm warm ivory matte cardstock for desk stands, clipboards, or binder inserts.",
+      "productFaqs": [
+        {
+          "q": "Are all 2027 dates calculated accurately?",
+          "a": "Yes! Every single day from 1 January 2027 (Friday) through 31 December 2027 is calculated in code (365 days total: Feb has 28 days, Sep has 30 days) with zero hand-typed date errors."
+        },
+        {
+          "q": "Which paper sizes are included?",
+          "a": "Both print-ready vector PDFs are included: A4 (210 × 297 mm, standard in India) and US Letter (8.5 × 11 in)."
+        },
+        {
+          "q": "Will Korean Hangul text print cleanly without missing boxes?",
+          "a": "Yes—Nanum Gothic is embedded directly inside the PDF so 하루 and 1월–12월 render crisply on Windows, Mac, iOS, Android, and local print shops."
+        },
+        {
+          "q": "How are paid files delivered after purchase?",
+          "a": "Once payment is verified, signed download links for both A4 and US Letter PDFs appear in your Account vault (valid for 30 days / 5 downloads)."
+        }
+      ],
+      "licence": "Personal Use",
+      "ageNote": "Suitable for families, students, desks & home offices. Buyer checkout is 18+.",
+      "imageUrl": "/api/previews/2027-pastel-friends-calendar/1",
+      "previewPages": [
+        {
+          "label": "Preview 1",
+          "imageUrl": "/api/previews/2027-pastel-friends-calendar/1",
+          "caption": "Watermarked sample page 1 of 14 · Cover"
+        },
+        {
+          "label": "Preview 2",
+          "imageUrl": "/api/previews/2027-pastel-friends-calendar/2",
+          "caption": "Watermarked sample page 2 of 14 · Year at a Glance"
+        },
+        {
+          "label": "Preview 3",
+          "imageUrl": "/api/previews/2027-pastel-friends-calendar/3",
+          "caption": "Watermarked sample page 3 of 14 · January 2027"
+        }
+      ],
+      "isNew": true,
+      "isBestSeller": true,
+      "isDemo": true,
+      "publishStatus": "published",
+      "art": "calendar-desk",
+      "accentBg": "bg-[#FCF7F2]",
+      "description": "A warm, print-ready 14-page 2027 calendar crafted for calm Indian homes and desks. Every page pairs an original pastel watercolour animal friend with Sunday-start code-calculated dates, tinted weekend columns, Korean month labels (1월–12월), lined Notes, and a 5-item Goals checklist.",
+      "whatsIncluded": [
+        "14-page print-ready A4 PDF (210 × 297 mm)",
+        "14-page print-ready US Letter PDF (8.5 × 11 in)",
+        "Page 1: Cover showcasing all 12 pastel animal friends",
+        "Page 2: Year at a Glance (all 12 exact 2027 mini calendars)",
+        "Pages 3–14: January–December planners with Notes & Goals boxes",
+        "Embedded Noto Serif Display, Noto Sans & Nanum Gothic (Hangul) fonts",
+        "Complete marketing asset kit (cover, square thumb, wide banner & social poster)"
+      ],
+      "tags": [
+        "2027",
+        "Calendar",
+        "PDF",
+        "A4",
+        "US Letter",
+        "Hangul",
+        "Pastel",
+        "Print-Ready"
+      ],
+      "active": true,
+      "reviews": [
+        {
+          "id": "rev-friends-2027-1",
+          "author": "Rhea Kulkarni (Demo)",
+          "authorEmail": "ananya@example.com",
+          "rating": 5,
+          "date": "23 Dec 2026",
+          "comment": "Demo review: Printed the A4 PDF at 100% on ivory matte paper — every date matches 2027 accurately and the Hangul month labels look crisp.",
+          "verifiedBuyer": true,
+          "approved": true,
+          "isDemo": true
+        }
+      ]
+    },
+    {
+      "id": "prod-kids-hangul",
+      "slug": "korean-hangul-coloring-workbook",
+      "title": "My First Korean Words",
+      "subtitle": "41 print-ready pages: pink gingham cover + 40 Hangul words with romanisation, English & colouring art.",
+      "category": "kids-learning",
+      "price": 299,
+      "compareAtPrice": 449,
+      "format": "PDF (A4 Print-Ready)",
+      "fileSize": "2.4 MB",
+      "pages": 41,
+      "hasRealPdf": true,
+      "language": "Korean + English (Hangul)",
+      "ageGroup": "3-5",
+      "skills": [
+        "alphabet",
+        "reading",
+        "colouring",
+        "activities"
+      ],
+      "learningOutcomes": [
+        "Recognise 40 everyday Korean words alongside simple English meanings",
+        "Build fine motor control with clean bold colouring outlines and tracing rows",
+        "Enjoy relaxed parent-child language play away from screens"
+      ],
+      "howToUse": "Print single-sided at 100% scale on 140–160gsm smooth paper for pencils or gentle markers.",
+      "productFaqs": [
+        {
+          "q": "Do parents need to know Korean?",
+          "a": "No—every page pairs simple Hangul lettering with easy romanisation and English meanings."
+        },
+        {
+          "q": "Can siblings use copies from one order?",
+          "a": "Yes, the Family & Classroom licence covers up to 30 home or class copies."
+        }
+      ],
+      "licence": "Family & Classroom Print",
+      "ageNote": "Designed for ages 3–8 with parent reading support. Checkout requires an 18+ buyer.",
+      "imageUrl": "/api/previews/korean-hangul-coloring-workbook/1",
+      "previewPages": [
+        {
+          "label": "Preview 1",
+          "imageUrl": "/api/previews/korean-hangul-coloring-workbook/1",
+          "caption": "Watermarked sample page 1 of 41 · Cover"
+        },
+        {
+          "label": "Preview 2",
+          "imageUrl": "/api/previews/korean-hangul-coloring-workbook/2",
+          "caption": "Watermarked sample page 2 of 41 · 사자 (Lion)"
+        },
+        {
+          "label": "Preview 3",
+          "imageUrl": "/api/previews/korean-hangul-coloring-workbook/3",
+          "caption": "Watermarked sample page 3 of 41 · 딸기 (Strawberry)"
+        }
+      ],
+      "isNew": true,
+      "isBestSeller": true,
+      "isDemo": true,
+      "publishStatus": "published",
+      "art": "ebook-stories",
+      "accentBg": "bg-[#F8E7E4]",
+      "description": "A warm, encouraging starter workbook introducing forty everyday Korean words through bold illustrations, Hangul stroke cues, and soft pastel reference pages.",
+      "whatsIncluded": [
+        "40 black-and-white printable colouring pages",
+        "Full-colour pastel reference spread preview",
+        "Parent pronunciation guide in A4 & US Letter"
+      ],
+      "tags": [
+        "Kids",
+        "Hangul",
+        "Korean",
+        "Colouring",
+        "Demo"
+      ],
+      "active": true,
+      "reviews": [
+        {
+          "id": "rev-hangul-1",
+          "author": "Meera Nair (Demo)",
+          "authorEmail": "ananya@example.com",
+          "rating": 5,
+          "date": "19 Dec 2026",
+          "comment": "Demo review: Printed cleanly on 140gsm ivory paper. My child loved colouring alongside the pastel reference page.",
+          "verifiedBuyer": true,
+          "approved": true,
+          "isDemo": true
+        }
+      ]
+    },
+    {
+      "id": "prod-kids-pastel-dreams",
+      "slug": "pastel-dreams-cozy-colouring-book",
+      "title": "Pastel Dreams Cozy Colouring Book",
+      "subtitle": "31 print-ready pages: lilac cover + 30 thick-outlined smiling teacups, mushrooms, moons & rainbows.",
+      "category": "printables",
+      "price": 249,
+      "compareAtPrice": 349,
+      "format": "PDF (A4 Single-Sided)",
+      "fileSize": "2.5 MB",
+      "pages": 31,
+      "hasRealPdf": true,
+      "language": "English (Word-Free Art)",
+      "ageGroup": "6-8",
+      "skills": [
+        "colouring",
+        "activities",
+        "habits"
+      ],
+      "learningOutcomes": [
+        "Support quiet after-school focus without screen stimulation",
+        "Practice pastel shading with pencils, crayons, or brush markers"
+      ],
+      "howToUse": "Print single-sided so felt-tip markers never ghost onto the next illustration.",
+      "licence": "Personal Use",
+      "ageNote": "Loved by ages 6–12, teens, and adults who enjoy cozy art. Checkout 18+.",
+      "imageUrl": "/api/previews/pastel-dreams-cozy-colouring-book/1",
+      "previewPages": [
+        {
+          "label": "Preview 1",
+          "imageUrl": "/api/previews/pastel-dreams-cozy-colouring-book/1",
+          "caption": "Watermarked sample page 1 of 31 · Lilac Cover"
+        },
+        {
+          "label": "Preview 2",
+          "imageUrl": "/api/previews/pastel-dreams-cozy-colouring-book/2",
+          "caption": "Watermarked sample page 2 of 31 · Warm Teacup"
+        },
+        {
+          "label": "Preview 3",
+          "imageUrl": "/api/previews/pastel-dreams-cozy-colouring-book/3",
+          "caption": "Watermarked sample page 3 of 31 · Woodland Mushroom"
+        }
+      ],
+      "isNew": true,
+      "isBestSeller": true,
+      "isDemo": true,
+      "publishStatus": "published",
+      "art": "printable-stickers",
+      "accentBg": "bg-[#ECE4F1]",
+      "description": "A comforting colouring collection filled with thick-lined gentle icons—warm teacups, woodland mushrooms, sleepy moons, and soft cloud rainbows.",
+      "whatsIncluded": [
+        "32 single-sided PDF colouring sheets",
+        "Marker swatch test card",
+        "Low-ink border design"
+      ],
+      "tags": [
+        "Colouring",
+        "Pastel",
+        "Kawaii",
+        "Kids",
+        "Demo"
+      ],
+      "active": true,
+      "reviews": [
+        {
+          "id": "rev-kawaii-1",
+          "author": "Kavitha Deshmukh (Demo)",
+          "rating": 5,
+          "date": "21 Dec 2026",
+          "comment": "Demo review: Thick outlines are super forgiving for markers and crayons alike.",
+          "verifiedBuyer": true,
+          "approved": true,
+          "isDemo": true
+        }
+      ]
+    },
+    {
+      "id": "prod-kids-bilingual-numbers",
+      "slug": "sunny-numbers-writing-practice-pack",
+      "title": "Maths Fun & Number Tracing",
+      "subtitle": "24 print-ready pages: numbers 1–20, dot-counting grids & gentle addition puzzles.",
+      "category": "kids-learning",
+      "price": 199,
+      "format": "PDF (A4 Print-Ready)",
+      "fileSize": "2.4 MB",
+      "pages": 24,
+      "hasRealPdf": true,
+      "language": "English",
+      "ageGroup": "3-5",
+      "skills": [
+        "numbers",
+        "writing",
+        "maths",
+        "alphabet"
+      ],
+      "learningOutcomes": [
+        "Build steady hand strokes tracing numbers 1 to 20",
+        "Count visually with colour-in dot groups and playful addition rows"
+      ],
+      "licence": "Family & Classroom Print",
+      "ageNote": "Early primary ages 4–7; adult 18+ checkout.",
+      "imageUrl": "/api/previews/sunny-numbers-writing-practice-pack/1",
+      "previewPages": [
+        {
+          "label": "Preview 1",
+          "imageUrl": "/api/previews/sunny-numbers-writing-practice-pack/1",
+          "caption": "Watermarked sample page 1 of 24 · Cover"
+        },
+        {
+          "label": "Preview 2",
+          "imageUrl": "/api/previews/sunny-numbers-writing-practice-pack/2",
+          "caption": "Watermarked sample page 2 of 24 · Number 1"
+        }
+      ],
+      "isNew": true,
+      "isDemo": true,
+      "publishStatus": "published",
+      "art": "printable-habits",
+      "accentBg": "bg-[#E7F2EC]",
+      "description": "Low-clutter number tracing, visual counting dots, and playful addition puzzles ready to print or laminate for dry-erase reuse.",
+      "whatsIncluded": [
+        "20 number tracing sheets (1–20)",
+        "3 gentle addition puzzle sheets",
+        "Print-ready A4 cover"
+      ],
+      "tags": [
+        "Age 4-7",
+        "Numbers",
+        "Maths",
+        "Tracing"
+      ],
+      "active": true,
+      "reviews": []
+    },
+    {
+      "id": "prod-kids-alphabet-tracing",
+      "slug": "alphabet-tracing-workbook",
+      "title": "Alphabet Tracing Workbook (A–Z)",
+      "subtitle": "28 print-ready pages: cover, 26 uppercase/lowercase letter pages with cute icons & certificate.",
+      "category": "kids-learning",
+      "price": 219,
+      "compareAtPrice": 299,
+      "format": "PDF (A4 Print-Ready)",
+      "fileSize": "2.4 MB",
+      "pages": 28,
+      "hasRealPdf": true,
+      "language": "English",
+      "ageGroup": "3-5",
+      "skills": [
+        "alphabet",
+        "writing",
+        "reading",
+        "colouring"
+      ],
+      "learningOutcomes": [
+        "Practice smooth uppercase and lowercase letter formation from A to Z",
+        "Associate each letter with a friendly illustrated phonics icon"
+      ],
+      "licence": "Family & Classroom Print",
+      "ageNote": "Designed for ages 3–6; adult 18+ checkout.",
+      "imageUrl": "/api/previews/alphabet-tracing-workbook/1",
+      "previewPages": [
+        {
+          "label": "Preview 1",
+          "imageUrl": "/api/previews/alphabet-tracing-workbook/1",
+          "caption": "Watermarked sample page 1 of 28 · Cover"
+        },
+        {
+          "label": "Preview 2",
+          "imageUrl": "/api/previews/alphabet-tracing-workbook/2",
+          "caption": "Watermarked sample page 2 of 28 · Letter A"
+        }
+      ],
+      "isNew": true,
+      "isBestSeller": true,
+      "publishStatus": "published",
+      "art": "ebook-stories",
+      "accentBg": "bg-[#E6F0F7]",
+      "description": "Calm, spacious A–Z letter tracing workbook pairing thick vector phonics doodles with guided writing lines and a joyful completion certificate.",
+      "whatsIncluded": [
+        "26 A–Z letter tracing & colouring pages",
+        "Bonus completion certificate",
+        "A4 print-ready PDF"
+      ],
+      "tags": [
+        "Alphabet",
+        "Tracing",
+        "Kids",
+        "PDF"
+      ],
+      "active": true,
+      "reviews": []
+    },
+    {
+      "id": "prod-kids-good-habits",
+      "slug": "good-habits-kids-workbook",
+      "title": "Good Habits Workbook for Kids",
+      "subtitle": "20 print-ready pages: morning/bedtime routines, kindness challenge, 12 star charts & reward badges.",
+      "category": "kids-learning",
+      "price": 199,
+      "format": "PDF (A4 Print-Ready)",
+      "fileSize": "2.4 MB",
+      "pages": 20,
+      "hasRealPdf": true,
+      "language": "English",
+      "ageGroup": "6-8",
+      "skills": [
+        "habits",
+        "activities",
+        "reading"
+      ],
+      "learningOutcomes": [
+        "Build calm morning, bedtime, and kindness routines with gentle star charts",
+        "Celebrate screen-free effort with printable reward coupons"
+      ],
+      "licence": "Family & Classroom Print",
+      "ageNote": "Ages 4–10; adult 18+ checkout.",
+      "imageUrl": "/api/previews/good-habits-kids-workbook/1",
+      "previewPages": [
+        {
+          "label": "Preview 1",
+          "imageUrl": "/api/previews/good-habits-kids-workbook/1",
+          "caption": "Watermarked sample page 1 of 20 · Cover"
+        },
+        {
+          "label": "Preview 2",
+          "imageUrl": "/api/previews/good-habits-kids-workbook/2",
+          "caption": "Watermarked sample page 2 of 20 · Morning Routine"
+        }
+      ],
+      "isNew": true,
+      "publishStatus": "published",
+      "art": "printable-habits",
+      "accentBg": "bg-[#FBE7DA]",
+      "description": "An encouraging, sticker-free habit workbook turning everyday routines—brushing teeth, reading, tidying, and kindness—into cheerful weekly star charts.",
+      "whatsIncluded": [
+        "4 routine & kindness sheets",
+        "12 weekly star tracker pages",
+        "3 printable reward coupons"
+      ],
+      "tags": [
+        "Habits",
+        "Kids",
+        "Routines",
+        "PDF"
+      ],
+      "active": true,
+      "reviews": []
+    },
+    {
+      "id": "prod-plan-study",
+      "slug": "little-lamp-study-maths-planner",
+      "title": "Student Study Planner",
+      "subtitle": "18 print-ready pages: exam countdowns, Pomodoro 25/5 focus logs & chapter bars.",
+      "category": "planners",
+      "price": 219,
+      "format": "PDF (A4 Print-Ready)",
+      "fileSize": "2.4 MB",
+      "pages": 18,
+      "hasRealPdf": true,
+      "language": "English",
+      "ageGroup": "13-17",
+      "skills": [
+        "numbers",
+        "maths",
+        "writing",
+        "habits"
+      ],
+      "learningOutcomes": [
+        "Break big chapters into relaxed 25-minute study sessions",
+        "Track weekly revision goals without harsh streak pressure"
+      ],
+      "licence": "Personal Use",
+      "ageNote": "Students, teens & adults; checkout requires an 18+ buyer.",
+      "imageUrl": "/api/previews/little-lamp-study-maths-planner/1",
+      "previewPages": [
+        {
+          "label": "Preview 1",
+          "imageUrl": "/api/previews/little-lamp-study-maths-planner/1",
+          "caption": "Watermarked sample page 1 of 18 · Cover"
+        },
+        {
+          "label": "Preview 2",
+          "imageUrl": "/api/previews/little-lamp-study-maths-planner/2",
+          "caption": "Watermarked sample page 2 of 18 · Chapter Progress"
+        }
+      ],
+      "isDemo": true,
+      "publishStatus": "published",
+      "art": "planner-study",
+      "accentBg": "bg-[#F5E9E2]",
+      "description": "Encouraging study sheets helping students organise exams, chapter progress, and Pomodoro blocks gently.",
+      "whatsIncluded": [
+        "18 A4 print-ready study sheets",
+        "Pomodoro focus logs",
+        "Revision trackers"
+      ],
+      "tags": [
+        "Study",
+        "Student",
+        "Planner",
+        "PDF"
+      ],
+      "active": true,
+      "reviews": []
+    },
+    {
+      "id": "prod-cal-animals-2027",
+      "slug": "cozy-animal-friends-2027-year-calendar",
+      "title": "Cozy Animal 2027 Year Poster",
+      "subtitle": "14 print-ready pages: full-year poster overview + 12 dated monthly sheets with Notes & Goals.",
+      "category": "calendars-2027",
+      "price": 349,
+      "compareAtPrice": 449,
+      "format": "PDF (A4 Print-Ready)",
+      "fileSize": "2.4 MB",
+      "pages": 14,
+      "hasRealPdf": true,
+      "language": "English + Korean",
+      "ageGroup": "all-ages",
+      "licence": "Family & Classroom Print",
+      "ageNote": "Family pinboards and study walls; 18+ buyer checkout.",
+      "imageUrl": "/api/previews/cozy-animal-friends-2027-year-calendar/1",
+      "previewPages": [
+        {
+          "label": "Preview 1",
+          "imageUrl": "/api/previews/cozy-animal-friends-2027-year-calendar/1",
+          "caption": "Watermarked sample page 1 of 14 · Cover"
+        },
+        {
+          "label": "Preview 2",
+          "imageUrl": "/api/previews/cozy-animal-friends-2027-year-calendar/2",
+          "caption": "Watermarked sample page 2 of 14 · Year Poster"
+        },
+        {
+          "label": "Preview 3",
+          "imageUrl": "/api/previews/cozy-animal-friends-2027-year-calendar/3",
+          "caption": "Watermarked sample page 3 of 14 · January 2027"
+        }
+      ],
+      "isNew": true,
+      "isBestSeller": true,
+      "isDemo": true,
+      "publishStatus": "published",
+      "art": "calendar-wall",
+      "accentBg": "bg-[#F4EAE2]",
+      "description": "A soft Seoul-inspired 2027 yearly wall calendar pairing muted sage, rose, and cream frames with exact calculated dates.",
+      "whatsIncluded": [
+        "Full-year 3×4 poster overview",
+        "12 individual dated monthly cards",
+        "Family & classroom licence"
+      ],
+      "tags": [
+        "2027",
+        "Calendar",
+        "Poster",
+        "PDF"
+      ],
+      "active": true,
+      "reviews": [
+        {
+          "id": "rev-anim-1",
+          "author": "Ananya Menon (Demo)",
+          "authorEmail": "ananya@example.com",
+          "rating": 5,
+          "date": "14 Dec 2026",
+          "comment": "Demo review: Printed beautifully on warm matte paper for our kitchen study board.",
+          "verifiedBuyer": true,
+          "approved": true,
+          "isDemo": true
+        }
+      ]
+    },
+    {
+      "id": "prod-cal-bunny-2027",
+      "slug": "pastel-bunny-2027-desk-calendar",
+      "title": "2027 Pastel Bunny Monthly Calendar",
+      "subtitle": "14 print-ready pages: cover, year overview & 12 blush monthly planners with Notes & Goals.",
+      "category": "calendars-2027",
+      "price": 299,
+      "compareAtPrice": 399,
+      "format": "PDF (A4 Print-Ready)",
+      "fileSize": "2.4 MB",
+      "pages": 14,
+      "hasRealPdf": true,
+      "language": "English + Korean",
+      "ageGroup": "all-ages",
+      "licence": "Personal Use",
+      "ageNote": "18+ buyer checkout.",
+      "imageUrl": "/api/previews/pastel-bunny-2027-desk-calendar/1",
+      "previewPages": [
+        {
+          "label": "Preview 1",
+          "imageUrl": "/api/previews/pastel-bunny-2027-desk-calendar/1",
+          "caption": "Watermarked sample page 1 of 14 · Cover"
+        },
+        {
+          "label": "Preview 2",
+          "imageUrl": "/api/previews/pastel-bunny-2027-desk-calendar/2",
+          "caption": "Watermarked sample page 2 of 14 · Year Overview"
+        },
+        {
+          "label": "Preview 3",
+          "imageUrl": "/api/previews/pastel-bunny-2027-desk-calendar/3",
+          "caption": "Watermarked sample page 3 of 14 · January 2027"
+        }
+      ],
+      "isNew": true,
+      "isBestSeller": true,
+      "isDemo": true,
+      "publishStatus": "published",
+      "art": "calendar-desk",
+      "accentBg": "bg-[#FBEAEF]",
+      "description": "Soft blush and cream monthly planners with exact Sunday-start 2027 dates, lined Notes, and 5-item Goals checklists.",
+      "whatsIncluded": [
+        "12 monthly planners + Year at a Glance + Cover",
+        "Notes & Goals boxes on every month",
+        "A4 print-ready PDF"
+      ],
+      "tags": [
+        "2027",
+        "Bunny",
+        "Monthly",
+        "Calendar"
+      ],
+      "active": true,
+      "reviews": []
+    },
+    {
+      "id": "prod-cal-academic-2027",
+      "slug": "academic-2027-28-calendar",
+      "title": "Academic Calendar 2027–28",
+      "subtitle": "14 print-ready pages: April 2027 – March 2028 Indian school year with Notes & Goals.",
+      "category": "calendars-2027",
+      "price": 279,
+      "compareAtPrice": 379,
+      "format": "PDF (A4 Print-Ready)",
+      "fileSize": "2.4 MB",
+      "pages": 14,
+      "hasRealPdf": true,
+      "language": "English + Korean",
+      "ageGroup": "all-ages",
+      "licence": "Family & Classroom Print",
+      "ageNote": "Built for Indian schools, families & college terms; 18+ checkout.",
+      "imageUrl": "/api/previews/academic-2027-28-calendar/1",
+      "previewPages": [
+        {
+          "label": "Preview 1",
+          "imageUrl": "/api/previews/academic-2027-28-calendar/1",
+          "caption": "Watermarked sample page 1 of 14 · Cover"
+        },
+        {
+          "label": "Preview 2",
+          "imageUrl": "/api/previews/academic-2027-28-calendar/2",
+          "caption": "Watermarked sample page 2 of 14 · Apr 2027–Mar 2028"
+        },
+        {
+          "label": "Preview 3",
+          "imageUrl": "/api/previews/academic-2027-28-calendar/3",
+          "caption": "Watermarked sample page 3 of 14 · April 2027"
+        }
+      ],
+      "isNew": true,
+      "publishStatus": "published",
+      "art": "calendar-wall",
+      "accentBg": "bg-[#E7F2EC]",
+      "description": "Calculated specifically for India’s April–March academic calendar! Covers every term, exam week, and holiday from April 2027 through March 2028.",
+      "whatsIncluded": [
+        "14 A4 print-ready pages (Apr 2027–Mar 2028)",
+        "Exact code-calculated dates",
+        "Notes & Goals space each month"
+      ],
+      "tags": [
+        "Academic",
+        "2027-28",
+        "India",
+        "Calendar"
+      ],
+      "active": true,
+      "reviews": []
+    },
+    {
+      "id": "prod-cal-minimal-2027",
+      "slug": "soft-morning-minimal-2027-set",
+      "title": "Soft Morning Minimal 2027 Desk Cards",
+      "subtitle": "14 print-ready pages: terracotta, blush & sage minimalist monthly cards for desk clips.",
+      "category": "calendars-2027",
+      "price": 229,
+      "format": "PDF (A4 Print-Ready)",
+      "fileSize": "2.4 MB",
+      "pages": 14,
+      "hasRealPdf": true,
+      "language": "English + Korean",
+      "ageGroup": "all-ages",
+      "licence": "Personal Use",
+      "ageNote": "18+ buyer checkout.",
+      "imageUrl": "/api/previews/soft-morning-minimal-2027-set/1",
+      "previewPages": [
+        {
+          "label": "Preview 1",
+          "imageUrl": "/api/previews/soft-morning-minimal-2027-set/1",
+          "caption": "Watermarked sample page 1 of 14 · Cover"
+        },
+        {
+          "label": "Preview 2",
+          "imageUrl": "/api/previews/soft-morning-minimal-2027-set/2",
+          "caption": "Watermarked sample page 2 of 14 · Year Overview"
+        }
+      ],
+      "isDemo": true,
+      "publishStatus": "published",
+      "art": "calendar-desk",
+      "accentBg": "bg-[#EFE7DE]",
+      "description": "Ultra-clean typographic 2027 monthly sheets inspired by Seoul wooden stand calendars—zero visual noise.",
+      "whatsIncluded": [
+        "14 A4 print-ready pages",
+        "Sunday-start exact 2027 dates"
+      ],
+      "tags": [
+        "2027",
+        "Minimal",
+        "Desk",
+        "PDF"
+      ],
+      "active": true,
+      "reviews": []
+    },
+    {
+      "id": "prod-plan-yearly-2027",
+      "slug": "2027-yearly-planner",
+      "productKey": "C",
+      "title": "2027 Yearly Planner",
+      "subtitle": "22 print-ready pages: goals, productivity, 12 monthly spreads, weekly/daily layouts & habit tracker.",
+      "category": "planners",
+      "price": 349,
+      "compareAtPrice": 499,
+      "format": "PDF (A4 Print-Ready)",
+      "fileSize": "2.4 MB",
+      "pages": 22,
+      "hasRealPdf": true,
+      "language": "English + Korean",
+      "licence": "Personal Use",
+      "ageNote": "18+ buyer checkout.",
+      "imageUrl": "/api/previews/2027-yearly-planner/1",
+      "previewPages": [
+        {
+          "label": "Preview 1",
+          "imageUrl": "/api/previews/2027-yearly-planner/1",
+          "caption": "Watermarked sample page 1 of 22 · Cover"
+        },
+        {
+          "label": "Preview 2",
+          "imageUrl": "/api/previews/2027-yearly-planner/2",
+          "caption": "Watermarked sample page 2 of 22 · Life Goals"
+        },
+        {
+          "label": "Preview 3",
+          "imageUrl": "/api/previews/2027-yearly-planner/3",
+          "caption": "Watermarked sample page 3 of 22 · Productivity"
+        }
+      ],
+      "isNew": true,
+      "isBestSeller": true,
+      "publishStatus": "published",
+      "art": "planner-daily",
+      "accentBg": "bg-[#F4EAE2]",
+      "description": "A calm dusty-pink and beige 2027 planning suite covering yearly life goals, productivity priorities, 12 exact dated monthly spreads, weekly/daily templates, habit grid, and dot-grid notes.",
+      "whatsIncluded": [
+        "22 A4 print-ready PDF pages",
+        "Exact 2027 monthly grids",
+        "Goals, Productivity, Weekly, Daily & Habit layouts"
+      ],
+      "tags": [
+        "2027",
+        "Yearly",
+        "Planner",
+        "PDF"
+      ],
+      "active": true,
+      "reviews": []
+    },
+    {
+      "id": "prod-plan-daily",
+      "slug": "one-quiet-day-daily-planner",
+      "title": "Daily & Weekly Calm Planner",
+      "subtitle": "18 print-ready pages: undated daily time-blocks, top 3 priorities & soft weekly resets.",
+      "category": "planners",
+      "price": 249,
+      "format": "PDF (A4 Print-Ready)",
+      "fileSize": "2.4 MB",
+      "pages": 18,
+      "hasRealPdf": true,
+      "language": "English",
+      "licence": "Personal Use",
+      "ageNote": "18+ buyer checkout.",
+      "imageUrl": "/api/previews/one-quiet-day-daily-planner/1",
+      "previewPages": [
+        {
+          "label": "Preview 1",
+          "imageUrl": "/api/previews/one-quiet-day-daily-planner/1",
+          "caption": "Watermarked sample page 1 of 18 · Cover"
+        },
+        {
+          "label": "Preview 2",
+          "imageUrl": "/api/previews/one-quiet-day-daily-planner/2",
+          "caption": "Watermarked sample page 2 of 18 · Daily Focus"
+        }
+      ],
+      "isBestSeller": true,
+      "isDemo": true,
+      "publishStatus": "published",
+      "art": "planner-daily",
+      "accentBg": "bg-[#F3E7E0]",
+      "description": "Inspired by 하루 (one whole day), helping you plan three meaningful things gently rather than twenty rushed chores.",
+      "whatsIncluded": [
+        "18 undated daily & weekly spreads",
+        "A4 print-ready PDF"
+      ],
+      "tags": [
+        "Daily",
+        "Weekly",
+        "Planner",
+        "PDF"
+      ],
+      "active": true,
+      "reviews": []
+    },
+    {
+      "id": "prod-plan-weekly",
+      "slug": "slow-week-horizon-planner",
+      "title": "Slow Week Horizon Planner",
+      "subtitle": "16 print-ready pages: undated horizontal weekly spreads for work, meals & rest.",
+      "category": "planners",
+      "price": 279,
+      "format": "PDF (A4 Print-Ready)",
+      "fileSize": "2.4 MB",
+      "pages": 16,
+      "hasRealPdf": true,
+      "language": "English",
+      "licence": "Personal Use",
+      "ageNote": "18+ buyer checkout.",
+      "imageUrl": "/api/previews/slow-week-horizon-planner/1",
+      "previewPages": [
+        {
+          "label": "Preview 1",
+          "imageUrl": "/api/previews/slow-week-horizon-planner/1",
+          "caption": "Watermarked sample page 1 of 16 · Cover"
+        },
+        {
+          "label": "Preview 2",
+          "imageUrl": "/api/previews/slow-week-horizon-planner/2",
+          "caption": "Watermarked sample page 2 of 16 · Weekly Spread"
+        }
+      ],
+      "isNew": true,
+      "isDemo": true,
+      "publishStatus": "published",
+      "art": "planner-weekly",
+      "accentBg": "bg-[#E9E6DC]",
+      "description": "See your week at a calm glance with meals, errands, and space for unhurried weekend rest.",
+      "whatsIncluded": [
+        "15 undated weekly spreads + Cover",
+        "Print-ready A4 PDF"
+      ],
+      "tags": [
+        "Weekly",
+        "Undated",
+        "Minimal",
+        "PDF"
+      ],
+      "active": true,
+      "reviews": []
+    },
+    {
+      "id": "prod-plan-budget",
+      "slug": "gentle-home-budget-planner",
+      "title": "Gentle Home Budget Planner",
+      "subtitle": "14 print-ready pages: 12 monthly INR expense, bill & savings logs + annual reflection.",
+      "category": "planners",
+      "price": 199,
+      "format": "PDF (A4 Print-Ready)",
+      "fileSize": "2.4 MB",
+      "pages": 14,
+      "hasRealPdf": true,
+      "language": "English + Korean",
+      "licence": "Personal Use",
+      "ageNote": "18+ buyer checkout.",
+      "imageUrl": "/api/previews/gentle-home-budget-planner/1",
+      "previewPages": [
+        {
+          "label": "Preview 1",
+          "imageUrl": "/api/previews/gentle-home-budget-planner/1",
+          "caption": "Watermarked sample page 1 of 14 · Cover"
+        },
+        {
+          "label": "Preview 2",
+          "imageUrl": "/api/previews/gentle-home-budget-planner/2",
+          "caption": "Watermarked sample page 2 of 14 · January INR Log"
+        }
+      ],
+      "isDemo": true,
+      "publishStatus": "published",
+      "art": "printable-gratitude",
+      "accentBg": "bg-[#F4EAE2]",
+      "description": "Friendly, jargon-free home money trackers designed for Indian households saving for travel, school fees, and celebrations.",
+      "whatsIncluded": [
+        "12 monthly ₹ INR budget sheets",
+        "Annual savings reflection",
+        "Low-ink printer layout"
+      ],
+      "tags": [
+        "Budget",
+        "INR",
+        "Planner",
+        "PDF"
+      ],
+      "active": true,
+      "reviews": []
+    },
+    {
+      "id": "prod-ebook-stories",
+      "slug": "tales-from-the-paper-window-ebook",
+      "title": "Tales from the Paper Window",
+      "subtitle": "14 illustrated pages: 12 original gentle bedtime stories celebrating cozy little moments.",
+      "category": "ebooks",
+      "price": 399,
+      "format": "PDF (Illustrated)",
+      "fileSize": "2.4 MB",
+      "pages": 14,
+      "hasRealPdf": true,
+      "language": "English",
+      "ageGroup": "6-8",
+      "skills": [
+        "reading",
+        "habits"
+      ],
+      "learningOutcomes": [
+        "Build cozy bedtime reading rhythm with short illustrated tales"
+      ],
+      "licence": "Personal Use",
+      "ageNote": "Read aloud for kids 5–11; 18+ buyer checkout.",
+      "imageUrl": "/api/previews/tales-from-the-paper-window-ebook/1",
+      "previewPages": [
+        {
+          "label": "Preview 1",
+          "imageUrl": "/api/previews/tales-from-the-paper-window-ebook/1",
+          "caption": "Watermarked sample page 1 of 14 · Cover"
+        },
+        {
+          "label": "Preview 2",
+          "imageUrl": "/api/previews/tales-from-the-paper-window-ebook/2",
+          "caption": "Watermarked sample page 2 of 14 · Contents"
+        },
+        {
+          "label": "Preview 3",
+          "imageUrl": "/api/previews/tales-from-the-paper-window-ebook/3",
+          "caption": "Watermarked sample page 3 of 14 · Story 1"
+        }
+      ],
+      "isBestSeller": true,
+      "isDemo": true,
+      "publishStatus": "published",
+      "art": "ebook-stories",
+      "accentBg": "bg-[#F6E4DA]",
+      "description": "Twelve cozy bedtime stories with gentle vector doodles and a nightly conversation prompt.",
+      "whatsIncluded": [
+        "14-page illustrated PDF",
+        "12 complete original stories",
+        "Bedtime reading prompts"
+      ],
+      "tags": [
+        "E-book",
+        "Bedtime Stories",
+        "Kids",
+        "PDF"
+      ],
+      "active": true,
+      "reviews": []
+    },
+    {
+      "id": "prod-ebook-recipes",
+      "slug": "warm-kitchen-sunday-notes-ebook",
+      "title": "Warm Kitchen Easy Recipes",
+      "subtitle": "14 illustrated pages: 12 comforting café teas, breakfast toasts & Indian-kitchen snacks.",
+      "category": "ebooks",
+      "price": 329,
+      "format": "PDF (Printable Cards)",
+      "fileSize": "2.4 MB",
+      "pages": 14,
+      "hasRealPdf": true,
+      "language": "English",
+      "licence": "Personal Use",
+      "ageNote": "18+ buyer checkout.",
+      "imageUrl": "/api/previews/warm-kitchen-sunday-notes-ebook/1",
+      "previewPages": [
+        {
+          "label": "Preview 1",
+          "imageUrl": "/api/previews/warm-kitchen-sunday-notes-ebook/1",
+          "caption": "Watermarked sample page 1 of 14 · Cover"
+        },
+        {
+          "label": "Preview 2",
+          "imageUrl": "/api/previews/warm-kitchen-sunday-notes-ebook/2",
+          "caption": "Watermarked sample page 2 of 14 · Contents"
+        }
+      ],
+      "isDemo": true,
+      "publishStatus": "published",
+      "art": "ebook-recipes",
+      "accentBg": "bg-[#EDEAE0]",
+      "description": "A pocket recipe booklet pairing Korean-inspired honey teas with comforting weekday Indian-kitchen snacks.",
+      "whatsIncluded": [
+        "12 illustrated easy recipes",
+        "Pantry swap tips",
+        "14-page PDF"
+      ],
+      "tags": [
+        "E-book",
+        "Recipes",
+        "Cozy",
+        "PDF"
+      ],
+      "active": true,
+      "reviews": []
+    },
+    {
+      "id": "prod-ebook-slow-desk",
+      "slug": "slow-morning-desk-guide-ebook",
+      "title": "Calm Living: The Slow Morning Guide",
+      "subtitle": "12 illustrated pages: 10 gentle chapters on slow mornings, calm desks & paper planning.",
+      "category": "ebooks",
+      "price": 249,
+      "format": "PDF (Illustrated)",
+      "fileSize": "2.4 MB",
+      "pages": 12,
+      "hasRealPdf": true,
+      "language": "English",
+      "licence": "Personal Use",
+      "ageNote": "18+ buyer checkout.",
+      "imageUrl": "/api/previews/slow-morning-desk-guide-ebook/1",
+      "previewPages": [
+        {
+          "label": "Preview 1",
+          "imageUrl": "/api/previews/slow-morning-desk-guide-ebook/1",
+          "caption": "Watermarked sample page 1 of 12 · Cover"
+        },
+        {
+          "label": "Preview 2",
+          "imageUrl": "/api/previews/slow-morning-desk-guide-ebook/2",
+          "caption": "Watermarked sample page 2 of 12 · Contents"
+        }
+      ],
+      "isNew": true,
+      "isDemo": true,
+      "publishStatus": "published",
+      "art": "planner-daily",
+      "accentBg": "bg-[#EFE8DF]",
+      "description": "Practical, encouraging chapters on decluttering desks, choosing matte paper, and building quiet morning routines.",
+      "whatsIncluded": [
+        "10 illustrated chapters",
+        "Mini habit prompts",
+        "12-page PDF"
+      ],
+      "tags": [
+        "E-book",
+        "Calm Living",
+        "Minimal",
+        "PDF"
+      ],
+      "active": true,
+      "reviews": []
+    },
+    {
+      "id": "prod-ebook-study-habits",
+      "slug": "gentle-study-habits-ebook",
+      "title": "Gentle Study Habits E-book",
+      "subtitle": "12 illustrated pages: 10 calm, science-friendly guides on focus, recall & exam peace.",
+      "category": "ebooks",
+      "price": 229,
+      "format": "PDF (Illustrated)",
+      "fileSize": "2.4 MB",
+      "pages": 12,
+      "hasRealPdf": true,
+      "language": "English",
+      "ageGroup": "13-17",
+      "skills": [
+        "habits",
+        "reading"
+      ],
+      "licence": "Personal Use",
+      "ageNote": "Written for teens, college learners & parents; 18+ buyer checkout.",
+      "imageUrl": "/api/previews/gentle-study-habits-ebook/1",
+      "previewPages": [
+        {
+          "label": "Preview 1",
+          "imageUrl": "/api/previews/gentle-study-habits-ebook/1",
+          "caption": "Watermarked sample page 1 of 12 · Cover"
+        },
+        {
+          "label": "Preview 2",
+          "imageUrl": "/api/previews/gentle-study-habits-ebook/2",
+          "caption": "Watermarked sample page 2 of 12 · Contents"
+        }
+      ],
+      "isNew": true,
+      "publishStatus": "published",
+      "art": "planner-study",
+      "accentBg": "bg-[#E7F2EC]",
+      "description": "Kind, effective study routines built around Pomodoro blocks, active recall, spaced revision, and rested sleep.",
+      "whatsIncluded": [
+        "10 illustrated study guides",
+        "Quick reset cards",
+        "12-page PDF"
+      ],
+      "tags": [
+        "E-book",
+        "Study",
+        "Habits",
+        "PDF"
+      ],
+      "active": true,
+      "reviews": []
+    },
+    {
+      "id": "prod-print-habits",
+      "slug": "gentle-habit-garden-tracker",
+      "title": "Habit Garden Tracker Sheets",
+      "subtitle": "14 print-ready pages: 12 monthly 31-day habit rings + annual consistency reflection.",
+      "category": "printables",
+      "price": 149,
+      "format": "PDF (A4 Print-Ready)",
+      "fileSize": "2.5 MB",
+      "pages": 14,
+      "hasRealPdf": true,
+      "language": "English + Korean",
+      "licence": "Personal Use",
+      "ageNote": "18+ buyer checkout.",
+      "imageUrl": "/api/previews/gentle-habit-garden-tracker/1",
+      "previewPages": [
+        {
+          "label": "Preview 1",
+          "imageUrl": "/api/previews/gentle-habit-garden-tracker/1",
+          "caption": "Watermarked sample page 1 of 14 · Cover"
+        },
+        {
+          "label": "Preview 2",
+          "imageUrl": "/api/previews/gentle-habit-garden-tracker/2",
+          "caption": "Watermarked sample page 2 of 14 · January Tracker"
+        }
+      ],
+      "isDemo": true,
+      "publishStatus": "published",
+      "art": "printable-habits",
+      "accentBg": "bg-[#E7F2EC]",
+      "description": "Colour in tiny sage circles as you build gentle reading, stretching, water, and journaling habits.",
+      "whatsIncluded": [
+        "12 monthly tracker layouts",
+        "Annual consistency reflection",
+        "14-page A4 PDF"
+      ],
+      "tags": [
+        "Habits",
+        "Printable",
+        "Low Ink",
+        "PDF"
+      ],
+      "active": true,
+      "reviews": []
+    },
+    {
+      "id": "prod-print-reading-log",
+      "slug": "reading-log-printable-pack",
+      "title": "Cozy Reading Log & Book Tracker",
+      "subtitle": "14 print-ready pages: colour-in bookshelf + 24 book review cards with 5-star ratings.",
+      "category": "printables",
+      "price": 169,
+      "format": "PDF (A4 Print-Ready)",
+      "fileSize": "2.4 MB",
+      "pages": 14,
+      "hasRealPdf": true,
+      "language": "English",
+      "licence": "Personal Use",
+      "ageNote": "18+ buyer checkout.",
+      "imageUrl": "/api/previews/reading-log-printable-pack/1",
+      "previewPages": [
+        {
+          "label": "Preview 1",
+          "imageUrl": "/api/previews/reading-log-printable-pack/1",
+          "caption": "Watermarked sample page 1 of 14 · Cover"
+        },
+        {
+          "label": "Preview 2",
+          "imageUrl": "/api/previews/reading-log-printable-pack/2",
+          "caption": "Watermarked sample page 2 of 14 · Bookshelf"
+        }
+      ],
+      "isNew": true,
+      "publishStatus": "published",
+      "art": "ebook-stories",
+      "accentBg": "bg-[#F4EAE2]",
+      "description": "Track every story you love! Colour spines on your 2027 bookshelf and record quotes & star ratings on clean review cards.",
+      "whatsIncluded": [
+        "Colour-in bookshelf page",
+        "12 review sheets (24 book logs)",
+        "14-page A4 PDF"
+      ],
+      "tags": [
+        "Reading Log",
+        "Books",
+        "Printable",
+        "PDF"
+      ],
+      "active": true,
+      "reviews": []
+    },
+    {
+      "id": "prod-print-gratitude",
+      "slug": "little-sunshine-gratitude-journal",
+      "title": "Little Sunshine Gratitude Pad",
+      "subtitle": "16 print-ready pages: 14 morning & evening guided reflection spreads + kindness note.",
+      "category": "printables",
+      "price": 179,
+      "format": "PDF (A4 Print-Ready)",
+      "fileSize": "2.4 MB",
+      "pages": 16,
+      "hasRealPdf": true,
+      "language": "English",
+      "licence": "Personal Use",
+      "ageNote": "18+ buyer checkout.",
+      "imageUrl": "/api/previews/little-sunshine-gratitude-journal/1",
+      "previewPages": [
+        {
+          "label": "Preview 1",
+          "imageUrl": "/api/previews/little-sunshine-gratitude-journal/1",
+          "caption": "Watermarked sample page 1 of 16 · Cover"
+        },
+        {
+          "label": "Preview 2",
+          "imageUrl": "/api/previews/little-sunshine-gratitude-journal/2",
+          "caption": "Watermarked sample page 2 of 16 · Reflection Spread"
+        }
+      ],
+      "isDemo": true,
+      "publishStatus": "published",
+      "art": "printable-gratitude",
+      "accentBg": "bg-[#F4EAE1]",
+      "description": "Write one small joy, one worry to set down, and one gentle wish for tomorrow.",
+      "whatsIncluded": [
+        "14 guided reflection spreads",
+        "A Note to Myself page",
+        "16-page A4 PDF"
+      ],
+      "tags": [
+        "Gratitude",
+        "Journal",
+        "Printable",
+        "PDF"
+      ],
+      "active": true,
+      "reviews": []
+    },
+    {
+      "id": "prod-print-stickers",
+      "slug": "seoul-cafe-pastel-sticker-pack",
+      "title": "Seoul Café Pastel Sticker Pack",
+      "subtitle": "4 print-ready A4 sheets with 36 cute cut-ready pastel circle stickers.",
+      "category": "printables",
+      "price": 179,
+      "format": "PDF (Cut-Ready Sheets)",
+      "fileSize": "2.4 MB",
+      "pages": 4,
+      "hasRealPdf": true,
+      "language": "English",
+      "licence": "Personal Use",
+      "ageNote": "18+ buyer checkout.",
+      "imageUrl": "/api/previews/seoul-cafe-pastel-sticker-pack/1",
+      "previewPages": [
+        {
+          "label": "Preview 1",
+          "imageUrl": "/api/previews/seoul-cafe-pastel-sticker-pack/1",
+          "caption": "Watermarked sample page 1 of 4 · Morning Café"
+        },
+        {
+          "label": "Preview 2",
+          "imageUrl": "/api/previews/seoul-cafe-pastel-sticker-pack/2",
+          "caption": "Watermarked sample page 2 of 4 · Cozy Desk"
+        }
+      ],
+      "isNew": true,
+      "isDemo": true,
+      "publishStatus": "published",
+      "art": "printable-stickers",
+      "accentBg": "bg-[#F6E2DA]",
+      "description": "Decorate planners, journals, and school folders with 36 dashed-cut pastel circle stickers across Café, Desk, Friends, and Garden sheets.",
+      "whatsIncluded": [
+        "4 printable A4 sticker sheets",
+        "36 original vector stickers"
+      ],
+      "tags": [
+        "Stickers",
+        "Pastel",
+        "Printable",
+        "PDF"
+      ],
+      "active": true,
+      "reviews": []
+    },
+    {
+      "id": "prod-bundle-kids",
+      "slug": "cozy-weekend-kids-bundle",
+      "title": "Kids Learning Complete Bundle",
+      "subtitle": "4 complete PDFs: First Korean Words, Alphabet Tracing, Maths Fun & Good Habits Workbook.",
+      "category": "bundles",
+      "price": 649,
+      "compareAtPrice": 916,
+      "format": "4 PDFs Included",
+      "fileSize": "9.6 MB",
+      "pages": 113,
+      "hasRealPdf": true,
+      "language": "English + Korean",
+      "ageGroup": "3-5",
+      "skills": [
+        "alphabet",
+        "numbers",
+        "reading",
+        "habits",
+        "colouring"
+      ],
+      "learningOutcomes": [
+        "Hours of calm, screen-free weekend family creativity and early language play"
+      ],
+      "licence": "Family & Classroom Print",
+      "ageNote": "Designed for families & teachers; 18+ buyer checkout.",
+      "imageUrl": "/api/previews/korean-hangul-coloring-workbook/1",
+      "previewPages": [
+        {
+          "label": "Korean Words",
+          "imageUrl": "/api/previews/korean-hangul-coloring-workbook/1",
+          "caption": "Included: My First Korean Words (41 pgs)"
+        },
+        {
+          "label": "Alphabet",
+          "imageUrl": "/api/previews/alphabet-tracing-workbook/1",
+          "caption": "Included: Alphabet Tracing A–Z (28 pgs)"
+        },
+        {
+          "label": "Maths Fun",
+          "imageUrl": "/api/previews/sunny-numbers-writing-practice-pack/1",
+          "caption": "Included: Maths Fun & Tracing (24 pgs)"
+        }
+      ],
+      "isBundle": true,
+      "isNew": true,
+      "publishStatus": "published",
+      "art": "ebook-stories",
+      "accentBg": "bg-[#F8E7E4]",
+      "description": "All four Haru Kids Learning workbooks bundled together at 29% off—all 4 real PDFs unlock instantly in your Account.",
+      "whatsIncluded": [
+        "My First Korean Words (41 pgs)",
+        "Alphabet Tracing Workbook A–Z (28 pgs)",
+        "Maths Fun & Number Tracing (24 pgs)",
+        "Good Habits Workbook for Kids (20 pgs)"
+      ],
+      "tags": [
+        "Bundle",
+        "Kids",
+        "Save 29%"
+      ],
+      "active": true,
+      "reviews": []
+    },
+    {
+      "id": "prod-bundle-2027",
+      "slug": "complete-2027-haru-desk-bundle",
+      "title": "Calm Planning Complete Bundle",
+      "subtitle": "4 complete PDFs: 2027 Yearly, Daily & Weekly, Home Budget & Student Study Planners.",
+      "category": "bundles",
+      "price": 719,
+      "compareAtPrice": 1016,
+      "format": "4 PDFs Included",
+      "fileSize": "9.6 MB",
+      "pages": 72,
+      "hasRealPdf": true,
+      "language": "English + Korean",
+      "ageGroup": "all-ages",
+      "licence": "Personal Use",
+      "ageNote": "18+ buyer checkout.",
+      "imageUrl": "/api/previews/2027-yearly-planner/1",
+      "previewPages": [
+        {
+          "label": "Yearly 2027",
+          "imageUrl": "/api/previews/2027-yearly-planner/1",
+          "caption": "Included: 2027 Yearly Planner (22 pgs)"
+        },
+        {
+          "label": "Daily Calm",
+          "imageUrl": "/api/previews/one-quiet-day-daily-planner/1",
+          "caption": "Included: Daily & Weekly Calm Planner (18 pgs)"
+        },
+        {
+          "label": "Budget",
+          "imageUrl": "/api/previews/gentle-home-budget-planner/1",
+          "caption": "Included: Gentle Home Budget (14 pgs)"
+        }
+      ],
+      "isBundle": true,
+      "isBestSeller": true,
+      "publishStatus": "published",
+      "art": "bundle-2027",
+      "accentBg": "bg-[#E5E3D6]",
+      "description": "Every Haru planner you need for a peaceful, organised 2027—all 4 real PDFs unlock immediately after checkout at 29% off.",
+      "whatsIncluded": [
+        "2027 Yearly Planner (22 pgs)",
+        "Daily & Weekly Calm Planner (18 pgs)",
+        "Gentle Home Budget Planner (14 pgs)",
+        "Student Study Planner (18 pgs)"
+      ],
+      "tags": [
+        "Bundle",
+        "Planners",
+        "Save 29%"
+      ],
+      "active": true,
+      "reviews": []
+    },
+    {
+      "id": "prod-bundle-calendars",
+      "slug": "calendar-2027-collection-bundle",
+      "title": "2027 Calendar Collector Bundle",
+      "subtitle": "4 complete calendar sets: Pastel Friends, Cozy Animal, Pastel Bunny & Academic 2027–28.",
+      "category": "bundles",
+      "price": 799,
+      "compareAtPrice": 1226,
+      "format": "5 PDFs Included (A4 + US Letter)",
+      "fileSize": "10.2 MB",
+      "pages": 56,
+      "hasRealPdf": true,
+      "language": "English + Korean",
+      "ageGroup": "all-ages",
+      "licence": "Family & Classroom Print",
+      "ageNote": "18+ buyer checkout.",
+      "imageUrl": "/api/previews/2027-pastel-friends-calendar/1",
+      "previewPages": [
+        {
+          "label": "Pastel Friends",
+          "imageUrl": "/api/previews/2027-pastel-friends-calendar/1",
+          "caption": "Included: 2027 Pastel Friends (A4 + US Letter)"
+        },
+        {
+          "label": "Animal Poster",
+          "imageUrl": "/api/previews/cozy-animal-friends-2027-year-calendar/1",
+          "caption": "Included: Cozy Animal 2027 Poster (14 pgs)"
+        },
+        {
+          "label": "Academic",
+          "imageUrl": "/api/previews/academic-2027-28-calendar/1",
+          "caption": "Included: Academic 2027–28 (14 pgs)"
+        }
+      ],
+      "isBundle": true,
+      "isNew": true,
+      "publishStatus": "published",
+      "art": "calendar-desk",
+      "accentBg": "bg-[#F3DFD6]/80",
+      "description": "Our four signature 2027 calendars grouped at 35% off—includes both A4 & US Letter files for Pastel Friends plus all three companion calendars.",
+      "whatsIncluded": [
+        "2027 Pastel Friends Calendar (A4 + US Letter)",
+        "Cozy Animal 2027 Year Poster (14 pgs)",
+        "2027 Pastel Bunny Monthly Calendar (14 pgs)",
+        "Academic Calendar 2027–28 (14 pgs)"
+      ],
+      "tags": [
+        "Bundle",
+        "2027",
+        "Calendars",
+        "Save 35%"
+      ],
+      "active": true,
+      "reviews": []
+    },
+    {
+      "id": "prod-bundle-colouring",
+      "slug": "colouring-calm-printables-bundle",
+      "title": "Colouring & Calm Printables Bundle",
+      "subtitle": "4 complete PDFs: Pastel Dreams Colouring Book, Habit Garden, Reading Log & Gratitude Pad.",
+      "category": "bundles",
+      "price": 519,
+      "compareAtPrice": 746,
+      "format": "4 PDFs Included",
+      "fileSize": "9.8 MB",
+      "pages": 75,
+      "hasRealPdf": true,
+      "language": "English + Korean",
+      "ageGroup": "all-ages",
+      "licence": "Personal Use",
+      "ageNote": "18+ buyer checkout.",
+      "imageUrl": "/api/previews/pastel-dreams-cozy-colouring-book/1",
+      "previewPages": [
+        {
+          "label": "Colouring",
+          "imageUrl": "/api/previews/pastel-dreams-cozy-colouring-book/1",
+          "caption": "Included: Pastel Dreams Colouring Book (31 pgs)"
+        },
+        {
+          "label": "Habit Garden",
+          "imageUrl": "/api/previews/gentle-habit-garden-tracker/1",
+          "caption": "Included: Habit Garden Tracker (14 pgs)"
+        },
+        {
+          "label": "Reading Log",
+          "imageUrl": "/api/previews/reading-log-printable-pack/1",
+          "caption": "Included: Cozy Reading Log (14 pgs)"
+        }
+      ],
+      "isBundle": true,
+      "isNew": true,
+      "publishStatus": "published",
+      "art": "printable-habits",
+      "accentBg": "bg-[#EAE2EE]",
+      "description": "Slow, screen-free evenings sorted at 30% off—includes 30 cozy colouring pages, 12 monthly habit trackers, a bookshelf reading log, and 14 gratitude spreads.",
+      "whatsIncluded": [
+        "Pastel Dreams Cozy Colouring Book (31 pgs)",
+        "Habit Garden Tracker Sheets (14 pgs)",
+        "Cozy Reading Log & Book Tracker (14 pgs)",
+        "Little Sunshine Gratitude Pad (16 pgs)"
+      ],
+      "tags": [
+        "Bundle",
+        "Colouring",
+        "Printables",
+        "Save 30%"
+      ],
+      "active": true,
+      "reviews": []
+    },
+    {
+      "id": "prod-free-checklist",
+      "slug": "free-2027-gentle-start-sampler",
+      "title": "2027 Gentle Start & Flower Colouring Sampler",
+      "subtitle": "Free flower colouring spread + calm 2027 start checklist PDF.",
+      "category": "printables",
+      "price": 0,
+      "format": "PDF (A4 & Letter)",
+      "fileSize": "3.2 MB",
+      "pages": 3,
+      "language": "English + Korean",
+      "ageGroup": "all-ages",
+      "skills": [
+        "colouring",
+        "habits"
+      ],
+      "licence": "Personal Use",
+      "ageNote": "Free gift for adult (18+) newsletter subscribers.",
+      "imageUrl": "/src/assets/images/haru_coloring_inside_spread_1798214030954.jpg",
+      "previewPages": [
+        {
+          "label": "Sampler",
+          "imageUrl": "/src/assets/images/haru_coloring_inside_spread_1798214030954.jpg",
+          "caption": "Try colouring our cheerful flower spread before buying the full book."
+        }
+      ],
+      "isFree": true,
+      "isDemo": true,
+      "publishStatus": "published",
+      "art": "freebie-checklist",
+      "accentBg": "bg-[#F6E9E3]",
+      "description": "Print a real sampler page on your home printer and check paper weight, ink warmth, and line quality for free.",
+      "whatsIncluded": [
+        "Flower colouring & reference sampler",
+        "2-page 2027 gentle checklist"
+      ],
+      "tags": [
+        "Freebie",
+        "Sampler",
+        "2027",
+        "Demo"
+      ],
+      "active": true,
+      "reviews": []
+    },
+    {
+      "id": "prod-draft-teen-journal",
+      "slug": "mindful-teen-study-journal-2027",
+      "title": "Calm Exam Season Teen Journal",
+      "subtitle": "Scheduled draft edition for ages 13–17 launching next month.",
+      "category": "kids-learning",
+      "price": 229,
+      "format": "PDF (A5)",
+      "fileSize": "10.1 MB",
+      "pages": 36,
+      "language": "English",
+      "ageGroup": "13-17",
+      "skills": [
+        "writing",
+        "habits"
+      ],
+      "licence": "Personal Use",
+      "ageNote": "Visible inside Admin only until published.",
+      "isDemo": true,
+      "publishStatus": "scheduled",
+      "scheduledAt": "2027-01-15",
+      "art": "printable-gratitude",
+      "accentBg": "bg-[#F4EAE1]",
+      "description": "Scheduled draft showcasing Admin draft/publish/schedule workflow.",
+      "whatsIncluded": [
+        "36 guided A5 study & calm reset spreads"
+      ],
+      "tags": [
+        "Teen",
+        "Draft",
+        "Scheduled"
+      ],
+      "active": false,
+      "reviews": []
+    }
+  ],
+  "coupons": [
+    {
+      "code": "HARU10",
+      "discountPercent": 10,
+      "minOrder": 200,
+      "description": "10% welcome thank-you on orders of ₹200 or more",
+      "active": true
+    },
+    {
+      "code": "LOVELY2027",
+      "discountPercent": 15,
+      "minOrder": 500,
+      "description": "15% seasonal thank-you on 2027 sets over ₹500",
+      "active": true
+    }
+  ],
+  "orders": [],
+  "crmCustomers": [
+    {
+      "id": "cust-1",
+      "name": "Ananya Menon",
+      "email": "ananya@example.com",
+      "segment": "Repeat Buyer",
+      "tags": [
+        "2027 Calendar",
+        "Kids Learning",
+        "UPI"
+      ],
+      "notes": "Demo profile: Loves Korean vocabulary colouring packs for weekend family time.",
+      "ordersCount": 1,
+      "lifetimeSpend": 538,
+      "lastActive": "20 Dec 2026",
+      "newsletterConsent": true
+    },
+    {
+      "id": "cust-2",
+      "name": "Vikram Joshi",
+      "email": "vikram.j@example.com",
+      "segment": "Bundle Fan",
+      "tags": [
+        "Bundle",
+        "Family Print"
+      ],
+      "notes": "Demo profile: Interested in A3 animal calendar print tips.",
+      "ordersCount": 1,
+      "lifetimeSpend": 799,
+      "lastActive": "23 Dec 2026",
+      "newsletterConsent": true
+    }
+  ],
+  "settings": {
+    "brandName": "Haru",
+    "koreanName": "하루",
+    "tagline": "Little things for lovely days.",
+    "logoMode": "horizontal",
+    "demoMode": true,
+    "showAdminFooterLink": true,
+    "announcementEnabled": true,
+    "announcementText": "2027 calendars, planners & kids’ learning printables are live · Instant PDF delivery",
+    "heroTitle": "Little paper joys for calmer, lovelier days.",
+    "heroSubtitle": "Original 2027 calendars, bilingual kids’ learning books, gentle daily planners, and pastel printables crafted for Indian homes and tablets.",
+    "supportEmail": "hello@harupaper.in",
+    "grievanceEmail": "grievance@harupaper.in",
+    "whatsappNumber": "919800012345",
+    "studioCity": "Bengaluru, India",
+    "businessLegalName": "Haru Digital Stationery Studio",
+    "gstNumber": "29AABCH1234F1Z5",
+    "theme": {
+      "cream": "#FAF5F1",
+      "card": "#FFFDFB",
+      "rose": "#D58873",
+      "terracotta": "#A9543F",
+      "blush": "#F3DFD6",
+      "sage": "#D9D6C8",
+      "olive": "#5F5C3F",
+      "ink": "#3D3028",
+      "muted": "#6F625A"
+    }
+  },
+  "leads": [
+    {
+      "id": "lead-1",
+      "name": "Riya Kapoor",
+      "email": "riya.k@example.com",
+      "source": "Free Download Unlock",
+      "consent18Plus": true,
+      "marketingConsent": true,
+      "createdAt": "21 Dec 2026",
+      "unlockedProduct": "2027 Gentle Start & Flower Colouring Sampler"
+    }
+  ],
+  "tickets": [
+    {
+      "id": "tkt-1",
+      "subject": "Paper recommendation for Hangul colouring pack",
+      "name": "Meera Nair",
+      "email": "meera.n@example.com",
+      "message": "Should I use 140gsm or 200gsm paper for alcohol markers?",
+      "status": "open",
+      "createdAt": "24 Dec 2026",
+      "followUpDate": "2026-12-27"
+    }
+  ],
+  "emailLogs": [
+    {
+      "id": "eml-1",
+      "to": "ananya@example.com",
+      "subject": "[Demo Log] Order HR-DEMO-1042 Confirmed & Signed Downloads Ready",
+      "category": "Order Receipt",
+      "bodyPreview": "Thank you for choosing Haru! Your signed download links expire in 30 days (5 downloads each).",
+      "sentAt": "20 Dec 2026, 09:15"
+    }
+  ],
+  "deletionRequests": [],
+  "activityLog": [
+    {
+      "id": "act-1",
+      "actor": "System (Demo)",
+      "action": "Order HR-DEMO-1042 verified via DemoPaymentGateway (UPI)",
+      "timestamp": "20 Dec 2026, 09:15"
+    },
+    {
+      "id": "act-2",
+      "actor": "Haru Studio",
+      "action": "Replaced reference images with 6 original pastel stationery visuals",
+      "timestamp": "25 Dec 2026, 07:55"
+    }
+  ]
+}

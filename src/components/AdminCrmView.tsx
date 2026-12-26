@@ -1,0 +1,1584 @@
+import { FormEvent, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  Bell,
+  BookOpenCheck,
+  Check,
+  Copy,
+  Download,
+  FileCode2,
+  Lock,
+  Plus,
+  RotateCcw,
+  Search,
+  Store,
+  Trash2,
+} from 'lucide-react';
+import {
+  AppState,
+  CategorySlug,
+  CrmCustomer,
+  LogoMode,
+  Order,
+  Product,
+  RedirectRule,
+  SiteSettings,
+  SupportTicket,
+  ThemeTokens,
+} from '../types';
+import { LARAVEL_PHASES } from '../data/laravelBlueprint';
+import { formatINR, formatShortDate } from '../utils/storage';
+import { exportCsv } from '../utils/csv';
+import { AdminAnalyticsPanel } from './AdminAnalyticsPanel';
+import { AdminAiAssistantPanel } from './AdminAiAssistantPanel';
+import { AdminSidebar } from './AdminSidebar';
+import { AdminPagination } from './AdminPagination';
+import { AdminProductsList } from './AdminProductsList';
+import { AdminProductEditor } from './AdminProductEditor';
+import { AdminThemePanel } from './AdminThemePanel';
+
+type AdminTab =
+  | 'dashboard'
+  | 'assistant'
+  | 'products'
+  | 'orders'
+  | 'reviews'
+  | 'crm'
+  | 'support'
+  | 'emails'
+  | 'branding'
+  | 'seo'
+  | 'staff'
+  | 'blueprint';
+
+interface AdminCrmViewProps {
+  state: AppState;
+  adminName?: string;
+  adminEmail?: string;
+  onLogout?: () => void;
+  onExitAdmin: () => void;
+  onUpdateSettings: (updates: Partial<SiteSettings>) => void;
+  onPublishSettingsAsync: (updates: Partial<SiteSettings> & { resetThemeToDefault?: boolean }) => Promise<void>;
+  onUpdateTheme: (updates: Partial<ThemeTokens>) => void;
+  onUpdateProduct: (productId: string, updates: Partial<Product>) => void;
+  onSaveProductFull: (
+    productId: string | null,
+    payload: Partial<Product> & { title: string; category: CategorySlug; price: number }
+  ) => Promise<Product>;
+  onDuplicateProduct: (productId: string) => void;
+  onBulkProducts: (ids: string[], action: 'publish' | 'archive' | 'draft' | 'delete') => void;
+  onPreviewProduct: (slug: string) => void;
+  onDeleteProduct: (productId: string) => void;
+  onAddCoupon: (code: string, percent: number, minOrder: number, desc: string) => void;
+  onToggleCoupon: (code: string, active: boolean) => void;
+  onDeleteCoupon: (code: string) => void;
+  onRefundOrder: (orderId: string) => void;
+  onResetDownloads: (orderId: string) => void;
+  onViewInvoice: (order: Order) => void;
+  onApproveReview: (productId: string, reviewId: string, approved: boolean) => void;
+  onDeleteReview: (productId: string, reviewId: string) => void;
+  onAddCustomer: (input: {
+    name: string;
+    email: string;
+    segment: CrmCustomer['segment'];
+    tags: string[];
+    notes: string;
+  }) => void;
+  onUpdateCustomer: (custId: string, updates: Partial<CrmCustomer>) => void;
+  onDeleteCustomer: (custId: string) => void;
+  onDeleteLead: (leadId: string) => void;
+  onReplyTicket: (ticketId: string, reply: string, status?: SupportTicket['status'], followUpDate?: string) => void;
+  onUpdateTicketStatus: (ticketId: string, status: SupportTicket['status']) => void;
+  onDeleteTicket: (ticketId: string) => void;
+  onAddRedirect: (fromPath: string, toPath: string) => void;
+  onRemoveRedirect: (id: string) => void;
+  onUpdateSeo: (id: string, metaTitle: string, metaDescription: string, canonicalUrl: string) => void;
+  onPurgeDemoData: () => void;
+  onResetDemoData: () => void;
+}
+
+const CATEGORY_OPTIONS: Array<{ value: CategorySlug; label: string }> = [
+  { value: 'kids-learning', label: 'Kids Learning' },
+  { value: 'calendars-2027', label: '2027 Calendars' },
+  { value: 'planners', label: 'Planners' },
+  { value: 'ebooks', label: 'E-books' },
+  { value: 'printables', label: 'Printables' },
+  { value: 'bundles', label: 'Bundles' },
+];
+
+const SEGMENT_OPTIONS: CrmCustomer['segment'][] = [
+  'New Customer',
+  'Repeat Buyer',
+  'Bundle Fan',
+  'Freebie Lead',
+];
+
+export function AdminCrmView({
+  state,
+  adminName,
+  adminEmail,
+  onLogout,
+  onExitAdmin,
+  onUpdateSettings,
+  onPublishSettingsAsync,
+  onUpdateTheme,
+  onUpdateProduct,
+  onSaveProductFull,
+  onDuplicateProduct,
+  onBulkProducts,
+  onPreviewProduct,
+  onDeleteProduct,
+  onAddCoupon,
+  onToggleCoupon,
+  onDeleteCoupon,
+  onRefundOrder,
+  onResetDownloads,
+  onViewInvoice,
+  onApproveReview,
+  onDeleteReview,
+  onAddCustomer,
+  onUpdateCustomer,
+  onDeleteCustomer,
+  onDeleteLead,
+  onReplyTicket,
+  onUpdateTicketStatus,
+  onDeleteTicket,
+  onAddRedirect,
+  onRemoveRedirect,
+  onUpdateSeo,
+  onPurgeDemoData,
+  onResetDemoData,
+}: AdminCrmViewProps) {
+  const [tab, setTab] = useState<AdminTab>('dashboard');
+  const [activeCoupons, setActiveCoupons] = useState(false);
+  const [globalSearch, setGlobalSearch] = useState('');
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [confirmDeleteKey, setConfirmDeleteKey] = useState<string | null>(null);
+
+  const showLaravelFiles = state.settings.demoMode !== false || import.meta.env.DEV;
+
+  useEffect(() => {
+    if (tab === 'blueprint' && !showLaravelFiles) {
+      setTab('dashboard');
+    }
+  }, [tab, showLaravelFiles]);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        searchInputRef.current?.focus();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
+  // Products & Editor state
+  const [blueprintPhaseFilter, setBlueprintPhaseFilter] = useState<'all' | number>('all');
+  const [editorTarget, setEditorTarget] = useState<{ mode: 'new' } | { mode: 'edit'; productId: string } | null>(null);
+
+  // Pagination state across long admin lists (10 / 25 / 50)
+  const [couponsPage, setCouponsPage] = useState(1);
+  const [couponsPageSize, setCouponsPageSize] = useState(10);
+  const [ordersPage, setOrdersPage] = useState(1);
+  const [ordersPageSize, setOrdersPageSize] = useState(10);
+  const [reviewsPage, setReviewsPage] = useState(1);
+  const [reviewsPageSize, setReviewsPageSize] = useState(10);
+  const [crmPage, setCrmPage] = useState(1);
+  const [crmPageSize, setCrmPageSize] = useState(10);
+  const [ticketsPage, setTicketsPage] = useState(1);
+  const [ticketsPageSize, setTicketsPageSize] = useState(10);
+  const [leadsPage, setLeadsPage] = useState(1);
+  const [leadsPageSize, setLeadsPageSize] = useState(10);
+  const [emailsPage, setEmailsPage] = useState(1);
+  const [emailsPageSize, setEmailsPageSize] = useState(10);
+  const [seoPage, setSeoPage] = useState(1);
+  const [seoPageSize, setSeoPageSize] = useState(10);
+  const [deletionsPage, setDeletionsPage] = useState(1);
+  const [deletionsPageSize, setDeletionsPageSize] = useState(10);
+
+  // Coupons state
+  const [newCouponCode, setNewCouponCode] = useState('');
+  const [newCouponPct, setNewCouponPct] = useState('12');
+  const [newCouponMin, setNewCouponMin] = useState('200');
+  const [couponError, setCouponError] = useState('');
+
+  // Orders state
+  const [orderSearch, setOrderSearch] = useState('');
+  const [orderStatusFilter, setOrderStatusFilter] = useState<string>('all');
+
+  // Reviews state
+  const [reviewFilter, setReviewFilter] = useState<'all' | 'pending' | 'approved' | 'reported'>('all');
+
+  // CRM state
+  const [crmSearch, setCrmSearch] = useState('');
+  const [crmSegmentFilter, setCrmSegmentFilter] = useState<string>('all');
+  const [newCustName, setNewCustName] = useState('');
+  const [newCustEmail, setNewCustEmail] = useState('');
+  const [newCustSegment, setNewCustSegment] = useState<CrmCustomer['segment']>('New Customer');
+  const [newCustTags, setNewCustTags] = useState('');
+  const [noteDrafts, setNoteDrafts] = useState<Record<string, string>>({});
+  const [tagDrafts, setTagDrafts] = useState<Record<string, string>>({});
+
+  // Support & Leads state
+  const [supportSearch, setSupportSearch] = useState('');
+  const [ticketStatusFilter, setTicketStatusFilter] = useState<string>('all');
+  const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({});
+  const [followUpDrafts, setFollowUpDrafts] = useState<Record<string, string>>({});
+
+  // Settings local draft for text inputs so server isn't hammered per keystroke
+  const [brandNameDraft, setBrandNameDraft] = useState(state.settings.brandName);
+  const [koreanNameDraft, setKoreanNameDraft] = useState(state.settings.koreanName);
+  const [taglineDraft, setTaglineDraft] = useState(state.settings.tagline);
+  const [supportEmailDraft, setSupportEmailDraft] = useState(state.settings.supportEmail);
+  const [studioCityDraft, setStudioCityDraft] = useState(state.settings.studioCity);
+  const [announcementDraft, setAnnouncementDraft] = useState(state.settings.announcementText);
+  const [settingsSavedNote, setSettingsSavedNote] = useState('');
+
+  // Redirects state
+  const [redFrom, setRedFrom] = useState('');
+  const [redTo, setRedTo] = useState('');
+
+  const askOrConfirm = (key: string, action: () => void) => {
+    if (confirmDeleteKey === key) {
+      setConfirmDeleteKey(null);
+      action();
+    } else {
+      setConfirmDeleteKey(key);
+      window.setTimeout(() => {
+        setConfirmDeleteKey((prev) => (prev === key ? null : prev));
+      }, 4000);
+    }
+  };
+
+  const paidOrders = state.orders.filter((o) => o.status === 'paid');
+  const totalRevenue = paidOrders.reduce((s, o) => s + o.total, 0);
+  const allReviews = state.products.flatMap((p) => p.reviews.map((r) => ({ product: p, review: r })));
+  const pendingReviewsCount = allReviews.filter((x) => !x.review.approved || x.review.reported).length;
+  const openTicketsCount = state.tickets.filter((t) => t.status === 'open').length;
+
+  const filteredProducts = state.products;
+
+  const filteredOrders = useMemo(() => {
+    const q = orderSearch.trim().toLowerCase();
+    return state.orders.filter((o) => {
+      if (orderStatusFilter !== 'all' && o.status !== orderStatusFilter) return false;
+      if (!q) return true;
+      return (
+        o.orderNumber.toLowerCase().includes(q) ||
+        o.customerName.toLowerCase().includes(q) ||
+        o.customerEmail.toLowerCase().includes(q)
+      );
+    });
+  }, [state.orders, orderSearch, orderStatusFilter]);
+
+  const filteredReviews = useMemo(() => {
+    return allReviews.filter(({ review }) => {
+      if (reviewFilter === 'pending') return !review.approved && !review.reported;
+      if (reviewFilter === 'approved') return review.approved;
+      if (reviewFilter === 'reported') return Boolean(review.reported);
+      return true;
+    });
+  }, [allReviews, reviewFilter]);
+
+  const filteredCustomers = useMemo(() => {
+    const q = crmSearch.trim().toLowerCase();
+    return state.crmCustomers.filter((c) => {
+      if (crmSegmentFilter !== 'all' && c.segment !== crmSegmentFilter) return false;
+      if (!q) return true;
+      return (
+        c.name.toLowerCase().includes(q) ||
+        c.email.toLowerCase().includes(q) ||
+        c.tags.some((t) => t.toLowerCase().includes(q)) ||
+        c.notes.toLowerCase().includes(q)
+      );
+    });
+  }, [state.crmCustomers, crmSearch, crmSegmentFilter]);
+
+  const filteredTickets = useMemo(() => {
+    const q = supportSearch.trim().toLowerCase();
+    return state.tickets.filter((t) => {
+      if (ticketStatusFilter !== 'all' && t.status !== ticketStatusFilter) return false;
+      if (!q) return true;
+      return (
+        t.subject.toLowerCase().includes(q) ||
+        t.name.toLowerCase().includes(q) ||
+        t.email.toLowerCase().includes(q) ||
+        t.message.toLowerCase().includes(q)
+      );
+    });
+  }, [state.tickets, supportSearch, ticketStatusFilter]);
+
+  const filteredLeads = useMemo(() => {
+    const q = supportSearch.trim().toLowerCase();
+    return state.leads.filter((l) => {
+      if (!q) return true;
+      return (
+        l.name.toLowerCase().includes(q) ||
+        l.email.toLowerCase().includes(q) ||
+        l.source.toLowerCase().includes(q)
+      );
+    });
+  }, [state.leads, supportSearch]);
+
+  const categoryRevenue = useMemo(() => {
+    const map: Record<string, number> = {
+      'Kids Learning': 0,
+      '2027 Calendars': 0,
+      Planners: 0,
+      'E-books': 0,
+      Printables: 0,
+      Bundles: 0,
+    };
+    paidOrders.forEach((o) => {
+      o.items.forEach((it) => {
+        const prod = state.products.find((p) => p.id === it.productId);
+        const key =
+          prod?.category === 'kids-learning'
+            ? 'Kids Learning'
+            : prod?.category === 'calendars-2027'
+            ? '2027 Calendars'
+            : prod?.category === 'planners'
+            ? 'Planners'
+            : prod?.category === 'printables'
+            ? 'Printables'
+            : prod?.category === 'bundles'
+            ? 'Bundles'
+            : 'E-books';
+        map[key] += it.price * it.quantity;
+      });
+    });
+    const maxVal = Math.max(100, ...Object.values(map));
+    return Object.entries(map).map(([label, amount]) => ({ label, amount, pct: Math.round((amount / maxVal) * 100) }));
+  }, [paidOrders, state.products]);
+
+  const handleExportProductsList = (rows: Product[]) => {
+    exportCsv(
+      'haru-products',
+      ['ID', 'Title', 'Slug', 'Category', 'Price INR', 'Sale Price INR', 'Pages', 'Format', 'Language', 'Status', 'Updated'],
+      rows.map((p) => [
+        p.id,
+        p.title,
+        p.slug,
+        p.category,
+        p.price,
+        p.salePrice ?? '',
+        p.pages,
+        p.format,
+        p.language,
+        p.publishStatus,
+        p.updatedAt ?? '',
+      ])
+    );
+  };
+
+  const handleCreateCustomer = (e: FormEvent) => {
+    e.preventDefault();
+    if (!newCustName.trim() || !newCustEmail.trim()) return;
+    onAddCustomer({
+      name: newCustName.trim(),
+      email: newCustEmail.trim(),
+      segment: newCustSegment,
+      tags: newCustTags
+        .split(',')
+        .map((t) => t.trim())
+        .filter(Boolean),
+      notes: '',
+    });
+    setNewCustName('');
+    setNewCustEmail('');
+    setNewCustTags('');
+  };
+
+  const handleCopy = (id: string, text: string) => {
+    if (navigator.clipboard) navigator.clipboard.writeText(text).catch(() => {});
+    setCopiedId(id);
+    window.setTimeout(() => setCopiedId(null), 1800);
+  };
+
+  // handleExportProducts replaced by handleExportProductsList
+
+  const handleExportOrders = () => {
+    exportCsv(
+      'haru-orders',
+      ['Order #', 'Date', 'Customer', 'Email', 'Status', 'Items', 'Subtotal', 'Discount', 'GST', 'Total INR', 'Coupon'],
+      filteredOrders.map((o) => [
+        o.orderNumber,
+        o.createdAt,
+        o.customerName,
+        o.customerEmail,
+        o.status,
+        o.items.map((i) => i.title).join('; '),
+        o.subtotal,
+        o.discount,
+        o.gstAmount,
+        o.total,
+        o.couponCode || '',
+      ])
+    );
+  };
+
+  const handleExportCustomers = () => {
+    exportCsv(
+      'haru-crm-customers',
+      ['ID', 'Name', 'Email', 'Segment', 'Tags', 'Orders', 'Lifetime Spend INR', 'Last Active', 'Newsletter Consent', 'Notes'],
+      filteredCustomers.map((c) => [
+        c.id,
+        c.name,
+        c.email,
+        c.segment,
+        c.tags.join('; '),
+        c.ordersCount,
+        c.lifetimeSpend,
+        c.lastActive,
+        c.newsletterConsent ? 'Yes' : 'No',
+        c.notes,
+      ])
+    );
+  };
+
+  const handleExportTickets = () => {
+    exportCsv(
+      'haru-support-tickets',
+      ['ID', 'Date', 'Status', 'Name', 'Email', 'Order Ref', 'Subject', 'Message', 'Reply', 'Follow-up'],
+      filteredTickets.map((t) => [
+        t.id,
+        t.createdAt,
+        t.status,
+        t.name,
+        t.email,
+        t.orderRef || '',
+        t.subject,
+        t.message,
+        t.reply || '',
+        t.followUpDate || '',
+      ])
+    );
+  };
+
+  const handleExportLeads = () => {
+    exportCsv(
+      'haru-leads',
+      ['ID', 'Name', 'Email', 'Source', '18+ Confirmed', 'Unlocked Product', 'Date'],
+      filteredLeads.map((l) => [
+        l.id,
+        l.name,
+        l.email,
+        l.source,
+        l.consent18Plus ? 'Yes' : 'No',
+        l.unlockedProduct || '',
+        l.createdAt,
+      ])
+    );
+  };
+
+  const allTabTitles: Record<AdminTab, string> = {
+    dashboard: 'Store Dashboard',
+    products: activeCoupons ? 'Coupons & Offers' : 'Products & Coupons',
+    orders: 'Orders & Refunds',
+    reviews: 'Reviews Moderation',
+    crm: 'Customers CRM',
+    support: 'Leads & Tickets',
+    emails: 'Email Log',
+    branding: 'Settings & Theme',
+    seo: 'SEO & Redirects',
+    staff: 'Staff & Deletions',
+    assistant: 'AI Assistant',
+    blueprint: 'Laravel Files',
+  };
+
+  const navigateRail = (itemId: AdminTab, scrollTo?: string) => {
+    setTab(itemId);
+    setActiveCoupons(scrollTo === 'admin-coupons-section');
+    setEditorTarget(null);
+    if (scrollTo) {
+      window.setTimeout(() => {
+        document.getElementById(scrollTo)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 120);
+    }
+  };
+
+  const displayAdminName = adminName?.trim() || `${state.settings.brandName} Admin`;
+  const displayAdminEmail = adminEmail?.trim() || state.settings.supportEmail;
+
+  const alertsCount = openTicketsCount + pendingReviewsCount;
+
+  const sitemapPreview = `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${state.seoEntries.filter((s) => !s.noindex).map((s) => `  <url><loc>${s.canonicalUrl}</loc></url>`).join('\n')}
+</urlset>`;
+
+  const footerAdminVisible = state.settings.showAdminFooterLink !== false;
+
+  const handleGlobalSearchChange = (value: string) => {
+    setGlobalSearch(value);
+    if (tab === 'orders') { setOrderSearch(value); setOrdersPage(1); }
+    if (tab === 'crm') { setCrmSearch(value); setCrmPage(1); }
+    if (tab === 'support') { setSupportSearch(value); setTicketsPage(1); setLeadsPage(1); }
+  };
+
+  return (
+    <div
+      className="min-h-screen bg-cream flex flex-col lg:flex-row gap-0 lg:gap-5 p-3 sm:p-5 lg:p-6"
+      style={{ fontFamily: 'var(--font-admin)' }}
+    >
+      <AdminSidebar
+        brandName={state.settings.brandName}
+        koreanName={state.settings.koreanName}
+        adminName={displayAdminName}
+        adminEmail={displayAdminEmail}
+        activeTab={tab}
+        activeCoupons={activeCoupons}
+        pageTitle={allTabTitles[tab]}
+        pendingReviewsCount={pendingReviewsCount}
+        openTicketsCount={openTicketsCount}
+        emailLogsCount={state.emailLogs.length}
+        showLaravelFiles={showLaravelFiles}
+        onSelect={navigateRail}
+        onExitAdmin={onExitAdmin}
+        onLogout={onLogout}
+      />
+
+      {/* MAIN WORKSPACE */}
+      <main className="flex-1 min-w-0 space-y-5 animate-fade-soft">
+        {/* TOP HEADER */}
+        <header className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="min-w-0">
+            <h1 className="font-display text-2xl sm:text-[28px] font-semibold text-ink tracking-tight leading-tight">
+              {allTabTitles[tab]}
+            </h1>
+            <p className="text-xs text-muted mt-0.5 flex flex-wrap items-center gap-2">
+              <span>Welcome back to {state.settings.brandName} eStore!</span>
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5">
+            {/* Search Pill */}
+            <div className="relative flex-1 sm:flex-none sm:w-64">
+              <Search className="w-4 h-4 text-muted absolute left-3.5 top-1/2 -translate-y-1/2" aria-hidden="true" />
+              <input
+                ref={searchInputRef}
+                type="search"
+                value={globalSearch}
+                onChange={(e) => handleGlobalSearchChange(e.target.value)}
+                placeholder="Search..."
+                aria-label="Search store dashboard"
+                className="w-full rounded-full bg-card border border-line/80 pl-10 pr-12 py-2.5 text-xs text-ink placeholder:text-muted/70 shadow-[var(--shadow-soft)] focus:outline-none focus:border-terracotta"
+              />
+              <span className="hidden sm:inline-block absolute right-3.5 top-1/2 -translate-y-1/2 text-[10px] font-medium text-muted pointer-events-none">
+                ⌘K
+              </span>
+            </div>
+
+            {/* Notification Bell */}
+            <button
+              type="button"
+              onClick={() => navigateRail(openTicketsCount > 0 ? 'support' : 'reviews')}
+              aria-label={`Notifications: ${alertsCount} pending`}
+              title={`${openTicketsCount} open tickets · ${pendingReviewsCount} pending reviews`}
+              className="relative w-10 h-10 rounded-full bg-card border border-line/80 shadow-[var(--shadow-soft)] inline-flex items-center justify-center text-ink hover:border-terracotta cursor-pointer shrink-0"
+            >
+              <Bell className="w-4 h-4" strokeWidth={1.9} />
+              {alertsCount > 0 && (
+                <span className="absolute top-2 right-2 w-2 h-2 rounded-full bg-terracotta" aria-hidden="true" />
+              )}
+            </button>
+
+            {/* Primary CTA */}
+            <button
+              type="button"
+              onClick={() => {
+                setTab('products');
+                setActiveCoupons(false);
+                setEditorTarget({ mode: 'new' });
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-terracotta text-white text-xs font-medium hover:bg-terracotta-dark transition-colors shadow-[0_10px_20px_-8px_rgba(169,84,63,0.45)] cursor-pointer shrink-0"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>Add product</span>
+            </button>
+          </div>
+        </header>
+
+        {/* STORE DASHBOARD */}
+        {tab === 'dashboard' && (
+          <AdminAnalyticsPanel
+            orders={state.orders}
+            products={state.products}
+            searchQuery={globalSearch}
+            onQuickAction={(action) => {
+              if (action === 'upload-pdf') {
+                setTab('products');
+                setActiveCoupons(false);
+                setEditorTarget({ mode: 'new' });
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }
+              else if (action === 'create-coupon') navigateRail('products', 'admin-coupons-section');
+              else if (action === 'edit-banner') setTab('branding');
+              else if (action === 'reply-reviews') setTab('reviews');
+              else if (action === 'view-orders') setTab('orders');
+              else if (action === 'open-ai') setTab('assistant');
+            }}
+            onViewOrder={onViewInvoice}
+          />
+        )}
+
+        {/* AI EDITORIAL & SUPPORT ASSISTANT */}
+        {tab === 'assistant' && (
+          <AdminAiAssistantPanel
+            products={state.products}
+            tickets={state.tickets}
+            onApplyProductCopy={(productId, updates) => {
+              onUpdateProduct(productId, updates);
+            }}
+            onApplyTicketReply={(ticketId, reply, status) => {
+              onReplyTicket(ticketId, reply, status);
+            }}
+          />
+        )}
+
+        {/* PRODUCTS & COUPONS */}
+        {tab === 'products' && (
+          <div className="space-y-6">
+            {editorTarget ? (
+              <AdminProductEditor
+                product={
+                  editorTarget.mode === 'edit'
+                    ? state.products.find((p) => p.id === editorTarget.productId) || null
+                    : null
+                }
+                onBack={() => setEditorTarget(null)}
+                onSave={async (payload, mode) => {
+                  const targetId = editorTarget.mode === 'edit' ? editorTarget.productId : null;
+                  const saved = await onSaveProductFull(targetId, {
+                    ...payload,
+                    publishStatus: mode === 'publish' ? 'published' : payload.publishStatus === 'archived' ? 'archived' : 'draft',
+                    active: mode === 'publish',
+                  });
+                  setEditorTarget({ mode: 'edit', productId: saved.id });
+                  return saved;
+                }}
+                onPreviewProduct={onPreviewProduct}
+              />
+            ) : (
+              <>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setActiveCoupons(false)}
+                    className={`px-4 py-1.5 rounded-full text-xs font-medium border cursor-pointer transition-colors ${
+                      !activeCoupons
+                        ? 'bg-ink text-white border-ink'
+                        : 'bg-card border-line text-muted hover:text-ink'
+                    }`}
+                  >
+                    Products ({state.products.length})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveCoupons(true)}
+                    className={`px-4 py-1.5 rounded-full text-xs font-medium border cursor-pointer transition-colors ${
+                      activeCoupons
+                        ? 'bg-ink text-white border-ink'
+                        : 'bg-card border-line text-muted hover:text-ink'
+                    }`}
+                  >
+                    Coupons ({state.coupons.length})
+                  </button>
+                </div>
+
+                {!activeCoupons ? (
+                  <AdminProductsList
+                    products={state.products}
+                    orders={state.orders}
+                    onAddNew={() => {
+                      setEditorTarget({ mode: 'new' });
+                      window.scrollTo({ top: 0, behavior: 'smooth' });
+                    }}
+                    onEdit={(product) => {
+                      setEditorTarget({ mode: 'edit', productId: product.id });
+                      window.scrollTo({ top: 0, behavior: 'smooth' });
+                    }}
+                    onDuplicate={onDuplicateProduct}
+                    onDelete={onDeleteProduct}
+                    onBulkAction={onBulkProducts}
+                    onExportCsv={handleExportProductsList}
+                  />
+                ) : (
+                  <div id="admin-coupons-section" className="rounded-[24px] bg-card border border-line p-5 sm:p-6 space-y-5 shadow-[var(--shadow-soft)]">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <h2 className="font-display text-xl font-semibold text-ink">Coupons &amp; Offers</h2>
+                        <p className="text-xs text-muted mt-0.5">Manage percentage discount codes and minimum order rules.</p>
+                      </div>
+                      <span className="text-xs text-muted tabular-nums">
+                        {state.coupons.filter((c) => c.active).length} active · {state.coupons.length} total
+                      </span>
+                    </div>
+
+                    <form
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        setCouponError('');
+                        const code = newCouponCode.trim().toUpperCase();
+                        const pct = Number(newCouponPct);
+                        const min = Number(newCouponMin);
+                        if (!code || !/^[A-Z0-9_-]{3,24}$/.test(code)) {
+                          setCouponError('Use 3–24 letters, numbers, dashes or underscores for the coupon code.');
+                          return;
+                        }
+                        if (!Number.isFinite(pct) || pct < 1 || pct > 90) {
+                          setCouponError('Discount percentage must be between 1% and 90%.');
+                          return;
+                        }
+                        if (!Number.isFinite(min) || min < 0) {
+                          setCouponError('Minimum order must be ₹0 or more.');
+                          return;
+                        }
+                        if (state.coupons.some((c) => c.code.toUpperCase() === code)) {
+                          setCouponError(`Coupon "${code}" already exists.`);
+                          return;
+                        }
+                        onAddCoupon(code, Math.round(pct), Math.round(min), 'Store coupon');
+                        setNewCouponCode('');
+                      }}
+                      className="rounded-2xl bg-cream/70 border border-line p-4 flex flex-wrap gap-2.5 items-end"
+                    >
+                      <label className="flex-1 min-w-[140px] space-y-1 text-xs">
+                        <span className="text-muted">Coupon code</span>
+                        <input
+                          value={newCouponCode}
+                          onChange={(e) => setNewCouponCode(e.target.value)}
+                          placeholder="WELCOME10"
+                          className="w-full rounded-full bg-card border border-line px-4 py-2 text-xs uppercase text-ink focus:outline-none focus:border-terracotta"
+                        />
+                      </label>
+                      <label className="w-28 space-y-1 text-xs">
+                        <span className="text-muted">% off</span>
+                        <input
+                          type="number"
+                          min={1}
+                          max={90}
+                          value={newCouponPct}
+                          onWheel={(e) => e.currentTarget.blur()}
+                          onChange={(e) => setNewCouponPct(e.target.value)}
+                          className="w-full rounded-full bg-card border border-line px-3.5 py-2 text-xs tabular-nums text-ink focus:outline-none focus:border-terracotta"
+                        />
+                      </label>
+                      <label className="w-32 space-y-1 text-xs">
+                        <span className="text-muted">Min order (₹)</span>
+                        <input
+                          type="number"
+                          min={0}
+                          value={newCouponMin}
+                          onWheel={(e) => e.currentTarget.blur()}
+                          onChange={(e) => setNewCouponMin(e.target.value)}
+                          className="w-full rounded-full bg-card border border-line px-3.5 py-2 text-xs tabular-nums text-ink focus:outline-none focus:border-terracotta"
+                        />
+                      </label>
+                      <button
+                        type="submit"
+                        className="inline-flex items-center gap-1.5 px-5 py-2 rounded-full bg-terracotta text-white text-xs font-medium hover:bg-terracotta-dark cursor-pointer"
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                        <span>Add coupon</span>
+                      </button>
+                      {couponError && (
+                        <p className="w-full text-xs text-terracotta font-medium mt-1">{couponError}</p>
+                      )}
+                    </form>
+
+                    {state.coupons.length === 0 ? (
+                      <div className="rounded-2xl border border-dashed border-line p-8 text-center text-xs text-muted">
+                        No coupons created yet. Add your first offer code above.
+                      </div>
+                    ) : (
+                      <>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
+                          {state.coupons
+                            .slice((couponsPage - 1) * couponsPageSize, couponsPage * couponsPageSize)
+                            .map((c) => (
+                              <div key={c.code} className="rounded-2xl bg-cream/80 border border-line px-4 py-3 flex items-center justify-between gap-2">
+                                <div className="min-w-0">
+                                  <div className="font-semibold text-ink truncate">{c.code} · {c.discountPercent}% off</div>
+                                  <div className="text-[11px] text-muted mt-0.5 tabular-nums">
+                                    Min ₹{c.minOrder} · {c.active ? 'Active' : 'Paused'}
+                                  </div>
+                                </div>
+                                <div className="flex items-center gap-1.5 shrink-0">
+                                  <button
+                                    type="button"
+                                    onClick={() => onToggleCoupon(c.code, !c.active)}
+                                    className={`px-2.5 py-1 rounded-full text-[11px] border cursor-pointer ${
+                                      c.active ? 'bg-sage/60 border-olive/30 text-olive' : 'bg-card border-line text-muted hover:text-ink'
+                                    }`}
+                                  >
+                                    {c.active ? 'Pause' : 'Enable'}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => askOrConfirm(`cpn-${c.code}`, () => onDeleteCoupon(c.code))}
+                                    aria-label={`Delete coupon ${c.code}`}
+                                    className={`px-2.5 py-1 rounded-full text-[11px] border cursor-pointer ${
+                                      confirmDeleteKey === `cpn-${c.code}`
+                                        ? 'bg-terracotta text-white border-terracotta'
+                                        : 'bg-card border-line text-terracotta hover:bg-blush/50'
+                                    }`}
+                                  >
+                                    {confirmDeleteKey === `cpn-${c.code}` ? 'Confirm?' : 'Delete'}
+                                  </button>
+                                </div>
+                              </div>
+                            ))}
+                        </div>
+                        <AdminPagination
+                          page={couponsPage}
+                          pageSize={couponsPageSize}
+                          totalItems={state.coupons.length}
+                          onPageChange={setCouponsPage}
+                          onPageSizeChange={(size) => {
+                            setCouponsPageSize(size);
+                            setCouponsPage(1);
+                          }}
+                        />
+                      </>
+                    )}
+                  </div>
+                )}
+              </>
+            )}
+          </div>
+        )}
+
+        {/* REVIEWS */}
+        {tab === 'reviews' && (
+          <div className="space-y-4">
+            <div className="flex flex-wrap gap-2">
+              {(['all', 'pending', 'approved', 'reported'] as const).map((f) => (
+                <button
+                  key={f}
+                  type="button"
+                  onClick={() => setReviewFilter(f)}
+                  className={`px-3.5 py-1.5 rounded-full text-xs capitalize border cursor-pointer ${
+                    reviewFilter === f ? 'bg-terracotta text-white border-terracotta' : 'bg-card border-line text-muted hover:text-ink'
+                  }`}
+                >
+                  {f}
+                </button>
+              ))}
+            </div>
+            {filteredReviews.length === 0 ? (
+              <div className="rounded-2xl bg-card border border-line p-8 text-center text-sm text-muted">No reviews match this filter.</div>
+            ) : (
+              filteredReviews
+                .slice((reviewsPage - 1) * reviewsPageSize, reviewsPage * reviewsPageSize)
+                .map(({ product, review }) => (
+                  <div key={review.id} className="rounded-2xl bg-card border border-line p-5 space-y-2 shadow-[var(--shadow-soft)]">
+                    <div className="flex flex-wrap justify-between gap-2 text-xs">
+                      <span className="font-semibold text-ink">{product.title} — {review.author} ({review.rating}★)</span>
+                      <span className={review.reported ? 'text-terracotta font-semibold' : review.approved ? 'text-olive' : 'text-muted'}>
+                        {review.reported ? 'Reported' : review.approved ? 'Approved' : 'Pending'}
+                      </span>
+                    </div>
+                    <p className="text-sm text-muted">{review.comment}</p>
+                    <div className="flex flex-wrap gap-2 pt-1">
+                      <button type="button" onClick={() => onApproveReview(product.id, review.id, true)} className="px-3.5 py-1 rounded-full bg-sage/60 text-olive text-xs font-medium cursor-pointer">Approve</button>
+                      <button type="button" onClick={() => onApproveReview(product.id, review.id, false)} className="px-3.5 py-1 rounded-full bg-cream border border-line text-muted text-xs cursor-pointer">Hide</button>
+                      <button
+                        type="button"
+                        onClick={() => askOrConfirm(`rev-${review.id}`, () => onDeleteReview(product.id, review.id))}
+                        className={`px-3.5 py-1 rounded-full text-xs border cursor-pointer ${
+                          confirmDeleteKey === `rev-${review.id}` ? 'bg-terracotta text-white border-terracotta' : 'bg-card border-line text-terracotta'
+                        }`}
+                      >
+                        {confirmDeleteKey === `rev-${review.id}` ? 'Confirm delete?' : 'Delete'}
+                      </button>
+                    </div>
+                  </div>
+                ))
+            )}
+            <AdminPagination
+              totalItems={filteredReviews.length}
+              page={reviewsPage}
+              pageSize={reviewsPageSize}
+              onPageChange={setReviewsPage}
+              onPageSizeChange={setReviewsPageSize}
+              label="reviews"
+            />
+          </div>
+        )}
+
+        {/* ORDERS */}
+        {tab === 'orders' && (
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <div className="relative flex-1 min-w-[200px]">
+                <Search className="w-3.5 h-3.5 text-muted absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <input
+                  type="search"
+                  value={orderSearch}
+                  onChange={(e) => setOrderSearch(e.target.value)}
+                  placeholder="Search order #, buyer name, email…"
+                  className="w-full rounded-full bg-card border border-line pl-9 pr-4 py-2 text-xs focus:outline-none focus:border-terracotta"
+                />
+              </div>
+              <select value={orderStatusFilter} onChange={(e) => setOrderStatusFilter(e.target.value)} className="rounded-full bg-card border border-line px-3.5 py-2 text-xs">
+                <option value="all">All statuses</option>
+                <option value="paid">Paid</option>
+                <option value="pending">Pending</option>
+                <option value="refunded">Refunded</option>
+                <option value="failed">Failed</option>
+              </select>
+              <button type="button" onClick={handleExportOrders} className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-card border border-line text-xs font-medium hover:border-terracotta cursor-pointer">
+                <Download className="w-3.5 h-3.5" />
+                <span>Export CSV ({filteredOrders.length})</span>
+              </button>
+            </div>
+
+            <div className="rounded-2xl bg-card border border-line overflow-x-auto">
+              <table className="w-full text-sm min-w-[720px]">
+                <thead className="bg-cream/60 border-b border-line text-xs text-muted text-left">
+                  <tr>
+                    <th className="px-4 py-3 font-medium">Order</th>
+                    <th className="px-4 py-3 font-medium">Customer</th>
+                    <th className="px-4 py-3 font-medium">Status</th>
+                    <th className="px-4 py-3 font-medium text-right">Total</th>
+                    <th className="px-4 py-3 font-medium text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-line/60">
+                  {filteredOrders
+                    .slice((ordersPage - 1) * ordersPageSize, ordersPage * ordersPageSize)
+                    .map((ord) => (
+                    <tr key={ord.id}>
+                      <td className="px-4 py-3.5 tabular-nums font-medium">{ord.orderNumber} <span className="text-xs text-muted block">{formatShortDate(ord.createdAt)}</span></td>
+                      <td className="px-4 py-3.5">{ord.customerName} <span className="text-xs text-muted block">{ord.customerEmail}</span></td>
+                      <td className="px-4 py-3.5 text-xs capitalize text-olive">{ord.status}</td>
+                      <td className="px-4 py-3.5 text-right tabular-nums font-semibold">{formatINR(ord.total)}</td>
+                      <td className="px-4 py-3.5 text-right space-x-2 whitespace-nowrap">
+                        <button type="button" onClick={() => onViewInvoice(ord)} className="text-xs text-terracotta hover:underline cursor-pointer">Invoice</button>
+                        <button type="button" onClick={() => onResetDownloads(ord.id)} className="text-xs text-olive hover:underline cursor-pointer">Reset links</button>
+                        {ord.status === 'paid' && <button type="button" onClick={() => onRefundOrder(ord.id)} className="text-xs text-muted hover:text-terracotta cursor-pointer">Refund</button>}
+                      </td>
+                    </tr>
+                  ))}
+                  {filteredOrders.length === 0 && (
+                    <tr>
+                      <td colSpan={5} className="px-4 py-8 text-center text-xs text-muted">No orders yet matching your filter.</td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+            <AdminPagination
+              totalItems={filteredOrders.length}
+              page={ordersPage}
+              pageSize={ordersPageSize}
+              onPageChange={setOrdersPage}
+              onPageSizeChange={setOrdersPageSize}
+              label="orders"
+            />
+          </div>
+        )}
+
+        {/* CUSTOMERS CRM */}
+        {tab === 'crm' && (
+          <div className="space-y-5">
+            <form onSubmit={handleCreateCustomer} className="rounded-2xl bg-card border border-line p-5 grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+              <div className="sm:col-span-3">
+                <label className="text-xs text-muted">Customer name</label>
+                <input required value={newCustName} onChange={(e) => setNewCustName(e.target.value)} placeholder="Ananya Rao" className="mt-1 w-full rounded-xl bg-cream border border-line px-3 py-2 text-xs" />
+              </div>
+              <div className="sm:col-span-3">
+                <label className="text-xs text-muted">Email</label>
+                <input type="email" required value={newCustEmail} onChange={(e) => setNewCustEmail(e.target.value)} placeholder="ananya@example.com" className="mt-1 w-full rounded-xl bg-cream border border-line px-3 py-2 text-xs" />
+              </div>
+              <div className="sm:col-span-2">
+                <label className="text-xs text-muted">Segment</label>
+                <select value={newCustSegment} onChange={(e) => setNewCustSegment(e.target.value as CrmCustomer['segment'])} className="mt-1 w-full rounded-xl bg-cream border border-line px-2 py-2 text-xs">
+                  {SEGMENT_OPTIONS.map((s) => <option key={s} value={s}>{s}</option>)}
+                </select>
+              </div>
+              <div className="sm:col-span-2">
+                <label className="text-xs text-muted">Tags (comma sep.)</label>
+                <input value={newCustTags} onChange={(e) => setNewCustTags(e.target.value)} placeholder="Parent, VIP" className="mt-1 w-full rounded-xl bg-cream border border-line px-3 py-2 text-xs" />
+              </div>
+              <button type="submit" className="sm:col-span-2 py-2 rounded-full bg-terracotta text-white text-xs font-medium cursor-pointer">Add contact</button>
+            </form>
+
+            <div className="flex flex-wrap items-center gap-2.5">
+              <div className="relative flex-1 min-w-[200px]">
+                <Search className="w-3.5 h-3.5 text-muted absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <input type="search" value={crmSearch} onChange={(e) => setCrmSearch(e.target.value)} placeholder="Search name, email, tag, notes…" className="w-full rounded-full bg-card border border-line pl-9 pr-4 py-2 text-xs focus:outline-none focus:border-terracotta" />
+              </div>
+              <select value={crmSegmentFilter} onChange={(e) => setCrmSegmentFilter(e.target.value)} className="rounded-full bg-card border border-line px-3.5 py-2 text-xs">
+                <option value="all">All segments</option>
+                {SEGMENT_OPTIONS.map((s) => <option key={s} value={s}>{s}</option>)}
+              </select>
+              <button type="button" onClick={handleExportCustomers} className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-card border border-line text-xs font-medium hover:border-terracotta cursor-pointer">
+                <Download className="w-3.5 h-3.5" />
+                <span>Export CSV ({filteredCustomers.length})</span>
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+              {filteredCustomers
+                .slice((crmPage - 1) * crmPageSize, crmPage * crmPageSize)
+                .map((cust) => {
+                const noteVal = noteDrafts[cust.id] ?? cust.notes;
+                const tagVal = tagDrafts[cust.id] ?? cust.tags.join(', ');
+                return (
+                  <div key={cust.id} className="rounded-2xl bg-card border border-line p-5 space-y-3 shadow-[var(--shadow-soft)]">
+                    <div className="flex justify-between gap-2">
+                      <div>
+                        <div className="font-display text-xl font-semibold text-ink">{cust.name}</div>
+                        <div className="text-xs text-muted">{cust.email} · Last active {cust.lastActive}</div>
+                      </div>
+                      <div className="text-right">
+                        <div className="text-sm font-semibold tabular-nums">{formatINR(cust.lifetimeSpend)}</div>
+                        <div className="text-[11px] text-muted">{cust.ordersCount} orders</div>
+                      </div>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2 text-xs">
+                      <select
+                        value={cust.segment}
+                        onChange={(e) => onUpdateCustomer(cust.id, { segment: e.target.value as CrmCustomer['segment'] })}
+                        className="rounded-full bg-cream border border-line px-3 py-1 text-xs"
+                      >
+                        {SEGMENT_OPTIONS.map((s) => <option key={s} value={s}>{s}</option>)}
+                      </select>
+                      <input
+                        value={tagVal}
+                        onChange={(e) => setTagDrafts((prev) => ({ ...prev, [cust.id]: e.target.value }))}
+                        placeholder="Tags (comma separated)"
+                        className="flex-1 min-w-[140px] rounded-full bg-cream border border-line px-3 py-1 text-xs"
+                      />
+                    </div>
+                    <textarea
+                      rows={2}
+                      value={noteVal}
+                      onChange={(e) => setNoteDrafts((prev) => ({ ...prev, [cust.id]: e.target.value }))}
+                      placeholder="CRM notes…"
+                      className="w-full rounded-xl bg-cream border border-line px-3 py-2 text-xs"
+                    />
+                    <div className="flex items-center justify-between gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onUpdateCustomer(cust.id, {
+                            notes: noteVal,
+                            tags: tagVal.split(',').map((t) => t.trim()).filter(Boolean),
+                          });
+                        }}
+                        className="px-4 py-1.5 rounded-full bg-terracotta text-white text-xs font-medium cursor-pointer"
+                      >
+                        Save notes &amp; tags
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => askOrConfirm(`cust-${cust.id}`, () => onDeleteCustomer(cust.id))}
+                        className={`px-3 py-1.5 rounded-full text-xs border cursor-pointer ${
+                          confirmDeleteKey === `cust-${cust.id}` ? 'bg-terracotta text-white border-terracotta' : 'bg-card border-line text-muted hover:text-terracotta'
+                        }`}
+                      >
+                        {confirmDeleteKey === `cust-${cust.id}` ? 'Confirm?' : 'Remove'}
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+              {filteredCustomers.length === 0 && (
+                <p className="text-sm text-muted col-span-full">No customers match your filter.</p>
+              )}
+            </div>
+            <AdminPagination
+              totalItems={filteredCustomers.length}
+              page={crmPage}
+              pageSize={crmPageSize}
+              onPageChange={setCrmPage}
+              onPageSizeChange={setCrmPageSize}
+              label="customers"
+            />
+          </div>
+        )}
+
+        {/* LEADS & SUPPORT TICKETS */}
+        {tab === 'support' && (
+          <div className="space-y-6">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <div className="relative flex-1 min-w-[200px]">
+                <Search className="w-3.5 h-3.5 text-muted absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <input type="search" value={supportSearch} onChange={(e) => setSupportSearch(e.target.value)} placeholder="Search tickets or leads…" className="w-full rounded-full bg-card border border-line pl-9 pr-4 py-2 text-xs focus:outline-none focus:border-terracotta" />
+              </div>
+              <select value={ticketStatusFilter} onChange={(e) => setTicketStatusFilter(e.target.value)} className="rounded-full bg-card border border-line px-3.5 py-2 text-xs">
+                <option value="all">All ticket statuses</option>
+                <option value="open">Open</option>
+                <option value="replied">Replied</option>
+                <option value="resolved">Resolved</option>
+              </select>
+              <button type="button" onClick={handleExportTickets} className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-card border border-line text-xs hover:border-terracotta cursor-pointer">
+                <Download className="w-3.5 h-3.5" />
+                <span>Tickets CSV</span>
+              </button>
+              <button type="button" onClick={handleExportLeads} className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-card border border-line text-xs hover:border-terracotta cursor-pointer">
+                <Download className="w-3.5 h-3.5" />
+                <span>Leads CSV</span>
+              </button>
+            </div>
+
+            <div className="space-y-4">
+              <h2 className="font-display text-lg font-semibold text-ink">Support tickets ({filteredTickets.length})</h2>
+              {filteredTickets.length === 0 ? (
+                <div className="rounded-2xl bg-card border border-line p-6 text-sm text-muted">No support tickets match your filter.</div>
+              ) : (
+                filteredTickets
+                  .slice((ticketsPage - 1) * ticketsPageSize, ticketsPage * ticketsPageSize)
+                  .map((tkt) => (
+                  <div key={tkt.id} className="rounded-2xl bg-card border border-line p-5 space-y-3 shadow-[var(--shadow-soft)]">
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                      <div>
+                        <span className="font-semibold text-sm text-ink">{tkt.subject}</span>
+                        <span className="block text-muted">{tkt.name} ({tkt.email}){tkt.orderRef ? ` · Ref: ${tkt.orderRef}` : ''} · {tkt.createdAt}</span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <select
+                          value={tkt.status}
+                          onChange={(e) => onUpdateTicketStatus(tkt.id, e.target.value as SupportTicket['status'])}
+                          className="rounded-full bg-cream border border-line px-3 py-1 text-xs capitalize"
+                        >
+                          <option value="open">Open</option>
+                          <option value="replied">Replied</option>
+                          <option value="resolved">Resolved</option>
+                        </select>
+                        <button
+                          type="button"
+                          onClick={() => askOrConfirm(`tkt-${tkt.id}`, () => onDeleteTicket(tkt.id))}
+                          className="px-2.5 py-1 rounded-full text-xs text-terracotta hover:bg-blush/50 cursor-pointer"
+                        >
+                          {confirmDeleteKey === `tkt-${tkt.id}` ? 'Confirm?' : 'Delete'}
+                        </button>
+                      </div>
+                    </div>
+                    <p className="text-sm text-muted">{tkt.message}</p>
+                    {tkt.reply && (
+                      <div className="text-xs text-olive bg-cream rounded-xl p-3">
+                        <strong>Reply:</strong> {tkt.reply}
+                        {tkt.followUpDate && <span className="block text-muted mt-1">Follow-up: {tkt.followUpDate}</span>}
+                      </div>
+                    )}
+                    <div className="flex flex-wrap gap-2">
+                      <input
+                        value={replyDrafts[tkt.id] || ''}
+                        onChange={(e) => setReplyDrafts((p) => ({ ...p, [tkt.id]: e.target.value }))}
+                        placeholder="Write reply…"
+                        className="flex-1 min-w-[180px] rounded-full bg-cream border border-line px-4 py-1.5 text-xs"
+                      />
+                      <input
+                        type="date"
+                        value={followUpDrafts[tkt.id] || tkt.followUpDate || ''}
+                        onChange={(e) => setFollowUpDrafts((p) => ({ ...p, [tkt.id]: e.target.value }))}
+                        className="rounded-full bg-cream border border-line px-3 py-1.5 text-xs"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const v = replyDrafts[tkt.id]?.trim();
+                          if (v) {
+                            onReplyTicket(tkt.id, v, 'replied', followUpDrafts[tkt.id] || undefined);
+                            setReplyDrafts((p) => ({ ...p, [tkt.id]: '' }));
+                          }
+                        }}
+                        className="px-4 py-1.5 rounded-full bg-terracotta text-white text-xs cursor-pointer"
+                      >
+                        Send reply
+                      </button>
+                    </div>
+                  </div>
+                ))
+              )}
+              <AdminPagination
+                totalItems={filteredTickets.length}
+                page={ticketsPage}
+                pageSize={ticketsPageSize}
+                onPageChange={setTicketsPage}
+                onPageSizeChange={setTicketsPageSize}
+                label="tickets"
+              />
+            </div>
+
+            <div className="space-y-3">
+              <h2 className="font-display text-lg font-semibold text-ink">Newsletter &amp; freebie leads ({filteredLeads.length})</h2>
+              <div className="rounded-2xl bg-card border border-line overflow-x-auto">
+                <table className="w-full text-xs min-w-[600px]">
+                  <thead className="bg-cream/60 border-b border-line text-muted text-left">
+                    <tr>
+                      <th className="px-4 py-2.5 font-medium">Name / Email</th>
+                      <th className="px-4 py-2.5 font-medium">Source</th>
+                      <th className="px-4 py-2.5 font-medium">Date</th>
+                      <th className="px-4 py-2.5 font-medium text-right">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-line/60">
+                    {filteredLeads
+                      .slice((leadsPage - 1) * leadsPageSize, leadsPage * leadsPageSize)
+                      .map((l) => (
+                      <tr key={l.id}>
+                        <td className="px-4 py-2.5"><span className="font-medium text-ink">{l.name}</span> <span className="block text-muted">{l.email}</span></td>
+                        <td className="px-4 py-2.5 text-muted">{l.source}{l.unlockedProduct ? ` · ${l.unlockedProduct}` : ''}</td>
+                        <td className="px-4 py-2.5 text-muted tabular-nums">{l.createdAt}</td>
+                        <td className="px-4 py-2.5 text-right">
+                          <button
+                            type="button"
+                            onClick={() => askOrConfirm(`lead-${l.id}`, () => onDeleteLead(l.id))}
+                            className="text-terracotta hover:underline cursor-pointer"
+                          >
+                            {confirmDeleteKey === `lead-${l.id}` ? 'Confirm?' : 'Remove'}
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                    {filteredLeads.length === 0 && (
+                      <tr><td colSpan={4} className="px-4 py-6 text-center text-muted">No leads yet.</td></tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+              <AdminPagination
+                totalItems={filteredLeads.length}
+                page={leadsPage}
+                pageSize={leadsPageSize}
+                onPageChange={setLeadsPage}
+                onPageSizeChange={setLeadsPageSize}
+                label="leads"
+              />
+            </div>
+          </div>
+        )}
+
+        {/* EMAILS */}
+        {tab === 'emails' && (
+          <div className="space-y-3">
+            <p className="text-xs text-muted">Receipts, invoices, and password reset emails are logged here for review.</p>
+            {state.emailLogs.length === 0 ? (
+              <div className="rounded-2xl bg-card border border-line p-8 text-center text-sm text-muted">No emails logged yet.</div>
+            ) : (
+              state.emailLogs
+                .slice((emailsPage - 1) * emailsPageSize, emailsPage * emailsPageSize)
+                .map((eml) => (
+                <div key={eml.id} className="rounded-2xl bg-card border border-line p-4 space-y-1 text-xs shadow-[var(--shadow-soft)]">
+                  <div className="flex justify-between font-medium text-ink">
+                    <span>{eml.subject}</span>
+                    <span className="text-muted tabular-nums">{eml.sentAt}</span>
+                  </div>
+                  <div className="text-terracotta">To: {eml.to} · {eml.category}</div>
+                  <p className="text-muted">{eml.bodyPreview}</p>
+                </div>
+              ))
+            )}
+            <AdminPagination
+              totalItems={state.emailLogs.length}
+              page={emailsPage}
+              pageSize={emailsPageSize}
+              onPageChange={setEmailsPage}
+              onPageSizeChange={setEmailsPageSize}
+              label="emails"
+            />
+          </div>
+        )}
+
+        {/* SETTINGS & THEME */}
+        {tab === 'branding' && (
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <div className="lg:col-span-12 rounded-2xl bg-card border border-line p-6 space-y-5">
+              {/* Toggleable Footer Admin Panel CTA */}
+              <div className="rounded-2xl bg-sage/35 border border-olive/20 p-4 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <div className="text-sm font-semibold text-ink inline-flex items-center gap-1.5">
+                    <Lock className="w-3.5 h-3.5 text-olive" />
+                    <span>Show Admin Panel button in Footer</span>
+                  </div>
+                  <div className="text-xs text-muted">
+                    Toggle whether the subtle Admin Panel link appears in the storefront footer. Clicking it still requires Admin login.
+                  </div>
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => onUpdateSettings({ showAdminFooterLink: !footerAdminVisible })}
+                    className={`px-4 py-1.5 rounded-full text-xs font-medium cursor-pointer transition-colors ${
+                      footerAdminVisible ? 'bg-olive text-white' : 'bg-card border border-line text-muted'
+                    }`}
+                  >
+                    {footerAdminVisible ? 'Visible in Footer' : 'Hidden'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={onResetDemoData}
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-card border border-line text-xs text-muted hover:text-ink cursor-pointer"
+                  >
+                    <RotateCcw className="w-3 h-3" aria-hidden="true" />
+                    <span>Reset UI</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Announcement Bar */}
+              <div className="rounded-2xl bg-cream border border-line p-4 space-y-3">
+                <div className="flex items-center justify-between gap-3">
+                  <div>
+                    <div className="text-sm font-semibold text-ink">Top Announcement Bar</div>
+                    <div className="text-xs text-muted">Display a seasonal message above the main menu.</div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => onUpdateSettings({ announcementEnabled: !state.settings.announcementEnabled })}
+                    className={`px-4 py-1.5 rounded-full text-xs font-medium cursor-pointer ${
+                      state.settings.announcementEnabled ? 'bg-terracotta text-white' : 'bg-card border border-line text-muted'
+                    }`}
+                  >
+                    {state.settings.announcementEnabled ? 'Enabled' : 'Hidden'}
+                  </button>
+                </div>
+                <div className="flex gap-2">
+                  <input
+                    value={announcementDraft}
+                    onChange={(e) => setAnnouncementDraft(e.target.value)}
+                    className="flex-1 rounded-xl bg-card border border-line px-3 py-2 text-xs"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => onUpdateSettings({ announcementText: announcementDraft })}
+                    className="px-4 py-2 rounded-full bg-terracotta text-white text-xs font-medium cursor-pointer"
+                  >
+                    Save
+                  </button>
+                </div>
+              </div>
+
+              {/* Brand Identity */}
+              <div className="space-y-3">
+                <h2 className="font-display text-lg font-semibold text-ink">Store Identity</h2>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                  <label className="space-y-1">
+                    <span className="text-muted">Brand name</span>
+                    <input value={brandNameDraft} onChange={(e) => setBrandNameDraft(e.target.value)} className="w-full rounded-xl bg-cream border border-line px-3 py-2 text-sm" />
+                  </label>
+                  <label className="space-y-1">
+                    <span className="text-muted">Korean name</span>
+                    <input value={koreanNameDraft} onChange={(e) => setKoreanNameDraft(e.target.value)} className="w-full rounded-xl bg-cream border border-line px-3 py-2 text-sm" />
+                  </label>
+                  <label className="space-y-1 sm:col-span-2">
+                    <span className="text-muted">Tagline</span>
+                    <input value={taglineDraft} onChange={(e) => setTaglineDraft(e.target.value)} className="w-full rounded-xl bg-cream border border-line px-3 py-2 text-sm" />
+                  </label>
+                  <label className="space-y-1">
+                    <span className="text-muted">Support email</span>
+                    <input value={supportEmailDraft} onChange={(e) => setSupportEmailDraft(e.target.value)} className="w-full rounded-xl bg-cream border border-line px-3 py-2 text-xs" />
+                  </label>
+                  <label className="space-y-1">
+                    <span className="text-muted">Studio city</span>
+                    <input value={studioCityDraft} onChange={(e) => setStudioCityDraft(e.target.value)} className="w-full rounded-xl bg-cream border border-line px-3 py-2 text-xs" />
+                  </label>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onUpdateSettings({
+                      brandName: brandNameDraft,
+                      koreanName: koreanNameDraft,
+                      tagline: taglineDraft,
+                      supportEmail: supportEmailDraft,
+                      studioCity: studioCityDraft,
+                    });
+                    setSettingsSavedNote('Brand settings saved.');
+                    window.setTimeout(() => setSettingsSavedNote(''), 3000);
+                  }}
+                  className="px-5 py-2 rounded-full bg-terracotta text-white text-xs font-medium cursor-pointer"
+                >
+                  Save brand settings
+                </button>
+                {settingsSavedNote && <span className="ml-3 text-xs text-olive font-medium">{settingsSavedNote}</span>}
+              </div>
+
+              <div className="space-y-2">
+                <span className="text-xs text-muted">Header logo style</span>
+                <div className="flex flex-wrap gap-2">
+                  {(['horizontal', 'stacked', 'icon', 'mono', 'wordmark'] as LogoMode[]).map((m) => (
+                    <button key={m} type="button" onClick={() => onUpdateSettings({ logoMode: m })} className={`px-3 py-1 rounded-full text-xs capitalize border cursor-pointer ${state.settings.logoMode === m ? 'bg-blush border-terracotta text-terracotta' : 'bg-cream border-line text-muted'}`}>
+                      {m}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="pt-2 border-t border-line flex flex-wrap items-center justify-between gap-3">
+                <div className="text-xs text-muted">
+                  Store data maintenance
+                </div>
+                <button
+                  type="button"
+                  onClick={onPurgeDemoData}
+                  className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-cream border border-terracotta/40 text-terracotta text-xs font-medium cursor-pointer"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  <span>Clear Sample Records</span>
+                </button>
+              </div>
+            </div>
+
+            <div className="lg:col-span-12">
+              <AdminThemePanel
+                settings={state.settings}
+                products={state.products}
+                onPublishSettings={onPublishSettingsAsync}
+              />
+            </div>
+          </div>
+        )}
+
+        {/* SEO */}
+        {tab === 'seo' && (
+          <div className="space-y-6">
+            {state.seoEntries
+              .slice((seoPage - 1) * seoPageSize, seoPage * seoPageSize)
+              .map((seo) => (
+              <div key={seo.id} className="rounded-2xl bg-card border border-line p-5 space-y-2.5 shadow-[var(--shadow-soft)]">
+                <div className="flex justify-between text-xs">
+                  <span className="font-semibold text-ink">{seo.pageKey}</span>
+                  <span className={seo.noindex ? 'text-terracotta' : 'text-olive'}>{seo.noindex ? 'noindex, nofollow' : `Schema: ${seo.schemaType}`}</span>
+                </div>
+                <input value={seo.metaTitle} onChange={(e) => onUpdateSeo(seo.id, e.target.value, seo.metaDescription, seo.canonicalUrl)} className="w-full rounded-xl bg-cream border border-line px-3 py-1.5 text-xs" />
+                <textarea rows={2} value={seo.metaDescription} onChange={(e) => onUpdateSeo(seo.id, seo.metaTitle, e.target.value, seo.canonicalUrl)} className="w-full rounded-xl bg-cream border border-line px-3 py-1.5 text-xs" />
+              </div>
+            ))}
+            <AdminPagination
+              totalItems={state.seoEntries.length}
+              page={seoPage}
+              pageSize={seoPageSize}
+              onPageChange={setSeoPage}
+              onPageSizeChange={setSeoPageSize}
+              label="SEO entries"
+            />
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <div className="rounded-2xl bg-card border border-line p-5 space-y-3">
+                <h3 className="font-display text-lg">Redirects</h3>
+                {state.redirects.length === 0 && <p className="text-xs text-muted">No redirect rules yet.</p>}
+                {state.redirects.map((r: RedirectRule) => (
+                  <div key={r.id} className="flex justify-between rounded-xl bg-cream px-3 py-2 text-xs border border-line">
+                    <span>{r.fromPath} → {r.toPath}</span>
+                    <button type="button" onClick={() => onRemoveRedirect(r.id)} className="text-terracotta cursor-pointer">Remove</button>
+                  </div>
+                ))}
+                <form onSubmit={(e) => { e.preventDefault(); if (redFrom && redTo) { onAddRedirect(redFrom, redTo); setRedFrom(''); setRedTo(''); } }} className="flex gap-2">
+                  <input value={redFrom} onChange={(e) => setRedFrom(e.target.value)} placeholder="/old" className="flex-1 rounded-full bg-cream border border-line px-3 py-1.5 text-xs" />
+                  <input value={redTo} onChange={(e) => setRedTo(e.target.value)} placeholder="/new" className="flex-1 rounded-full bg-cream border border-line px-3 py-1.5 text-xs" />
+                  <button type="submit" className="px-4 py-1.5 rounded-full bg-terracotta text-white text-xs cursor-pointer">Add</button>
+                </form>
+              </div>
+              <div className="rounded-2xl bg-card border border-line p-5 space-y-2">
+                <div className="flex justify-between items-center"><h3 className="font-display text-lg">sitemap.xml</h3><FileCode2 className="w-4 h-4 text-muted" /></div>
+                <pre className="text-[11px] bg-cream border border-line rounded-xl p-3 overflow-x-auto">{sitemapPreview}</pre>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* STAFF */}
+        {tab === 'staff' && (
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div className="rounded-2xl bg-card border border-line p-5 space-y-3">
+              <h2 className="font-display text-xl font-semibold">Staff roles</h2>
+              {state.staff.map((m) => (
+                <div key={m.id} className="rounded-xl bg-cream border border-line p-3 text-xs">
+                  <div className="flex justify-between font-medium"><span>{m.name}</span><span className="text-terracotta">{m.role}</span></div>
+                  <div className="text-muted">{m.permissions}</div>
+                </div>
+              ))}
+            </div>
+            <div className="rounded-2xl bg-card border border-line p-5 space-y-3">
+              <h2 className="font-display text-xl font-semibold">Account deletion requests ({state.deletionRequests.length})</h2>
+              {state.deletionRequests.length === 0 ? (
+                <p className="text-xs text-muted">No pending deletion requests.</p>
+              ) : (
+                state.deletionRequests
+                  .slice((deletionsPage - 1) * deletionsPageSize, deletionsPage * deletionsPageSize)
+                  .map((d) => (
+                  <div key={d.id} className="rounded-xl bg-cream border border-line p-3 text-xs space-y-1">
+                    <div className="font-medium text-ink">{d.name} ({d.email})</div>
+                    <div className="text-muted">{d.reason} · {d.requestedAt}</div>
+                  </div>
+                ))
+              )}
+              <AdminPagination
+                totalItems={state.deletionRequests.length}
+                page={deletionsPage}
+                pageSize={deletionsPageSize}
+                onPageChange={setDeletionsPage}
+                onPageSizeChange={setDeletionsPageSize}
+                label="requests"
+              />
+            </div>
+          </div>
+        )}
+
+        {/* BLUEPRINT */}
+        {tab === 'blueprint' && (
+          <div className="space-y-6">
+            <div className="rounded-2xl bg-blush/50 border border-line p-5 flex items-start gap-3">
+              <BookOpenCheck className="w-5 h-5 text-terracotta shrink-0 mt-0.5" />
+              <div className="text-sm text-ink/90">
+                Complete copyable <strong>Laravel + Blade + Tailwind + Alpine.js + Filament + MySQL</strong> files built for PHP shared hosting.
+              </div>
+            </div>
+            <div className="flex flex-wrap gap-2" role="tablist" aria-label="Filter Laravel phases">
+              {(['all', 1, 2, 3, 4, 5] as const).map((p) => {
+                const active = blueprintPhaseFilter === p;
+                const count = p === 'all' ? LARAVEL_PHASES.length : LARAVEL_PHASES.filter((item) => item.phase === p).length;
+                return (
+                  <button
+                    key={String(p)}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => setBlueprintPhaseFilter(p)}
+                    className={`px-3.5 py-1.5 rounded-full text-xs font-medium border transition-colors cursor-pointer ${
+                      active
+                        ? 'bg-terracotta text-white border-terracotta'
+                        : 'bg-card text-muted border-line hover:text-ink'
+                    }`}
+                  >
+                    {p === 'all' ? `All (${count})` : `Phase ${p} (${count})`}
+                  </button>
+                );
+              })}
+            </div>
+            {LARAVEL_PHASES.filter((item) => blueprintPhaseFilter === 'all' || item.phase === blueprintPhaseFilter).map((phase, idx) => {
+              const uniqueKey = `${phase.phase}-${phase.filePath}-${idx}`;
+              return (
+                <div key={uniqueKey} className="rounded-2xl bg-card border border-line overflow-hidden shadow-[var(--shadow-soft)]">
+                  <div className="px-5 py-4 border-b border-line flex flex-wrap items-center justify-between gap-2 bg-cream/60">
+                    <div>
+                      <div className="text-xs text-terracotta font-medium">Phase {phase.phase} · {phase.filePath}</div>
+                      <h3 className="font-display text-lg font-semibold text-ink">{phase.title}</h3>
+                    </div>
+                    <button type="button" onClick={() => handleCopy(uniqueKey, phase.code)} className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-card border border-line text-xs cursor-pointer">
+                      {copiedId === uniqueKey ? <Check className="w-3.5 h-3.5 text-olive" /> : <Copy className="w-3.5 h-3.5" />}
+                      <span>{copiedId === uniqueKey ? 'Copied' : 'Copy'}</span>
+                    </button>
+                  </div>
+                  <div className="p-5 space-y-3">
+                    <p className="text-xs text-muted">{phase.summary}</p>
+                    <pre className="text-[11px] leading-relaxed bg-[#2B231E] text-[#FAF5F1] rounded-xl p-4 overflow-x-auto"><code>{phase.code}</code></pre>
+                    <p className="text-xs text-olive"><strong>Test:</strong> {phase.howToTest}</p>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </main>
+    </div>
+  );
+}

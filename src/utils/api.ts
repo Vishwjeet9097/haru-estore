@@ -1,0 +1,828 @@
+import {
+  ActivityEntry,
+  CategoryInfo,
+  Coupon,
+  CrmCustomer,
+  DeletionRequest,
+  EmailLogEntry,
+  FaqItem,
+  JournalPost,
+  NewsletterLead,
+  Order,
+  PaymentMethod,
+  Product,
+  ProductReview,
+  RedirectRule,
+  SeoEntry,
+  SiteSettings,
+  StaffMember,
+  SupportTicket,
+} from '../types';
+import {
+  createEphemeralSession,
+  decryptWithSession,
+  encryptWithSession,
+  EphemeralSession,
+} from './crypto';
+
+// Bearer token kept strictly in JS memory — NEVER stored in localStorage or sessionStorage!
+let inMemoryToken: string | null = null;
+let csrfFetched = false;
+
+export function setAuthToken(token: string | null) {
+  inMemoryToken = token;
+}
+
+export function getAuthToken(): string | null {
+  return inMemoryToken;
+}
+
+function getXsrfToken(): string | null {
+  if (typeof document === 'undefined') return null;
+  const match = document.cookie.match(/(?:^|; )XSRF-TOKEN=([^;]*)/);
+  return match ? decodeURIComponent(match[1]) : null;
+}
+
+async function ensureCsrfCookie(): Promise<void> {
+  if (csrfFetched && getXsrfToken()) return;
+  await fetch('/sanctum/csrf-cookie', { credentials: 'include' }).catch(() => {});
+  csrfFetched = true;
+}
+
+async function apiFetch<T>(url: string, init: RequestInit = {}): Promise<T> {
+  const method = (init.method || 'GET').toUpperCase();
+  if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(method)) {
+    await ensureCsrfCookie();
+  }
+
+  const headers = new Headers(init.headers || {});
+  headers.set('Accept', 'application/json');
+  if (inMemoryToken) {
+    headers.set('Authorization', `Bearer ${inMemoryToken}`);
+  }
+  const xsrf = getXsrfToken();
+  if (xsrf) {
+    headers.set('X-XSRF-TOKEN', xsrf);
+  }
+
+  let bodyToSend = init.body;
+  let session: EphemeralSession | null = null;
+  const isFormData = typeof FormData !== 'undefined' && init.body instanceof FormData;
+
+  if (!isFormData && typeof window !== 'undefined' && window.crypto?.subtle) {
+    session = await createEphemeralSession();
+    headers.set('X-Haru-Session-Key', session.encryptedKeyB64);
+
+    if (typeof init.body === 'string' && init.body.length > 0) {
+      const envelope = await encryptWithSession(session, init.body);
+      bodyToSend = JSON.stringify(envelope);
+      headers.set('Content-Type', 'application/json');
+    } else if (init.body && !headers.has('Content-Type')) {
+      headers.set('Content-Type', 'application/json');
+    }
+  } else if (init.body && !isFormData && !headers.has('Content-Type')) {
+    headers.set('Content-Type', 'application/json');
+  }
+
+  const res = await fetch(url, { ...init, body: bodyToSend, headers, credentials: 'include' });
+  let data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+
+  if (session && data && typeof data.encryptedResponse === 'object' && data.encryptedResponse !== null) {
+    data = (await decryptWithSession(
+      session,
+      data.encryptedResponse as { iv: string; ciphertext: string }
+    )) as Record<string, unknown>;
+  }
+
+  if (!res.ok) {
+    throw new Error((data && (data.error as string)) || (data && (data.message as string)) || `Request failed (${res.status})`);
+  }
+  return data as T;
+}
+
+export interface ApiUser {
+  id: string;
+  name: string;
+  email: string;
+  role: 'customer' | 'admin';
+  phone?: string;
+  city?: string;
+  state?: string;
+  ageConfirmed18Plus?: boolean;
+  joinedAt?: string;
+  authProvider?: 'email' | 'google' | 'google_demo';
+}
+
+export async function fetchAuthStatus() {
+  return apiFetch<{ adminConfigured: boolean; demoMode: boolean; googleConfigured?: boolean }>('/api/v1/auth/status');
+}
+
+export async function fetchCurrentUser() {
+  return apiFetch<{ user: ApiUser | null }>('/api/v1/auth/me');
+}
+
+export async function adminSetup(email: string, password: string) {
+  const res = await apiFetch<{ token: string; user: ApiUser }>('/api/v1/auth/admin/setup', {
+    method: 'POST',
+    body: JSON.stringify({ email, password }),
+  });
+  setAuthToken(res.token);
+  return res.user;
+}
+
+export async function adminLogin(email: string, password: string) {
+  const res = await apiFetch<{ token: string; user: ApiUser }>('/api/v1/auth/admin/login', {
+    method: 'POST',
+    body: JSON.stringify({ email, password }),
+  });
+  setAuthToken(res.token);
+  return res.user;
+}
+
+export async function customerRegister(input: {
+  name: string;
+  email: string;
+  password: string;
+  ageConfirmed18Plus: boolean;
+}) {
+  const res = await apiFetch<{ token: string; user: ApiUser }>('/api/v1/auth/register', {
+    method: 'POST',
+    body: JSON.stringify(input),
+  });
+  setAuthToken(res.token);
+  return res.user;
+}
+
+export async function customerLogin(email: string, password: string) {
+  const res = await apiFetch<{ token: string; user: ApiUser }>('/api/v1/auth/login', {
+    method: 'POST',
+    body: JSON.stringify({ email, password }),
+  });
+  setAuthToken(res.token);
+  return res.user;
+}
+
+export async function forgotPassword(email: string) {
+  return apiFetch<{ ok: boolean; message: string }>('/api/v1/auth/forgot-password', {
+    method: 'POST',
+    body: JSON.stringify({ email }),
+  });
+}
+
+export async function updateAccountProfile(updates: { name?: string; phone?: string; city?: string; state?: string }) {
+  return apiFetch<{ user: ApiUser }>('/api/v1/account/profile', {
+    method: 'PATCH',
+    body: JSON.stringify(updates),
+  });
+}
+
+export async function updateAccountPassword(currentPassword: string, newPassword: string) {
+  return apiFetch<{ ok: boolean; message: string }>('/api/v1/account/password', {
+    method: 'POST',
+    body: JSON.stringify({ currentPassword, newPassword }),
+  });
+}
+
+export async function requestAccountDeletion(reason: string) {
+  return apiFetch<{ deletionRequest: DeletionRequest }>('/api/v1/account/deletion-request', {
+    method: 'POST',
+    body: JSON.stringify({ reason }),
+  });
+}
+
+export interface PaymentConfig {
+  mode: 'razorpay' | 'demo_bypass';
+  keyId: string;
+  demoBypassAllowed: boolean;
+  demoEmail: string | null;
+}
+
+export async function fetchPaymentConfig() {
+  return apiFetch<PaymentConfig>('/api/v1/payments/config');
+}
+
+export async function validateCouponCode(code: string, subtotal: number) {
+  return apiFetch<{ coupon: Coupon; discount: number }>('/api/v1/coupons/validate', {
+    method: 'POST',
+    body: JSON.stringify({ code, subtotal }),
+  });
+}
+
+export async function demoCustomerLogin() {
+  const res = await apiFetch<{ token: string; user: ApiUser }>('/api/v1/auth/demo-login', {
+    method: 'POST',
+  });
+  setAuthToken(res.token);
+  return res.user;
+}
+
+export async function demoGoogleLogin(ageConfirmed18Plus: boolean) {
+  const res = await apiFetch<{ token: string; user: ApiUser }>('/api/v1/auth/demo-google', {
+    method: 'POST',
+    body: JSON.stringify({ ageConfirmed18Plus }),
+  });
+  setAuthToken(res.token);
+  return res.user;
+}
+
+export async function fetchGoogleAuthUrl(ageConfirmed18Plus: boolean) {
+  return apiFetch<{ url: string }>(
+    `/api/v1/auth/google/url?ageConfirmed18Plus=${encodeURIComponent(String(ageConfirmed18Plus))}`
+  );
+}
+
+export async function syncGoogleOAuthSession() {
+  const res = await fetchCurrentUser();
+  if (!res.user) throw new Error('No active session');
+  return res.user;
+}
+
+export async function apiLogout() {
+  await apiFetch('/api/v1/auth/logout', { method: 'POST' }).catch(() => {});
+  setAuthToken(null);
+}
+
+export async function fetchPublicCatalog() {
+  return apiFetch<{
+    products: Product[];
+    categories: CategoryInfo[];
+    posts: JournalPost[];
+    faqs: FaqItem[];
+    coupons: Coupon[];
+    settings: SiteSettings;
+  }>('/api/v1/catalog');
+}
+
+export async function submitProductReview(
+  productId: string,
+  input: { author: string; rating: number; comment: string }
+) {
+  return apiFetch<{ review: ProductReview }>(`/api/v1/products/${encodeURIComponent(productId)}/reviews`, {
+    method: 'POST',
+    body: JSON.stringify(input),
+  });
+}
+
+export async function reportProductReview(productId: string, reviewId: string) {
+  return apiFetch<{ ok: boolean }>(
+    `/api/v1/products/${encodeURIComponent(productId)}/reviews/${encodeURIComponent(reviewId)}/report`,
+    { method: 'POST' }
+  );
+}
+
+export async function unlockFreebieApi(
+  slug: string,
+  input: { name: string; email: string; consent18Plus: boolean }
+) {
+  return apiFetch<{ lead: NewsletterLead; downloadUrl: string }>(
+    `/api/v1/freebies/${encodeURIComponent(slug)}/unlock`,
+    {
+      method: 'POST',
+      body: JSON.stringify(input),
+    }
+  );
+}
+
+export async function createServerOrder(payload: {
+  items: Array<{ productId: string }>;
+  couponCode?: string;
+  wantGst: boolean;
+  gstin?: string;
+  companyName?: string;
+  billingState?: string;
+  customerName: string;
+  ageConfirmed18Plus: boolean;
+  paymentMethod: PaymentMethod;
+}) {
+  return apiFetch<{ order: Order }>('/api/v1/orders/checkout', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function verifyServerPayment(
+  orderId: string,
+  outcome: 'success' | 'fail' | 'cancel',
+  razorpayPayload?: { razorpay_payment_id: string; razorpay_signature: string }
+) {
+  return apiFetch<{ order: Order & { paymentMode?: 'demo_bypass' | 'razorpay' } }>(
+    `/api/v1/orders/${encodeURIComponent(orderId)}/verify-payment`,
+    {
+      method: 'POST',
+      body: JSON.stringify({ outcome, ...(razorpayPayload || {}) }),
+    }
+  );
+}
+
+export async function fetchMyOrders() {
+  return apiFetch<{ orders: Order[] }>('/api/v1/orders/mine');
+}
+
+export async function downloadProtectedFile(downloadToken: string, filename: string): Promise<void> {
+  const session = typeof window !== 'undefined' && window.crypto?.subtle ? await createEphemeralSession() : null;
+  const headers = new Headers();
+  if (inMemoryToken) {
+    headers.set('Authorization', `Bearer ${inMemoryToken}`);
+  }
+  if (session) {
+    headers.set('X-Haru-Session-Key', session.encryptedKeyB64);
+  }
+  const res = await fetch(`/api/v1/downloads/${encodeURIComponent(downloadToken)}`, {
+    headers,
+    credentials: 'include',
+  });
+  if (!res.ok) {
+    let err = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+    if (session && err && typeof err.encryptedResponse === 'object' && err.encryptedResponse !== null) {
+      err = (await decryptWithSession(session, err.encryptedResponse as { iv: string; ciphertext: string })) as Record<string, unknown>;
+    }
+    throw new Error((err && (err.error as string)) || `Download blocked (${res.status})`);
+  }
+  const blob = await res.blob();
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 4000);
+}
+
+export function downloadFreebiePdf(slugOrUrl: string): void {
+  const href = slugOrUrl.startsWith('http') || slugOrUrl.startsWith('/')
+    ? slugOrUrl
+    : `/api/v1/freebies/${encodeURIComponent(slugOrUrl)}/download`;
+  const a = document.createElement('a');
+  a.href = href;
+  a.download = 'haru-free-sampler.pdf';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+}
+
+export async function fetchAdminOverview() {
+  return apiFetch<{
+    products: Product[];
+    orders: Order[];
+    coupons: Coupon[];
+    crmCustomers: CrmCustomer[];
+    leads: NewsletterLead[];
+    tickets: SupportTicket[];
+    emailLogs: EmailLogEntry[];
+    deletionRequests: DeletionRequest[];
+    activityLog: ActivityEntry[];
+    seoEntries: SeoEntry[];
+    redirects: RedirectRule[];
+    staff: StaffMember[];
+    settings: SiteSettings;
+    usersCount: number;
+  }>('/api/v1/admin/overview');
+}
+
+export async function adminCreateProduct(product: Partial<Product> & { title: string; category: Product['category']; price: number }) {
+  return apiFetch<{ product: Product }>('/api/v1/admin/products', {
+    method: 'POST',
+    body: JSON.stringify(product),
+  });
+}
+
+export async function adminUpdateProduct(productId: string, updates: Partial<Product>) {
+  return apiFetch<{ product: Product }>(`/api/v1/admin/products/${encodeURIComponent(productId)}`, {
+    method: 'PATCH',
+    body: JSON.stringify(updates),
+  });
+}
+
+export async function adminDeleteProduct(productId: string) {
+  return apiFetch<{ ok: boolean }>(`/api/v1/admin/products/${encodeURIComponent(productId)}`, {
+    method: 'DELETE',
+  });
+}
+
+export interface UploadedAsset {
+  kind: 'pdf' | 'image';
+  slot: string;
+  filename: string;
+  originalName: string;
+  url: string;
+  sizeBytes: number;
+  sizeLabel: string;
+  mimeType: string;
+  pageCount?: number;
+  storage: 'private' | 'public';
+  uploadedAt: string;
+}
+
+export async function uploadAdminFile(
+  file: File,
+  kind: 'pdf' | 'image',
+  slot: string,
+  onProgress?: (pct: number) => void
+): Promise<UploadedAsset> {
+  await ensureCsrfCookie();
+  const session = typeof window !== 'undefined' && window.crypto?.subtle ? await createEphemeralSession() : null;
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', '/api/v1/admin/uploads');
+    xhr.withCredentials = true;
+    xhr.setRequestHeader('Accept', 'application/json');
+    if (inMemoryToken) {
+      xhr.setRequestHeader('Authorization', `Bearer ${inMemoryToken}`);
+    }
+    if (session) {
+      xhr.setRequestHeader('X-Haru-Session-Key', session.encryptedKeyB64);
+    }
+    const xsrf = getXsrfToken();
+    if (xsrf) {
+      xhr.setRequestHeader('X-XSRF-TOKEN', xsrf);
+    }
+    xhr.upload.onprogress = (evt) => {
+      if (evt.lengthComputable && onProgress) {
+        onProgress(Math.min(99, Math.round((evt.loaded / evt.total) * 100)));
+      }
+    };
+    xhr.onerror = () => reject(new Error('Network error while uploading file. Please try again.'));
+    xhr.onload = async () => {
+      let data: { file?: UploadedAsset; error?: string; encryptedResponse?: { iv: string; ciphertext: string } } = {};
+      try {
+        data = JSON.parse(xhr.responseText || '{}');
+        if (session && data.encryptedResponse) {
+          data = (await decryptWithSession(session, data.encryptedResponse)) as typeof data;
+        }
+      } catch {
+        // Leave empty
+      }
+      if (xhr.status >= 200 && xhr.status < 300 && data.file) {
+        onProgress?.(100);
+        resolve(data.file);
+      } else {
+        reject(new Error(data.error || `Upload failed (${xhr.status})`));
+      }
+    };
+    const form = new FormData();
+    form.append('kind', kind);
+    form.append('slot', slot);
+    form.append('file', file);
+    xhr.send(form);
+  });
+}
+
+export async function deleteAdminUploadedFile(kind: 'pdf' | 'image', filename: string) {
+  return apiFetch<{ ok: boolean }>('/api/v1/admin/uploads', {
+    method: 'DELETE',
+    body: JSON.stringify({ kind, filename }),
+  });
+}
+
+export async function previewAdminPrivatePdf(filename: string): Promise<string> {
+  const res = await fetch(`/api/v1/admin/uploads/private/${encodeURIComponent(filename)}`, {
+    credentials: 'include',
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error((err && err.error) || `Preview unavailable (${res.status})`);
+  }
+  const blob = await res.blob();
+  return URL.createObjectURL(blob);
+}
+
+export async function adminDuplicateProduct(productId: string) {
+  return apiFetch<{ product: Product }>(`/api/v1/admin/products/${encodeURIComponent(productId)}/duplicate`, {
+    method: 'POST',
+  });
+}
+
+export async function adminBulkProducts(
+  ids: string[],
+  action: 'publish' | 'archive' | 'draft' | 'delete'
+) {
+  return apiFetch<{ ok: boolean; affected: number; skipped: string[]; products: Product[] }>(
+    '/api/v1/admin/products/bulk',
+    {
+      method: 'POST',
+      body: JSON.stringify({ ids, action }),
+    }
+  );
+}
+
+export interface PdfAiSuggestionsResponse {
+  source: 'gemini' | 'demo_pdf_text';
+  model: string;
+  notice: string;
+  extracted: {
+    pageCount: number;
+    textLength: number;
+    sizeLabel: string;
+  };
+  suggestions: {
+    title?: string;
+    slug?: string;
+    category?: Product['category'];
+    shortDescription?: string;
+    longDescription?: string;
+    whatsIncluded?: string[];
+    pages?: number;
+    format?: string;
+    language?: string;
+    ageGroup?: Product['ageGroup'];
+    tags?: string[];
+    metaTitle?: string;
+    metaDescription?: string;
+    imageAlt?: string;
+    suggestedPrice?: number;
+    priceRationale?: string;
+  };
+}
+
+export async function adminAiSuggestFromPdf(input: {
+  pdfFilename?: string;
+  productId?: string;
+  currentTitle?: string;
+}) {
+  return apiFetch<PdfAiSuggestionsResponse>('/api/v1/admin/ai/suggest-from-pdf', {
+    method: 'POST',
+    body: JSON.stringify(input),
+  });
+}
+
+export async function adminCreateCoupon(input: { code: string; discountPercent: number; minOrder: number; description: string }) {
+  return apiFetch<{ coupon: Coupon }>('/api/v1/admin/coupons', {
+    method: 'POST',
+    body: JSON.stringify(input),
+  });
+}
+
+export async function adminUpdateCoupon(code: string, updates: Partial<Coupon>) {
+  return apiFetch<{ coupon: Coupon }>(`/api/v1/admin/coupons/${encodeURIComponent(code)}`, {
+    method: 'PATCH',
+    body: JSON.stringify(updates),
+  });
+}
+
+export async function adminDeleteCoupon(code: string) {
+  return apiFetch<{ ok: boolean }>(`/api/v1/admin/coupons/${encodeURIComponent(code)}`, {
+    method: 'DELETE',
+  });
+}
+
+export async function adminCreateCustomer(input: {
+  name: string;
+  email: string;
+  segment: CrmCustomer['segment'];
+  tags?: string[];
+  notes?: string;
+  newsletterConsent?: boolean;
+}) {
+  return apiFetch<{ customer: CrmCustomer }>('/api/v1/admin/customers', {
+    method: 'POST',
+    body: JSON.stringify(input),
+  });
+}
+
+export async function adminUpdateCustomer(id: string, updates: Partial<CrmCustomer>) {
+  return apiFetch<{ customer: CrmCustomer }>(`/api/v1/admin/customers/${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    body: JSON.stringify(updates),
+  });
+}
+
+export async function adminDeleteCustomer(id: string) {
+  return apiFetch<{ ok: boolean }>(`/api/v1/admin/customers/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+  });
+}
+
+export async function adminDeleteLead(id: string) {
+  return apiFetch<{ ok: boolean }>(`/api/v1/admin/leads/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+  });
+}
+
+export async function adminUpdateTicket(
+  id: string,
+  updates: { reply?: string; status?: SupportTicket['status']; followUpDate?: string }
+) {
+  return apiFetch<{ ticket: SupportTicket }>(`/api/v1/admin/tickets/${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    body: JSON.stringify(updates),
+  });
+}
+
+export async function adminDeleteTicket(id: string) {
+  return apiFetch<{ ok: boolean }>(`/api/v1/admin/tickets/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+  });
+}
+
+export async function adminUpdateReview(productId: string, reviewId: string, updates: { approved?: boolean; reported?: boolean }) {
+  return apiFetch<{ product: Product }>(
+    `/api/v1/admin/products/${encodeURIComponent(productId)}/reviews/${encodeURIComponent(reviewId)}`,
+    {
+      method: 'PATCH',
+      body: JSON.stringify(updates),
+    }
+  );
+}
+
+export async function adminDeleteReview(productId: string, reviewId: string) {
+  return apiFetch<{ ok: boolean }>(
+    `/api/v1/admin/products/${encodeURIComponent(productId)}/reviews/${encodeURIComponent(reviewId)}`,
+    { method: 'DELETE' }
+  );
+}
+
+export async function adminRefundOrder(orderId: string) {
+  return apiFetch<{ order: Order }>(`/api/v1/admin/orders/${encodeURIComponent(orderId)}/refund`, {
+    method: 'POST',
+  });
+}
+
+export async function adminResetOrderDownloads(orderId: string) {
+  return apiFetch<{ order: Order }>(`/api/v1/admin/orders/${encodeURIComponent(orderId)}/reset-downloads`, {
+    method: 'POST',
+  });
+}
+
+export async function adminUpdateSettings(updates: Partial<SiteSettings>) {
+  return apiFetch<{ settings: SiteSettings }>('/api/v1/admin/settings', {
+    method: 'PATCH',
+    body: JSON.stringify(updates),
+  });
+}
+
+export async function adminUpdateSeo(id: string, updates: { metaTitle: string; metaDescription: string; canonicalUrl: string }) {
+  return apiFetch<{ seoEntry: SeoEntry }>(`/api/v1/admin/seo/${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    body: JSON.stringify(updates),
+  });
+}
+
+export async function adminCreateRedirect(fromPath: string, toPath: string) {
+  return apiFetch<{ redirect: RedirectRule }>('/api/v1/admin/redirects', {
+    method: 'POST',
+    body: JSON.stringify({ fromPath, toPath, statusCode: 301 }),
+  });
+}
+
+export async function adminDeleteRedirect(id: string) {
+  return apiFetch<{ ok: boolean }>(`/api/v1/admin/redirects/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+  });
+}
+
+export async function adminPurgeDemo() {
+  return apiFetch<{ ok: boolean }>('/api/v1/admin/maintenance/purge-demo', {
+    method: 'POST',
+  });
+}
+
+export async function submitPublicLead(input: {
+  name: string;
+  email: string;
+  source: NewsletterLead['source'];
+  consent18Plus: boolean;
+  unlockedProduct?: string;
+}) {
+  return apiFetch<{ lead: NewsletterLead }>('/api/v1/leads', {
+    method: 'POST',
+    body: JSON.stringify(input),
+  });
+}
+
+export async function submitPublicTicket(input: {
+  name: string;
+  email: string;
+  subject: string;
+  message: string;
+  orderRef?: string;
+}) {
+  return apiFetch<{ ticket: SupportTicket }>('/api/v1/tickets', {
+    method: 'POST',
+    body: JSON.stringify(input),
+  });
+}
+
+export type AnalyticsPeriod = 'week' | 'month' | 'quarter';
+
+export interface AdminAnalytics {
+  period?: AnalyticsPeriod;
+  timezone?: string;
+  summary: {
+    totalRevenue: number;
+    paidOrdersCount: number;
+    avgOrderValue: number;
+    refundRate: number;
+    revenueDeltaPct?: number | null;
+    ordersDeltaPct?: number | null;
+    customersDeltaPct?: number | null;
+    publishedProductsCount: number;
+    totalProductsCount: number;
+    realPdfProductsCount: number;
+    totalGrants: number;
+    totalDownloadsUsed: number;
+    approvedReviewsCount: number;
+    pendingReviewsCount: number;
+    avgRating: number;
+    crmCustomersCount: number;
+    leadsCount: number;
+    openTicketsCount: number;
+    registeredUsersCount: number;
+  };
+  byCategory: Array<{
+    slug: string;
+    label: string;
+    revenue: number;
+    units: number;
+    productsCount: number;
+    pdfCount: number;
+  }>;
+  topProducts: Array<{
+    productId: string;
+    slug?: string;
+    title: string;
+    category: string;
+    units: number;
+    revenue: number;
+    price?: number;
+    thumbnailUrl?: string;
+  }>;
+  orderStatusCounts: {
+    paid: number;
+    pending: number;
+    refunded: number;
+    failed: number;
+  };
+  couponPerformance: Array<{
+    code: string;
+    uses: number;
+    discountTotal: number;
+  }>;
+  leadSources: {
+    newsletter: number;
+    freebieUnlock: number;
+  };
+  dailyTrend: Array<{
+    date: string;
+    label: string;
+    revenue: number;
+    orders: number;
+  }>;
+  series?: Array<{
+    key: string;
+    label: string;
+    revenue: number;
+    orders: number;
+  }>;
+}
+
+export async function fetchAdminAnalytics(period: AnalyticsPeriod = 'month') {
+  return apiFetch<AdminAnalytics>(`/api/v1/admin/analytics?period=${encodeURIComponent(period)}`);
+}
+
+export type AiTask = 'product_copy' | 'seo_pack' | 'support_reply' | 'store_insights';
+
+export interface AiProductCopyResult {
+  subtitle: string;
+  description: string;
+  whatsIncluded: string[];
+  tags: string[];
+  faqs: Array<{ q: string; a: string }>;
+}
+
+export interface AiSeoPackResult {
+  metaTitle: string;
+  metaDescription: string;
+  suggestedSlug: string;
+  keywords: string[];
+}
+
+export interface AiSupportReplyResult {
+  reply: string;
+  suggestedStatus: 'replied' | 'resolved';
+}
+
+export interface AiStoreInsightsResult {
+  headline: string;
+  recommendations: Array<{
+    title: string;
+    action: string;
+    priority: 'High' | 'Medium' | 'Low';
+  }>;
+}
+
+export async function generateAdminAi(input: {
+  task: AiTask;
+  productId?: string;
+  ticketId?: string;
+  brief?: string;
+}) {
+  return apiFetch<{
+    task: AiTask;
+    model: string;
+    result: AiProductCopyResult | AiSeoPackResult | AiSupportReplyResult | AiStoreInsightsResult;
+  }>('/api/v1/admin/ai/generate', {
+    method: 'POST',
+    body: JSON.stringify(input),
+  });
+}
