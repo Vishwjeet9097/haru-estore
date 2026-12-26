@@ -1,5 +1,5 @@
 import { FormEvent, useEffect, useState } from 'react';
-import { Lock, ShieldCheck } from 'lucide-react';
+import { Eye, EyeOff, Lock, ShieldCheck } from 'lucide-react';
 import { adminLogin, adminSetup, ApiUser, fetchAuthStatus } from '../utils/api';
 import { SiteSettings } from '../types';
 import { BrandLogo } from './BrandLogo';
@@ -16,6 +16,8 @@ export function AdminGate({ settings, onAuthenticated, onBackToStore }: AdminGat
   const [email, setEmail] = useState('admin@harupaper.in');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
@@ -79,25 +81,47 @@ export function AdminGate({ settings, onAuthenticated, onBackToStore }: AdminGat
               placeholder="Admin email"
               className="w-full rounded-xl bg-cream border border-line px-4 py-2.5 text-sm text-ink focus:outline-none focus:border-terracotta"
             />
-            <input
-              type="password"
-              required
-              minLength={adminConfigured ? 1 : 8}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder={adminConfigured ? 'Admin password' : 'Choose strong password (8+ chars)'}
-              className="w-full rounded-xl bg-cream border border-line px-4 py-2.5 text-sm text-ink focus:outline-none focus:border-terracotta"
-            />
-            {!adminConfigured && (
+            <div className="relative">
               <input
-                type="password"
+                type={showPassword ? 'text' : 'password'}
                 required
-                minLength={8}
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-                placeholder="Confirm password"
-                className="w-full rounded-xl bg-cream border border-line px-4 py-2.5 text-sm text-ink focus:outline-none focus:border-terracotta"
+                minLength={adminConfigured ? 1 : 8}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder={adminConfigured ? 'Admin password' : 'Choose strong password (8+ chars)'}
+                className="w-full rounded-xl bg-cream border border-line pl-4 pr-11 py-2.5 text-sm text-ink focus:outline-none focus:border-terracotta"
               />
+              <button
+                type="button"
+                onClick={() => setShowPassword((prev) => !prev)}
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                title={showPassword ? 'Hide password' : 'Show password'}
+                className="absolute right-3 top-1/2 -translate-y-1/2 p-1 rounded-full text-muted hover:text-ink hover:bg-blush/50 transition-colors cursor-pointer"
+              >
+                {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+              </button>
+            </div>
+            {!adminConfigured && (
+              <div className="relative">
+                <input
+                  type={showConfirmPassword ? 'text' : 'password'}
+                  required
+                  minLength={8}
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  placeholder="Confirm password"
+                  className="w-full rounded-xl bg-cream border border-line pl-4 pr-11 py-2.5 text-sm text-ink focus:outline-none focus:border-terracotta"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowConfirmPassword((prev) => !prev)}
+                  aria-label={showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'}
+                  title={showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 p-1 rounded-full text-muted hover:text-ink hover:bg-blush/50 transition-colors cursor-pointer"
+                >
+                  {showConfirmPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              </div>
             )}
 
             {error && (

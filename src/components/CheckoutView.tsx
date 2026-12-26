@@ -5,6 +5,7 @@ import {
   Download,
   FileText,
   Landmark,
+  Loader2,
   Lock,
   ShieldCheck,
   Smartphone,
@@ -16,12 +17,16 @@ import { createServerOrder, fetchPaymentConfig, validateCouponCode, verifyServer
 import { formatINR, formatShortDate } from '../utils/storage';
 import { showAppToast } from '../utils/toast';
 import { BrandLogo } from './BrandLogo';
+import { CuteSticker } from './CuteStickers';
 
 type PendingOrder = Order & { paymentMode?: 'demo_bypass' | 'razorpay' };
 
 declare global {
   interface Window {
-    Razorpay?: new (options: Record<string, unknown>) => { open: () => void };
+    Razorpay?: new (options: Record<string, unknown>) => {
+      open: () => void;
+      on: (event: string, handler: (response: { error?: { description?: string } }) => void) => void;
+    };
   }
 }
 
@@ -81,6 +86,7 @@ export function CheckoutView({
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('upi');
   const [creatingOrder, setCreatingOrder] = useState(false);
   const [paymentProcessing, setPaymentProcessing] = useState(false);
+  const [processingMode, setProcessingMode] = useState<'verifying' | 'cancelling' | 'failing'>('verifying');
   const [paymentError, setPaymentError] = useState('');
 
   // Display estimate only; server computes authoritative prices, discounts, GST & status.
@@ -143,6 +149,7 @@ export function CheckoutView({
           setPaymentError('Could not load Razorpay checkout. Please try again.');
           return;
         }
+        let outcomeHandled = false;
         const rzp = new window.Razorpay({
           key: paymentConfig.keyId,
           amount: pending.total * 100,
@@ -153,6 +160,8 @@ export function CheckoutView({
           prefill: { name: customerName.trim(), email: state.account.email },
           theme: { color: state.settings.theme.terracotta },
           handler: async (response: { razorpay_payment_id: string; razorpay_signature: string }) => {
+            outcomeHandled = true;
+            setProcessingMode('verifying');
             setPaymentProcessing(true);
             try {
               const { order: paid } = await verifyServerPayment(pending.id, 'success', {
@@ -161,14 +170,49 @@ export function CheckoutView({
               });
               onOrderPaid(paid);
             } catch (err) {
-              setPaymentError(err instanceof Error ? err.message : 'Payment verification failed.');
+              const msg = err instanceof Error ? err.message : 'Payment verification failed.';
+              setPaymentError(msg);
+              showAppToast(msg, { tone: 'error', title: 'Verification failed' });
+              onPaymentFailed();
             } finally {
               setPaymentProcessing(false);
             }
           },
           modal: {
-            ondismiss: () => setPaymentError('Payment window closed before completion.'),
+            ondismiss: async () => {
+              if (outcomeHandled) return;
+              outcomeHandled = true;
+              setProcessingMode('cancelling');
+              setPaymentProcessing(true);
+              try {
+                await verifyServerPayment(pending.id, 'cancel', {
+                  reason: 'Payment window closed before completion.',
+                }).catch(() => {});
+              } finally {
+                setPaymentProcessing(false);
+                showAppToast('Payment cancelled. Your cart items are still saved.', {
+                  tone: 'warning',
+                  title: 'Payment cancelled',
+                });
+                onPaymentFailed();
+              }
+            },
           },
+        });
+        rzp.on('payment.failed', async (response) => {
+          if (outcomeHandled) return;
+          outcomeHandled = true;
+          const reason = response?.error?.description || 'Payment failed or was declined by your bank/UPI.';
+          setProcessingMode('failing');
+          setPaymentProcessing(true);
+          try {
+            await verifyServerPayment(pending.id, 'fail', { reason }).catch(() => {});
+          } finally {
+            setPaymentProcessing(false);
+            setPaymentError(reason);
+            showAppToast(reason, { tone: 'error', title: 'Payment failed' });
+            onPaymentFailed();
+          }
         });
         rzp.open();
         return;
@@ -432,6 +476,45 @@ export function CheckoutView({
       </form>
 
       {/* Server-Verified Payment Modal */}
+      {paymentProcessing && !pendingOrder && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed inset-0 z-[110] bg-ink/45 backdrop-blur-sm flex items-center justify-center p-4"
+        >
+          <div className="w-full max-w-sm rounded-[28px] bg-card border border-line p-8 text-center space-y-4 shadow-2xl animate-fade-soft">
+            <div className="relative mx-auto w-20 h-20 flex items-center justify-center">
+              <span className="absolute inset-0 rounded-full border-4 border-blush border-t-terracotta animate-spin" />
+              <CuteSticker kind={processingMode === 'verifying' ? 'bear' : 'cat'} size={50} />
+            </div>
+            <div className="space-y-1.5">
+              <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-terracotta">
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                <span>
+                  {processingMode === 'verifying'
+                    ? 'Confirming with Razorpay'
+                    : processingMode === 'cancelling'
+                    ? 'Updating order status'
+                    : 'Recording payment update'}
+                </span>
+              </div>
+              <h2 className="font-display text-2xl font-semibold text-ink">
+                {processingMode === 'verifying'
+                  ? 'Verifying your payment…'
+                  : processingMode === 'cancelling'
+                  ? 'Cancelling checkout…'
+                  : 'Handling payment failure…'}
+              </h2>
+              <p className="text-xs text-muted leading-relaxed">
+                {processingMode === 'verifying'
+                  ? 'Please keep this tab open for a moment while we verify your payment and unlock your instant PDF downloads.'
+                  : 'Please hold on for a second — your cart items remain safely saved so you can retry anytime.'}
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
+
       {pendingOrder && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label="Payment verification">
           <div className="fixed inset-0 bg-ink/45 backdrop-blur-[2px]" onClick={() => !paymentProcessing && setPendingOrder(null)} />
@@ -539,10 +622,13 @@ export function OrderFailedView({ onRetry, onBackShop }: { onRetry: () => void; 
   return (
     <div className="max-w-xl mx-auto px-4 sm:px-6 py-20 text-center space-y-5 animate-fade-soft">
       <div className="rounded-[26px] bg-card border border-line p-8 space-y-4 shadow-[var(--shadow-soft)]">
+        <div className="flex justify-center">
+          <CuteSticker kind="cat" size={64} />
+        </div>
         <p className="font-script text-3xl text-rose">payment did not go through</p>
         <h1 className="font-display text-3xl font-semibold text-ink">Order Payment Failed</h1>
         <p className="text-sm text-muted">
-          No amount was charged and no download links were issued. Your cart items are safely saved so you can try again.
+          No amount was charged and no download links were issued. If any amount was debited, Razorpay automatically refunds it within 5–7 business days. Your cart items are safely saved so you can try again.
         </p>
         <div className="flex justify-center gap-3 pt-2">
           <button type="button" onClick={onRetry} className="px-6 py-2.5 rounded-full bg-terracotta text-white text-sm font-medium cursor-pointer">

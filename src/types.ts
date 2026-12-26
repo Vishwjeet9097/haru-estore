@@ -263,7 +263,7 @@ export interface EmailLogEntry {
   id: string;
   to: string;
   subject: string;
-  category: 'Order Receipt' | 'Invoice' | 'Freebie Unlock' | 'Password Reset' | 'Support' | 'Account Deletion';
+  category: 'Order Receipt' | 'Payment Failed' | 'Invoice' | 'Freebie Unlock' | 'Verification' | 'Password Reset' | 'Support' | 'Account Deletion';
   bodyPreview: string;
   sentAt: string;
 }

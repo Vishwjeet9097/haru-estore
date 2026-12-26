@@ -404,7 +404,7 @@ export async function createServerOrder(payload: {
 export async function verifyServerPayment(
   orderId: string,
   outcome: 'success' | 'fail' | 'cancel',
-  razorpayPayload?: { razorpay_payment_id: string; razorpay_signature: string }
+  razorpayPayload?: { razorpay_payment_id?: string; razorpay_signature?: string; reason?: string }
 ) {
   return apiFetch<{ order: Order & { paymentMode?: 'demo_bypass' | 'razorpay' } }>(
     `/api/v1/orders/${encodeURIComponent(orderId)}/verify-payment`,

@@ -1,11 +1,10 @@
 import { FormEvent, useCallback, useEffect, useRef, useState } from 'react';
-import { Download, FileText, Heart, KeyRound, LogOut, MessageSquare, Star, Trash2, User } from 'lucide-react';
+import { Download, Eye, EyeOff, FileText, Heart, KeyRound, LogOut, MessageSquare, ShieldCheck, Star, Trash2, User } from 'lucide-react';
 import { AppState, CustomerAccount, DownloadGrant, Order, RouteView } from '../types';
 import { formatINR, formatShortDate } from '../utils/storage';
 import {
   customerLogin,
   customerRegister,
-  demoCustomerLogin,
   demoGoogleLogin,
   exchangeGoogleOAuthCode,
   fetchAuthStatus,
@@ -54,8 +53,11 @@ export function AccountView({
   const [authPassword, setAuthPassword] = useState('');
   const [authName, setAuthName] = useState('');
   const [authAge18, setAuthAge18] = useState(false);
+  const [ageWarning, setAgeWarning] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
   const [authError, setAuthError] = useState('');
   const [authBusy, setAuthBusy] = useState(false);
+  const ageCheckboxRef = useRef<HTMLInputElement | null>(null);
   const [resetSent, setResetSent] = useState(false);
   const [googleConfigured, setGoogleConfigured] = useState(false);
   const [serverDemoMode, setServerDemoMode] = useState(Boolean(state.settings.demoMode));
@@ -252,7 +254,9 @@ export function AccountView({
         return;
       }
       if (authMode === 'register' && !authAge18) {
+        setAgeWarning(true);
         setAuthError('Please confirm you are 18 years or older to create an account.');
+        ageCheckboxRef.current?.focus();
         return;
       }
       setAuthBusy(true);
@@ -354,14 +358,63 @@ export function AccountView({
           </div>
 
           {authMode !== 'reset' && (googleConfigured || serverDemoMode || state.settings.demoMode) && (
-            <div className="space-y-2.5">
+            <div className="space-y-3">
+              {/* Highlighted 18+ confirmation placed ABOVE Google & Email actions so users see it first */}
+              <label
+                className={`flex items-start gap-2.5 rounded-2xl border p-3.5 text-xs transition-all cursor-pointer ${
+                  authAge18
+                    ? 'bg-sage/35 border-olive/45 text-ink'
+                    : ageWarning
+                    ? 'bg-[#FDF2F0] border-terracotta ring-2 ring-terracotta/25 text-ink'
+                    : 'bg-blush/35 border-terracotta/35 text-ink hover:border-terracotta/60'
+                }`}
+              >
+                <input
+                  ref={ageCheckboxRef}
+                  type="checkbox"
+                  checked={authAge18}
+                  onChange={(e) => {
+                    setAuthAge18(e.target.checked);
+                    if (e.target.checked) {
+                      setAgeWarning(false);
+                      setAuthError('');
+                    }
+                  }}
+                  className="mt-0.5 w-4 h-4 shrink-0 accent-terracotta cursor-pointer"
+                />
+                <span className="flex-1 leading-relaxed">
+                  <span className="flex items-center justify-between gap-2 mb-0.5">
+                    <span className="font-semibold text-ink inline-flex items-center gap-1">
+                      <ShieldCheck className={`w-3.5 h-3.5 ${authAge18 ? 'text-olive' : 'text-terracotta'}`} />
+                      <span>18+ Confirmation</span>
+                    </span>
+                    <span
+                      className={`px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wide ${
+                        authAge18
+                          ? 'bg-olive/15 text-olive'
+                          : ageWarning
+                          ? 'bg-terracotta text-white'
+                          : 'bg-terracotta/15 text-terracotta'
+                      }`}
+                    >
+                      {authAge18 ? 'Confirmed' : 'Required'}
+                    </span>
+                  </span>
+                  <span className="text-muted">
+                    I confirm I am 18 years or older (required for Google Sign-In and new accounts).
+                  </span>
+                </span>
+              </label>
+
               <button
                 type="button"
                 disabled={authBusy}
                 onClick={async () => {
                   setAuthError('');
                   if (!authAge18) {
-                    setAuthError('Please tick the 18+ confirmation checkbox before continuing with Google.');
+                    setAgeWarning(true);
+                    setAuthError('Please tick the 18+ confirmation box above before continuing with Google.');
+                    ageCheckboxRef.current?.focus();
                     return;
                   }
                   setAuthBusy(true);
@@ -428,15 +481,6 @@ export function AccountView({
                 </svg>
                 <span>Continue with Google</span>
               </button>
-              <label className="flex items-start gap-2 text-xs text-muted cursor-pointer px-1">
-                <input
-                  type="checkbox"
-                  checked={authAge18}
-                  onChange={(e) => setAuthAge18(e.target.checked)}
-                  className="mt-0.5 accent-terracotta"
-                />
-                <span>I confirm I am 18 years or older (required for Google Sign-In and new accounts).</span>
-              </label>
               <div className="flex items-center gap-3 pt-1">
                 <span className="h-px flex-1 bg-line" />
                 <span className="text-[11px] uppercase tracking-wider text-muted">or use email</span>
@@ -469,22 +513,56 @@ export function AccountView({
               className="w-full rounded-xl bg-cream border border-line px-4 py-2.5 text-sm focus:outline-none focus:border-primary"
             />
             {authMode !== 'reset' && (
-              <input
-                type="password"
-                required
-                minLength={6}
-                value={authPassword}
-                onChange={(e) => setAuthPassword(e.target.value)}
-                onFocus={() => setFocusedField('password')}
-                onBlur={() => setFocusedField('none')}
-                placeholder="Password (6+ characters)"
-                className="w-full rounded-xl bg-cream border border-line px-4 py-2.5 text-sm focus:outline-none focus:border-primary"
-              />
+              <div className="relative">
+                <input
+                  type={showPassword ? 'text' : 'password'}
+                  required
+                  minLength={6}
+                  value={authPassword}
+                  onChange={(e) => setAuthPassword(e.target.value)}
+                  onFocus={() => setFocusedField('password')}
+                  onBlur={() => setFocusedField('none')}
+                  placeholder="Password (6+ characters)"
+                  className="w-full rounded-xl bg-cream border border-line pl-4 pr-11 py-2.5 text-sm focus:outline-none focus:border-primary"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  title={showPassword ? 'Hide password' : 'Show password'}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 p-1 rounded-full text-muted hover:text-ink hover:bg-blush/50 transition-colors cursor-pointer"
+                >
+                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              </div>
             )}
             {authMode === 'register' && !(googleConfigured || serverDemoMode || state.settings.demoMode) && (
-              <label className="flex items-start gap-2 text-xs text-muted cursor-pointer">
-                <input type="checkbox" required checked={authAge18} onChange={(e) => setAuthAge18(e.target.checked)} className="mt-0.5 accent-terracotta" />
-                <span>I confirm I am 18 years or older.</span>
+              <label
+                className={`flex items-start gap-2.5 rounded-2xl border p-3.5 text-xs transition-all cursor-pointer ${
+                  authAge18
+                    ? 'bg-sage/35 border-olive/45 text-ink'
+                    : ageWarning
+                    ? 'bg-[#FDF2F0] border-terracotta ring-2 ring-terracotta/25 text-ink'
+                    : 'bg-blush/35 border-terracotta/35 text-ink hover:border-terracotta/60'
+                }`}
+              >
+                <input
+                  ref={ageCheckboxRef}
+                  type="checkbox"
+                  required
+                  checked={authAge18}
+                  onChange={(e) => {
+                    setAuthAge18(e.target.checked);
+                    if (e.target.checked) {
+                      setAgeWarning(false);
+                      setAuthError('');
+                    }
+                  }}
+                  className="mt-0.5 w-4 h-4 shrink-0 accent-terracotta cursor-pointer"
+                />
+                <span className="flex-1 leading-relaxed">
+                  <span className="font-semibold text-ink">I confirm I am 18 years or older.</span>
+                </span>
               </label>
             )}
             {authError && (
@@ -499,37 +577,6 @@ export function AccountView({
               {authBusy ? 'Please wait…' : authMode === 'login' ? 'Sign in' : authMode === 'register' ? 'Create account' : 'Send reset link'}
             </button>
           </form>
-
-          {state.settings.demoMode && (
-            <button
-              type="button"
-              disabled={authBusy}
-              onClick={async () => {
-                setAuthError('');
-                setAuthBusy(true);
-                try {
-                  const user = await demoCustomerLogin();
-                  onLogin({
-                    name: user.name,
-                    email: user.email,
-                    phone: '',
-                    city: user.city || 'Bengaluru',
-                    state: user.state || 'Karnataka',
-                    ageConfirmed18Plus: true,
-                    joinedAt: user.joinedAt || new Date().toISOString().slice(0, 10),
-                    authProvider: user.authProvider || 'email',
-                  });
-                } catch (err) {
-                  setAuthError(err instanceof Error ? err.message : 'Quick sign-in unavailable.');
-                } finally {
-                  setAuthBusy(false);
-                }
-              }}
-              className="w-full py-2.5 rounded-full bg-cream border border-terracotta/40 text-xs font-medium text-terracotta hover:bg-blush/50 transition-colors cursor-pointer disabled:opacity-60"
-            >
-              Continue with quick buyer account
-            </button>
-          )}
 
           <div className="text-center text-xs text-muted space-x-3 pt-2 border-t border-line">
             {authMode !== 'login' && (
