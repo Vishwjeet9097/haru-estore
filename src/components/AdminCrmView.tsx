@@ -40,6 +40,7 @@ import { AdminSidebar } from './AdminSidebar';
 import { AdminPagination } from './AdminPagination';
 import { AdminProductsList } from './AdminProductsList';
 import { AdminProductEditor } from './AdminProductEditor';
+import { AdminProductSuggestionsPanel } from './AdminProductSuggestionsPanel';
 import { AdminThemePanel } from './AdminThemePanel';
 import { AdminTrashPanel } from './AdminTrashPanel';
 import { AdminUiMenuPanel } from './AdminUiMenuPanel';
@@ -47,6 +48,7 @@ import { AdminUiMenuPanel } from './AdminUiMenuPanel';
 type AdminTab =
   | 'dashboard'
   | 'assistant'
+  | 'suggestions'
   | 'products'
   | 'blog'
   | 'ui-menus'
@@ -79,8 +81,21 @@ interface AdminCrmViewProps {
   onBulkProducts: (ids: string[], action: 'publish' | 'archive' | 'draft' | 'delete') => void;
   onPreviewProduct: (slug: string) => void;
   onDeleteProduct: (productId: string) => void;
-  onAddCoupon: (code: string, percent: number, minOrder: number, desc: string) => Promise<boolean>;
+  onAddCoupon: (
+    code: string,
+    percent: number,
+    minOrder: number,
+    desc: string,
+    rules?: {
+      isWelcome?: boolean;
+      startsAt?: string | null;
+      endsAt?: string | null;
+      usageLimit?: number | null;
+      perUserLimit?: number | null;
+    }
+  ) => Promise<boolean>;
   onToggleCoupon: (code: string, active: boolean) => void;
+  onSetWelcomeCoupon?: (code: string, isWelcome: boolean) => void;
   onDeleteCoupon: (code: string) => void;
   onRefundOrder: (orderId: string) => void;
   onResetDownloads: (orderId: string) => void;
@@ -148,6 +163,7 @@ export function AdminCrmView({
   onDeleteProduct,
   onAddCoupon,
   onToggleCoupon,
+  onSetWelcomeCoupon,
   onDeleteCoupon,
   onRefundOrder,
   onResetDownloads,
@@ -229,6 +245,8 @@ export function AdminCrmView({
   const [newCouponCode, setNewCouponCode] = useState('');
   const [newCouponPct, setNewCouponPct] = useState('12');
   const [newCouponMin, setNewCouponMin] = useState('200');
+  const [newCouponDesc, setNewCouponDesc] = useState('');
+  const [newCouponIsWelcome, setNewCouponIsWelcome] = useState(false);
   const [couponError, setCouponError] = useState('');
 
   // Orders state
@@ -302,7 +320,10 @@ export function AdminCrmView({
       return (
         o.orderNumber.toLowerCase().includes(q) ||
         o.customerName.toLowerCase().includes(q) ||
-        o.customerEmail.toLowerCase().includes(q)
+        o.customerEmail.toLowerCase().includes(q) ||
+        (o.paymentMethod ?? '').toLowerCase().includes(q) ||
+        (o.razorpayPaymentId ?? '').toLowerCase().includes(q) ||
+        (o.razorpayOrderId ?? '').toLowerCase().includes(q)
       );
     });
   }, [state.orders, orderSearch, orderStatusFilter]);
@@ -469,14 +490,17 @@ export function AdminCrmView({
       return;
     }
     exportCsv(
-      'haru-orders',
-      ['Order #', 'Date', 'Customer', 'Email', 'Status', 'Items', 'Subtotal', 'Discount', 'GST', 'Total INR', 'Coupon'],
+      'haru-payment-logs',
+      ['Order #', 'Date & Time (IST)', 'Customer', 'Email', 'Status', 'Payment Method', 'Razorpay Order ID', 'Razorpay Payment ID', 'Items', 'Subtotal', 'Discount', 'GST', 'Total INR', 'Coupon'],
       filteredOrders.map((o) => [
         o.orderNumber,
-        o.createdAt,
+        new Date(o.createdAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }),
         o.customerName,
         o.customerEmail,
         o.status,
+        o.paymentMethod.toUpperCase(),
+        o.razorpayOrderId || '',
+        o.razorpayPaymentId || '',
         o.items.map((i) => i.title).join('; '),
         o.subtotal,
         o.discount,
@@ -485,7 +509,7 @@ export function AdminCrmView({
         o.couponCode || '',
       ])
     );
-    showAppToast(`Exported ${filteredOrders.length} order${filteredOrders.length === 1 ? '' : 's'} to CSV.`, {
+    showAppToast(`Exported ${filteredOrders.length} payment log${filteredOrders.length === 1 ? '' : 's'} to CSV.`, {
       sticker: 'bear',
       title: 'CSV exported',
     });
@@ -580,6 +604,7 @@ export function AdminCrmView({
     support: 'Leads & Tickets',
     emails: 'Email Log',
     branding: 'Settings & Theme',
+    suggestions: 'Product Suggestions',
     seo: 'SEO & Redirects',
     staff: 'Staff & Deletions',
     trash: 'Trash & Soft-Delete Restore',
@@ -725,6 +750,8 @@ ${state.seoEntries.filter((s) => !s.noindex).map((s) => `  <url><loc>${s.canonic
         )}
 
         {/* AI EDITORIAL & SUPPORT ASSISTANT */}
+        {tab === 'suggestions' && <AdminProductSuggestionsPanel />}
+
         {tab === 'assistant' && (
           <AdminAiAssistantPanel
             products={state.products}
@@ -851,54 +878,94 @@ ${state.seoEntries.filter((s) => !s.noindex).map((s) => `  <url><loc>${s.canonic
                           showAppToast(msg, { tone: 'warning', title: 'Duplicate coupon' });
                           return;
                         }
-                        const ok = await onAddCoupon(code, Math.round(pct), Math.round(min), 'Store coupon');
+                        const ok = await onAddCoupon(
+                          code,
+                          Math.round(pct),
+                          Math.round(min),
+                          newCouponDesc.trim() || (newCouponIsWelcome ? 'First-time welcome gift' : 'Store coupon'),
+                          {
+                            isWelcome: newCouponIsWelcome,
+                            perUserLimit: newCouponIsWelcome ? 1 : null,
+                          }
+                        );
                         if (ok) {
                           setNewCouponCode('');
+                          setNewCouponDesc('');
+                          setNewCouponIsWelcome(false);
                           setCouponsPage(1);
                           document.getElementById('admin-coupons-list')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
                         }
                       }}
-                      className="rounded-2xl bg-cream/70 border border-line p-4 flex flex-wrap gap-2.5 items-end"
+                      className="rounded-2xl bg-cream/70 border border-line p-5 space-y-4"
                     >
-                      <label className="flex-1 min-w-[140px] space-y-1 text-xs">
-                        <span className="text-muted">Coupon code</span>
-                        <input
-                          value={newCouponCode}
-                          onChange={(e) => setNewCouponCode(e.target.value)}
-                          placeholder="WELCOME10"
-                          className="w-full rounded-full bg-card border border-line px-4 py-2 text-xs uppercase text-ink focus:outline-none focus:border-terracotta"
-                        />
-                      </label>
-                      <label className="w-28 space-y-1 text-xs">
-                        <span className="text-muted">% off</span>
-                        <input
-                          type="number"
-                          min={1}
-                          max={90}
-                          value={newCouponPct}
-                          onWheel={(e) => e.currentTarget.blur()}
-                          onChange={(e) => setNewCouponPct(e.target.value)}
-                          className="w-full rounded-full bg-card border border-line px-3.5 py-2 text-xs tabular-nums text-ink focus:outline-none focus:border-terracotta"
-                        />
-                      </label>
-                      <label className="w-32 space-y-1 text-xs">
-                        <span className="text-muted">Min order (₹)</span>
-                        <input
-                          type="number"
-                          min={0}
-                          value={newCouponMin}
-                          onWheel={(e) => e.currentTarget.blur()}
-                          onChange={(e) => setNewCouponMin(e.target.value)}
-                          className="w-full rounded-full bg-card border border-line px-3.5 py-2 text-xs tabular-nums text-ink focus:outline-none focus:border-terracotta"
-                        />
-                      </label>
-                      <button
-                        type="submit"
-                        className="inline-flex items-center gap-1.5 px-5 py-2 rounded-full bg-terracotta text-white text-xs font-medium hover:bg-terracotta-dark cursor-pointer"
-                      >
-                        <Plus className="w-3.5 h-3.5" />
-                        <span>Add coupon</span>
-                      </button>
+                      <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+                        <label className="sm:col-span-4 space-y-1 text-xs">
+                          <span className="text-muted font-medium">Coupon code</span>
+                          <input
+                            value={newCouponCode}
+                            onChange={(e) => setNewCouponCode(e.target.value)}
+                            placeholder="WELCOME10"
+                            className="w-full rounded-full bg-card border border-line px-4 py-2.5 text-xs uppercase text-ink focus:outline-none focus:border-terracotta"
+                          />
+                        </label>
+                        <label className="sm:col-span-2 space-y-1 text-xs">
+                          <span className="text-muted font-medium">% off</span>
+                          <input
+                            type="number"
+                            min={1}
+                            max={90}
+                            value={newCouponPct}
+                            onWheel={(e) => e.currentTarget.blur()}
+                            onChange={(e) => setNewCouponPct(e.target.value)}
+                            className="w-full rounded-full bg-card border border-line px-3.5 py-2.5 text-xs tabular-nums text-ink focus:outline-none focus:border-terracotta"
+                          />
+                        </label>
+                        <label className="sm:col-span-2 space-y-1 text-xs">
+                          <span className="text-muted font-medium">Min order (₹)</span>
+                          <input
+                            type="number"
+                            min={0}
+                            value={newCouponMin}
+                            onWheel={(e) => e.currentTarget.blur()}
+                            onChange={(e) => setNewCouponMin(e.target.value)}
+                            className="w-full rounded-full bg-card border border-line px-3.5 py-2.5 text-xs tabular-nums text-ink focus:outline-none focus:border-terracotta"
+                          />
+                        </label>
+                        <label className="sm:col-span-4 space-y-1 text-xs">
+                          <span className="text-muted font-medium">Short note (optional)</span>
+                          <input
+                            value={newCouponDesc}
+                            onChange={(e) => setNewCouponDesc(e.target.value)}
+                            placeholder="Save on your first printable order"
+                            className="w-full rounded-full bg-card border border-line px-4 py-2.5 text-xs text-ink focus:outline-none focus:border-terracotta"
+                          />
+                        </label>
+                      </div>
+
+                      <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-line/60">
+                        <label className="inline-flex items-center gap-2.5 px-4 py-2 rounded-2xl bg-card border border-line cursor-pointer select-none hover:border-terracotta/50">
+                          <input
+                            type="checkbox"
+                            checked={newCouponIsWelcome}
+                            onChange={(e) => setNewCouponIsWelcome(e.target.checked)}
+                            className="w-4 h-4 accent-[#A9543F]"
+                          />
+                          <div className="text-xs leading-snug">
+                            <div className="font-semibold text-ink">First-time welcome coupon (Popup + Email)</div>
+                            <div className="text-[11px] text-muted">
+                              Shows the cute welcome modal to visitors &amp; sends the code once per email/phone
+                            </div>
+                          </div>
+                        </label>
+
+                        <button
+                          type="submit"
+                          className="inline-flex items-center gap-1.5 px-6 py-2.5 rounded-full bg-terracotta text-white text-xs font-semibold hover:bg-terracotta-dark cursor-pointer shadow-sm"
+                        >
+                          <Plus className="w-3.5 h-3.5" />
+                          <span>Add coupon</span>
+                        </button>
+                      </div>
                       {couponError && (
                         <p className="w-full text-xs text-terracotta font-medium mt-1">{couponError}</p>
                       )}
@@ -914,14 +981,40 @@ ${state.seoEntries.filter((s) => !s.noindex).map((s) => `  <url><loc>${s.canonic
                           {state.coupons
                             .slice((couponsPage - 1) * couponsPageSize, couponsPage * couponsPageSize)
                             .map((c) => (
-                              <div key={c.code} className="rounded-2xl bg-cream/80 border border-line px-4 py-3 flex items-center justify-between gap-2">
-                                <div className="min-w-0">
-                                  <div className="font-semibold text-ink truncate">{c.code} · {c.discountPercent}% off</div>
-                                  <div className="text-[11px] text-muted mt-0.5 tabular-nums">
-                                    Min ₹{c.minOrder} · {c.active ? 'Active' : 'Paused'}
+                              <div key={c.code} className={`rounded-2xl border px-4 py-3.5 flex flex-col gap-3 ${c.isWelcome ? 'bg-[#FFF8F1] border-terracotta/40' : 'bg-cream/80 border-line'}`}>
+                                <div className="flex items-start justify-between gap-2">
+                                  <div className="min-w-0">
+                                    <div className="flex flex-wrap items-center gap-1.5">
+                                      <span className="font-semibold text-sm text-ink">{c.code}</span>
+                                      <span className="text-xs font-medium text-terracotta">{c.discountPercent}% off</span>
+                                      {c.isWelcome && (
+                                        <span className="px-2 py-0.5 rounded-full bg-blush/80 border border-terracotta/25 text-[10px] font-semibold text-terracotta">
+                                          Welcome Popup
+                                        </span>
+                                      )}
+                                    </div>
+                                    <div className="text-[11px] text-muted mt-1 tabular-nums">
+                                      Min ₹{c.minOrder} ·{' '}
+                                      {!c.active ? 'Paused' : c.isExpired ? 'Expired' : c.isScheduled ? 'Scheduled' : 'Active'}
+                                      {c.usageLimit ? ` · Used ${c.usedCount ?? 0}/${c.usageLimit}` : (c.usedCount ? ` · Used ${c.usedCount}` : '')}
+                                      {c.isWelcome ? ' · Once per user' : ''}
+                                    </div>
                                   </div>
                                 </div>
-                                <div className="flex items-center gap-1.5 shrink-0">
+                                <div className="flex flex-wrap items-center gap-1.5 pt-1 border-t border-line/60">
+                                  {onSetWelcomeCoupon && (
+                                    <button
+                                      type="button"
+                                      onClick={() => onSetWelcomeCoupon(c.code, !c.isWelcome)}
+                                      className={`px-2.5 py-1 rounded-full text-[11px] border cursor-pointer ${
+                                        c.isWelcome
+                                          ? 'bg-terracotta/15 border-terracotta/40 text-terracotta font-medium'
+                                          : 'bg-card border-line text-muted hover:text-ink'
+                                      }`}
+                                    >
+                                      {c.isWelcome ? 'Welcome ✓' : 'Set Welcome'}
+                                    </button>
+                                  )}
                                   <button
                                     type="button"
                                     onClick={() => onToggleCoupon(c.code, !c.active)}
@@ -935,7 +1028,7 @@ ${state.seoEntries.filter((s) => !s.noindex).map((s) => `  <url><loc>${s.canonic
                                     type="button"
                                     onClick={() => askOrConfirm(`cpn-${c.code}`, () => onDeleteCoupon(c.code))}
                                     aria-label={`Delete coupon ${c.code}`}
-                                    className={`px-2.5 py-1 rounded-full text-[11px] border cursor-pointer ${
+                                    className={`ml-auto px-2.5 py-1 rounded-full text-[11px] border cursor-pointer ${
                                       confirmDeleteKey === `cpn-${c.code}`
                                         ? 'bg-terracotta text-white border-terracotta'
                                         : 'bg-card border-line text-terracotta hover:bg-blush/50'
@@ -1024,26 +1117,61 @@ ${state.seoEntries.filter((s) => !s.noindex).map((s) => `  <url><loc>${s.canonic
           </div>
         )}
 
-        {/* ORDERS */}
+        {/* ORDERS & DETAILED PAYMENT LOG */}
         {tab === 'orders' && (
           <div className="space-y-4">
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5 text-xs">
+              {[
+                { key: 'all', label: 'All Logs', count: state.orders.length, cls: 'bg-card border-line text-ink' },
+                { key: 'paid', label: 'Paid', count: state.orders.filter((o) => o.status === 'paid').length, cls: 'bg-sage/45 border-olive/25 text-olive' },
+                { key: 'failed', label: 'Failed', count: state.orders.filter((o) => o.status === 'failed').length, cls: 'bg-blush/60 border-terracotta/30 text-terracotta' },
+                { key: 'pending', label: 'Pending', count: state.orders.filter((o) => (o.status as string) === 'pending').length, cls: 'bg-soft-yellow/60 border-[#D8BE7A] text-ink' },
+                { key: 'refunded', label: 'Refunded', count: state.orders.filter((o) => o.status === 'refunded').length, cls: 'bg-cream border-line text-muted' },
+              ].map((pill) => (
+                <button
+                  key={pill.key}
+                  type="button"
+                  onClick={() => {
+                    setOrderStatusFilter(pill.key);
+                    setOrdersPage(1);
+                  }}
+                  className={`rounded-2xl border px-3.5 py-2.5 text-left transition-all cursor-pointer ${pill.cls} ${
+                    orderStatusFilter === pill.key ? 'ring-2 ring-terracotta/30 shadow-xs' : 'opacity-85 hover:opacity-100'
+                  }`}
+                >
+                  <div className="text-[11px] font-medium opacity-80">{pill.label}</div>
+                  <div className="text-lg font-semibold tabular-nums mt-0.5">{pill.count}</div>
+                </button>
+              ))}
+            </div>
+
             <div className="flex flex-wrap items-center gap-2.5">
-              <div className="relative flex-1 min-w-[200px]">
+              <div className="relative flex-1 min-w-[220px]">
                 <Search className="w-3.5 h-3.5 text-muted absolute left-3.5 top-1/2 -translate-y-1/2" />
                 <input
                   type="search"
                   value={orderSearch}
-                  onChange={(e) => setOrderSearch(e.target.value)}
-                  placeholder="Search order #, buyer name, email…"
+                  onChange={(e) => {
+                    setOrderSearch(e.target.value);
+                    setOrdersPage(1);
+                  }}
+                  placeholder="Search order #, buyer, email, payment ID, method…"
                   className="w-full rounded-full bg-card border border-line pl-9 pr-4 py-2 text-xs focus:outline-none focus:border-terracotta"
                 />
               </div>
-              <select value={orderStatusFilter} onChange={(e) => setOrderStatusFilter(e.target.value)} className="rounded-full bg-card border border-line px-3.5 py-2 text-xs">
+              <select
+                value={orderStatusFilter}
+                onChange={(e) => {
+                  setOrderStatusFilter(e.target.value);
+                  setOrdersPage(1);
+                }}
+                className="rounded-full bg-card border border-line px-3.5 py-2 text-xs"
+              >
                 <option value="all">All statuses</option>
                 <option value="paid">Paid</option>
+                <option value="failed">Failed</option>
                 <option value="pending">Pending</option>
                 <option value="refunded">Refunded</option>
-                <option value="failed">Failed</option>
               </select>
               <button type="button" onClick={handleExportOrders} className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-card border border-line text-xs font-medium hover:border-terracotta cursor-pointer">
                 <Download className="w-3.5 h-3.5" />
@@ -1052,11 +1180,12 @@ ${state.seoEntries.filter((s) => !s.noindex).map((s) => `  <url><loc>${s.canonic
             </div>
 
             <div className="rounded-2xl bg-card border border-line overflow-x-auto">
-              <table className="w-full text-sm min-w-[720px]">
+              <table className="w-full text-xs min-w-[900px]">
                 <thead className="bg-cream/60 border-b border-line text-xs text-muted text-left">
                   <tr>
-                    <th className="px-4 py-3 font-medium">Order</th>
+                    <th className="px-4 py-3 font-medium">Order / Date (IST)</th>
                     <th className="px-4 py-3 font-medium">Customer</th>
+                    <th className="px-4 py-3 font-medium">Payment Method &amp; Ref</th>
                     <th className="px-4 py-3 font-medium">Status</th>
                     <th className="px-4 py-3 font-medium text-right">Total</th>
                     <th className="px-4 py-3 font-medium text-right">Actions</th>
@@ -1065,22 +1194,64 @@ ${state.seoEntries.filter((s) => !s.noindex).map((s) => `  <url><loc>${s.canonic
                 <tbody className="divide-y divide-line/60">
                   {filteredOrders
                     .slice((ordersPage - 1) * ordersPageSize, ordersPage * ordersPageSize)
-                    .map((ord) => (
-                    <tr key={ord.id}>
-                      <td className="px-4 py-3.5 tabular-nums font-medium">{ord.orderNumber} <span className="text-xs text-muted block">{formatShortDate(ord.createdAt)}</span></td>
-                      <td className="px-4 py-3.5">{ord.customerName} <span className="text-xs text-muted block">{ord.customerEmail}</span></td>
-                      <td className="px-4 py-3.5 text-xs capitalize text-olive">{ord.status}</td>
-                      <td className="px-4 py-3.5 text-right tabular-nums font-semibold">{formatINR(ord.total)}</td>
+                    .map((ord) => {
+                    const istTime = (() => {
+                      try {
+                        return new Date(ord.createdAt).toLocaleString('en-IN', {
+                          timeZone: 'Asia/Kolkata',
+                          day: '2-digit',
+                          month: 'short',
+                          year: 'numeric',
+                          hour: '2-digit',
+                          minute: '2-digit',
+                        });
+                      } catch {
+                        return formatShortDate(ord.createdAt);
+                      }
+                    })();
+                    const badgeStyle =
+                      ord.status === 'paid'
+                        ? 'bg-sage/65 text-olive border-olive/25'
+                        : ord.status === 'failed'
+                        ? 'bg-blush/90 text-terracotta border-terracotta/30'
+                        : ord.status === 'refunded'
+                        ? 'bg-cream text-muted border-line'
+                        : 'bg-soft-yellow/75 text-ink border-[#D8BE7A]';
+                    return (
+                    <tr key={ord.id} className="hover:bg-cream/35 transition-colors">
+                      <td className="px-4 py-3.5 tabular-nums">
+                        <div className="font-semibold text-ink">{ord.orderNumber}</div>
+                        <div className="text-[11px] text-muted mt-0.5">{istTime}</div>
+                      </td>
+                      <td className="px-4 py-3.5">
+                        <div className="font-medium text-ink">{ord.customerName}</div>
+                        <div className="text-[11px] text-muted">{ord.customerEmail}</div>
+                      </td>
+                      <td className="px-4 py-3.5">
+                        <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-cream border border-line text-[10px] font-semibold uppercase tracking-wide text-ink">
+                          {ord.paymentMethod || 'upi'}
+                        </span>
+                        <div className="text-[11px] text-muted mt-1 font-mono truncate max-w-[200px]">
+                          {ord.razorpayPaymentId || ord.razorpayOrderId || '—'}
+                        </div>
+                      </td>
+                      <td className="px-4 py-3.5">
+                        <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-semibold capitalize ${badgeStyle}`}>
+                          {ord.status}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3.5 text-right tabular-nums font-semibold text-ink">{formatINR(ord.total)}</td>
                       <td className="px-4 py-3.5 text-right space-x-2 whitespace-nowrap">
                         <button type="button" onClick={() => onViewInvoice(ord)} className="text-xs text-terracotta hover:underline cursor-pointer">Invoice</button>
                         <button type="button" onClick={() => onResetDownloads(ord.id)} className="text-xs text-olive hover:underline cursor-pointer">Reset links</button>
                         {ord.status === 'paid' && <button type="button" onClick={() => onRefundOrder(ord.id)} className="text-xs text-muted hover:text-terracotta cursor-pointer">Refund</button>}
                       </td>
                     </tr>
-                  ))}
+                    );
+                  })}
                   {filteredOrders.length === 0 && (
                     <tr>
-                      <td colSpan={5} className="px-4 py-8 text-center text-xs text-muted">No orders yet matching your filter.</td>
+                      <td colSpan={6} className="px-4 py-8 text-center text-xs text-muted">No payment logs matching your filter yet.</td>
                     </tr>
                   )}
                 </tbody>

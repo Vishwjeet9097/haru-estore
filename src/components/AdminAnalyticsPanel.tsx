@@ -105,7 +105,16 @@ export function AdminAnalyticsPanel({
     void load(period);
   }, [period]);
 
-  const series = data?.series ?? [];
+  const series = useMemo(() => {
+    if (data?.series && data.series.length > 0) return data.series;
+    const raw = data?.dailyTrend ?? [];
+    return raw.map((d) => ({
+      key: d.date,
+      label: d.label,
+      revenue: d.revenue,
+      orders: d.orders,
+    }));
+  }, [data]);
   const maxRevenue = Math.max(100, ...series.map((d) => d.revenue));
   const yMax = useMemo(() => {
     if (maxRevenue <= 100) return 1000;
@@ -453,7 +462,12 @@ export function AdminAnalyticsPanel({
         {/* RECENT ORDERS */}
         <div className="rounded-[24px] bg-card border border-line/80 p-5 sm:p-6 shadow-[var(--shadow-soft)] space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="font-display text-xl font-semibold text-ink">Recent Orders</h2>
+            <div>
+              <h2 className="font-display text-xl font-semibold text-ink">Recent Payment &amp; Order Log</h2>
+              <p className="text-[11px] text-muted mt-0.5 tabular-nums">
+                {data.orderStatusCounts.paid} paid · {data.orderStatusCounts.failed} failed · {data.orderStatusCounts.pending} pending · {data.orderStatusCounts.refunded} refunded
+              </p>
+            </div>
             <div className="flex items-center gap-2">
               <div className="relative">
                 <select

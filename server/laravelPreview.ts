@@ -185,7 +185,7 @@ export function createLaravelPreviewRouter(rootDir: string): Router {
     const sourceCss = fs.existsSync(cssPath) ? fs.readFileSync(cssPath, 'utf8') : '@import "tailwindcss";';
     const compiler = await compile(sourceCss, {
       base: path.dirname(cssPath),
-      onDependency() {},
+      onDependency() { },
     });
 
     // Scan Blade views + this preview file for every Tailwind class token
@@ -251,11 +251,10 @@ export function createLaravelPreviewRouter(rootDir: string): Router {
     return `<article class="group relative bg-surface rounded-[16px] border border-border-token shadow-[var(--shadow-soft)] hover:shadow-[var(--shadow-hover)] hover:-translate-y-1 transition-[transform,box-shadow] duration-200 overflow-hidden flex flex-col h-full">
       <a href="${base}/products/${esc(p.slug)}" class="flex flex-col h-full">
         <div class="relative aspect-[7/8] w-full p-3 flex items-center justify-center overflow-hidden" style="background: radial-gradient(circle at 50% 50%, var(--theme-surface) 0%, ${pastelBg} 72%);">
-          ${
-            p.imageUrl
-              ? `<img src="${esc(imgUrl(p.imageUrl))}" alt="${esc(p.title)}" loading="lazy" class="w-full h-full object-contain rounded-[10px] select-none transition-transform duration-200 group-hover:scale-[1.02] drop-shadow-[0_10px_18px_rgba(61,48,40,0.16)]" />`
-              : `<div class="w-full h-full rounded-[10px] bg-soft-1/70 flex items-center justify-center text-xs font-medium text-muted">${esc(p.format)}</div>`
-          }
+          ${p.imageUrl
+        ? `<img src="${esc(imgUrl(p.imageUrl))}" alt="${esc(p.title)}" loading="lazy" class="w-full h-full object-contain rounded-[10px] select-none transition-transform duration-200 group-hover:scale-[1.02] drop-shadow-[0_10px_18px_rgba(61,48,40,0.16)]" />`
+        : `<div class="w-full h-full rounded-[10px] bg-soft-1/70 flex items-center justify-center text-xs font-medium text-muted">${esc(p.format)}</div>`
+      }
           ${p.isNew ? `<span class="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-full bg-primary text-primary-text text-[10px] font-semibold tracking-wide uppercase shadow-sm">NEW</span>` : ''}
         </div>
         <div class="px-3 py-2.5 flex flex-col gap-1 border-t border-border-token/70 flex-1 pr-11">
@@ -317,11 +316,11 @@ export function createLaravelPreviewRouter(rootDir: string): Router {
           </a>
           <nav class="hidden xl:flex items-center gap-5 text-[13px] font-medium text-muted" aria-label="Primary">
             ${navItems
-              .map(
-                (i) =>
-                  `<a href="${i.href}" class="whitespace-nowrap shrink-0 pb-0.5 transition-colors border-b ${i.active ? 'text-ink border-terracotta' : 'border-transparent hover:text-ink hover:border-sage'}">${esc(i.label)}</a>`
-              )
-              .join('')}
+        .map(
+          (i) =>
+            `<a href="${i.href}" class="whitespace-nowrap shrink-0 pb-0.5 transition-colors border-b ${i.active ? 'text-ink border-terracotta' : 'border-transparent hover:text-ink hover:border-sage'}">${esc(i.label)}</a>`
+        )
+        .join('')}
           </nav>
           <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <button type="button" onclick="openHaruSearch()" aria-label="Search store" class="w-9 h-9 rounded-full flex items-center justify-center text-muted hover:text-ink hover:bg-blush/50 transition-colors cursor-pointer">
@@ -1156,9 +1155,9 @@ export function createLaravelPreviewRouter(rootDir: string): Router {
               <div class="hidden sm:block pointer-events-none absolute left-1/2 -translate-x-1/2 bottom-1 w-[94%] h-[58px] rounded-[999px] opacity-85" style="background:radial-gradient(ellipse at center, var(--theme-surface) 0%, var(--theme-soft-1) 68%, transparent 100%); box-shadow:0 16px 32px -18px rgba(61,48,40,0.25);" aria-hidden="true"></div>
               <div class="relative z-10 flex items-end lg:justify-center gap-3 sm:gap-4 overflow-x-auto lg:overflow-visible snap-x snap-mandatory px-1 pb-2 [scrollbar-width:none]">
                 ${showcaseProducts
-                  .map((hp, idx) => {
-                    const bg = softBgForIndex(idx);
-                    return `<a href="${base}/products/${esc(hp.slug)}" class="group snap-center shrink-0 flex flex-col items-center gap-2 rounded-2xl transition-transform duration-200 hover:-translate-y-1.5">
+        .map((hp, idx) => {
+          const bg = softBgForIndex(idx);
+          return `<a href="${base}/products/${esc(hp.slug)}" class="group snap-center shrink-0 flex flex-col items-center gap-2 rounded-2xl transition-transform duration-200 hover:-translate-y-1.5">
                       <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold text-text border border-surface shadow-sm max-w-[148px]" style="background-color:${bg}">
                         <svg class="w-2.5 h-2.5 text-primary fill-primary shrink-0" viewBox="0 0 24 24"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
                         <span class="truncate">${esc(hp.title)}</span>
@@ -1167,8 +1166,8 @@ export function createLaravelPreviewRouter(rootDir: string): Router {
                         <img src="${esc(imgUrl(hp.imageUrl))}" alt="${esc(hp.title)}" draggable="false" class="h-full w-auto max-w-[156px] sm:max-w-[172px] object-contain rounded-[10px] select-none" />
                       </div>
                     </a>`;
-                  })
-                  .join('')}
+        })
+        .join('')}
               </div>
             </div>
           </div>
@@ -1191,16 +1190,15 @@ export function createLaravelPreviewRouter(rootDir: string): Router {
 
             <div class="relative z-10 rounded-[22px] bg-surface border border-border-token shadow-[var(--shadow-soft)] grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-border-token overflow-hidden">
               ${trustItems
-                .map(
-                  (t, idx) => `<button type="button" data-trust-btn="${idx}" onclick="selectTrustIdx(${idx})" onmouseenter="hoverTrustIdx(${idx})" onmouseleave="hoverTrustIdx(null)" class="group relative px-4 sm:px-5 py-4 text-left flex items-center gap-3.5 cursor-pointer transition-colors duration-200 hover:bg-background/60">
+        .map(
+          (t, idx) => `<button type="button" data-trust-btn="${idx}" onclick="selectTrustIdx(${idx})" onmouseenter="hoverTrustIdx(${idx})" onmouseleave="hoverTrustIdx(null)" class="group relative px-4 sm:px-5 py-4 text-left flex items-center gap-3.5 cursor-pointer transition-colors duration-200 hover:bg-background/60">
                     <span class="w-10 h-10 sm:w-11 sm:h-11 rounded-full inline-flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-110 group-hover:-rotate-3 ${idx === 0 ? 'text-primary' : 'text-text'}" style="background-color:var(--theme-${t.tone})">
-                      ${
-                        idx === 0
-                          ? '<svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>'
-                          : idx === 1
-                            ? '<svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>'
-                            : '<svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></svg>'
-                      }
+                      ${idx === 0
+              ? '<svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>'
+              : idx === 1
+                ? '<svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>'
+                : '<svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></svg>'
+            }
                     </span>
                     <div class="min-w-0 flex-1 pr-1">
                       <p class="text-sm font-semibold text-text leading-tight truncate">${esc(t.title)}</p>
@@ -1211,8 +1209,8 @@ export function createLaravelPreviewRouter(rootDir: string): Router {
                       <svg data-trust-chev="${idx}" class="w-3.5 h-3.5 text-muted/70 transition-transform duration-200 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
                     </div>
                   </button>`
-                )
-                .join('')}
+        )
+        .join('')}
             </div>
 
             <div id="haru-trust-drawer" class="hidden relative mt-3 max-w-3xl mx-auto animate-fade-soft">
@@ -1237,20 +1235,20 @@ export function createLaravelPreviewRouter(rootDir: string): Router {
           </div>
           <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
             ${categories
-              .map((cat, idx) => {
-                const count = catCounts[cat.slug] || 0;
-                const prod = allProducts.find((p) => p.category === cat.slug);
-                const img = prod?.imageUrl || '';
-                const href = cat.slug === 'kids-learning' ? `${base}/kids-learning` : `${base}/shop?category=${esc(cat.slug)}`;
-                return `<a href="${href}" class="group relative rounded-[22px] bg-surface border border-border-token shadow-[var(--shadow-soft)] hover:shadow-[var(--shadow-hover)] hover:-translate-y-1 transition-all p-3 flex flex-col items-center text-center">
+        .map((cat, idx) => {
+          const count = catCounts[cat.slug] || 0;
+          const prod = allProducts.find((p) => p.category === cat.slug);
+          const img = prod?.imageUrl || '';
+          const href = cat.slug === 'kids-learning' ? `${base}/kids-learning` : `${base}/shop?category=${esc(cat.slug)}`;
+          return `<a href="${href}" class="group relative rounded-[22px] bg-surface border border-border-token shadow-[var(--shadow-soft)] hover:shadow-[var(--shadow-hover)] hover:-translate-y-1 transition-all p-3 flex flex-col items-center text-center">
                   <div class="w-full aspect-square rounded-[16px] overflow-hidden flex items-center justify-center p-2 mb-3" style="background-color:${softBgForIndex(idx)}">
                     ${img ? `<img src="${esc(imgUrl(img))}" alt="${esc(cat.name)}" class="w-full h-full object-contain rounded-lg group-hover:scale-105 transition-transform drop-shadow-sm" />` : ''}
                   </div>
                   <h3 class="text-sm font-semibold text-ink group-hover:text-terracotta">${esc(cat.name)}</h3>
                   <p class="text-[11px] text-muted mt-0.5 tabular-nums">${count} ${count === 1 ? 'Product' : 'Products'}</p>
                 </a>`;
-              })
-              .join('')}
+        })
+        .join('')}
           </div>
         </div>
       </section>
@@ -1265,22 +1263,21 @@ export function createLaravelPreviewRouter(rootDir: string): Router {
         </div>
         <div class="grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6">
           ${newArrivals
-            .map((item, idx) => {
-              const tilt = idx % 2 === 0 ? '-rotate-1' : 'rotate-1';
-              const tones: Array<'soft-1' | 'soft-2' | 'soft-3' | 'soft-4'> = ['soft-3', 'soft-1', 'soft-2', 'soft-4'];
-              return `<div class="relative pt-3 ${tilt} hover:rotate-0 transition-transform duration-200">
+        .map((item, idx) => {
+          const tilt = idx % 2 === 0 ? '-rotate-1' : 'rotate-1';
+          const tones: Array<'soft-1' | 'soft-2' | 'soft-3' | 'soft-4'> = ['soft-3', 'soft-1', 'soft-2', 'soft-4'];
+          return `<div class="relative pt-3 ${tilt} hover:rotate-0 transition-transform duration-200">
                 ${renderWashiTape(idx % 2 === 0 ? 'striped' : 'dotted', tones[idx % 4], 'w-16 absolute top-1 left-1/2 -translate-x-1/2 z-20')}
                 ${renderProductCard(item, idx)}
                 <button type="button" data-open-flip="${esc(item.id)}" data-flip-title="${esc(item.title)}" class="mt-2 w-full py-1.5 rounded-full bg-cream border border-dashed border-terracotta/40 text-[11px] font-medium text-terracotta hover:bg-soft-1/50 cursor-pointer">Peek inside</button>
               </div>`;
-            })
-            .join('')}
+        })
+        .join('')}
         </div>
       </section>
 
-      ${
-        featured
-          ? `<section class="max-w-7xl mx-auto px-4 sm:px-6 pb-14">
+      ${featured
+        ? `<section class="max-w-7xl mx-auto px-4 sm:px-6 pb-14">
               <div class="rounded-[28px] bg-soft-1/60 border border-border-token shadow-[var(--shadow-soft)] p-6 sm:p-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
                 <div class="lg:col-span-5">
                   <div class="aspect-[4/5] rounded-2xl bg-surface border border-line p-4 flex items-center justify-center shadow-sm">
@@ -1302,7 +1299,7 @@ export function createLaravelPreviewRouter(rootDir: string): Router {
                 </div>
               </div>
             </section>`
-          : ''
+        : ''
       }
 
       <section id="haru-how-section" aria-labelledby="how-it-works-heading" class="max-w-[1360px] mx-auto px-4 sm:px-6 py-10 space-y-8 sm:space-y-10 overflow-x-clip">
@@ -1334,21 +1331,20 @@ export function createLaravelPreviewRouter(rootDir: string): Router {
 
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 lg:gap-5 pt-2 sm:pt-3">
               ${howSteps
-                .map(
-                  (item, idx) => `<button type="button" data-how-card="${idx}" onclick="selectHowStep(${idx})" class="group relative text-left rounded-[22px] p-5 sm:p-6 min-h-[168px] flex flex-col justify-between cursor-pointer transition-[transform,box-shadow,border-color] duration-200 ${idx === 3 ? 'rotate-0 border-[1.5px] border-primary ring-2 ring-primary/15 shadow-[var(--shadow-hover)] lg:-translate-y-1 z-10' : `${item.tiltClass} border border-border-token/80 shadow-[var(--shadow-soft)] hover:rotate-0 hover:-translate-y-1 hover:shadow-[var(--shadow-hover)]`}" style="background-color:var(--theme-${item.noteTone});">
+        .map(
+          (item, idx) => `<button type="button" data-how-card="${idx}" onclick="selectHowStep(${idx})" class="group relative text-left rounded-[22px] p-5 sm:p-6 min-h-[168px] flex flex-col justify-between cursor-pointer transition-[transform,box-shadow,border-color] duration-200 ${idx === 3 ? 'rotate-0 border-[1.5px] border-primary ring-2 ring-primary/15 shadow-[var(--shadow-hover)] lg:-translate-y-1 z-10' : `${item.tiltClass} border border-border-token/80 shadow-[var(--shadow-soft)] hover:rotate-0 hover:-translate-y-1 hover:shadow-[var(--shadow-hover)]`}" style="background-color:var(--theme-${item.noteTone});">
                     ${renderWashiTape(item.tapePattern, item.tapeTone as 'soft-1' | 'soft-2' | 'soft-3' | 'soft-4', `w-16 sm:w-[74px] absolute -top-2 right-5 sm:right-6 ${idx % 2 === 0 ? 'rotate-[2deg]' : '-rotate-[2deg]'}`)}
                     <span data-how-dot="${idx}" class="lg:hidden absolute -left-[37px] sm:-left-[41px] top-1/2 -translate-y-1/2 w-3.5 h-3.5 rounded-full border-2 border-surface transition-colors ${idx === 3 ? 'bg-primary scale-110' : 'bg-border-token'}" aria-hidden="true"></span>
                     <div class="flex items-center justify-between gap-2 w-full">
                       <span class="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-surface text-primary inline-flex items-center justify-center shadow-xs transition-transform duration-200 group-hover:scale-105">
-                        ${
-                          idx === 0
-                            ? '<svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>'
-                            : idx === 1
-                              ? '<svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round"><path d="M9.037 9.69a.498.498 0 0 1 .653-.653l11 4.5a.5.5 0 0 1-.074.949l-4.349 1.041a1 1 0 0 0-.74.739l-1.04 4.35a.5.5 0 0 1-.95.074z"/></svg>'
-                              : idx === 2
-                                ? '<svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/></svg>'
-                                : '<svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>'
-                        }
+                        ${idx === 0
+              ? '<svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>'
+              : idx === 1
+                ? '<svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round"><path d="M9.037 9.69a.498.498 0 0 1 .653-.653l11 4.5a.5.5 0 0 1-.074.949l-4.349 1.041a1 1 0 0 0-.74.739l-1.04 4.35a.5.5 0 0 1-.95.074z"/></svg>'
+                : idx === 2
+                  ? '<svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/></svg>'
+                  : '<svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>'
+            }
                       </span>
                       <span class="font-display text-xl sm:text-[22px] font-semibold text-primary/70 tabular-nums">${item.step}</span>
                     </div>
@@ -1357,8 +1353,8 @@ export function createLaravelPreviewRouter(rootDir: string): Router {
                       <p class="text-[13px] text-text/80 leading-relaxed">${esc(item.desc)}</p>
                     </div>
                   </button>`
-                )
-                .join('')}
+        )
+        .join('')}
             </div>
           </div>
         </div>
@@ -1395,9 +1391,9 @@ export function createLaravelPreviewRouter(rootDir: string): Router {
         </div>
         <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
           ${journalPosts
-            .slice(0, 3)
-            .map(
-              (post) => `<a href="${base}/journal" class="group relative rounded-[22px] bg-surface border border-border-token shadow-[var(--shadow-soft)] hover:shadow-[var(--shadow-hover)] transition-all overflow-hidden flex flex-col">
+        .slice(0, 3)
+        .map(
+          (post) => `<a href="${base}/journal" class="group relative rounded-[22px] bg-surface border border-border-token shadow-[var(--shadow-soft)] hover:shadow-[var(--shadow-hover)] transition-all overflow-hidden flex flex-col">
                 ${renderWashiTape('striped', 'soft-3', 'w-16 mx-auto mt-2 -rotate-1')}
                 <div class="p-5 flex-1 flex flex-col gap-2">
                   <span class="text-[11px] font-medium text-rose">${esc(post.category)} · ${esc(post.readTime)}</span>
@@ -1405,8 +1401,8 @@ export function createLaravelPreviewRouter(rootDir: string): Router {
                   <p class="text-xs text-muted leading-relaxed line-clamp-3">${esc(post.excerpt)}</p>
                 </div>
               </a>`
-            )
-            .join('')}
+        )
+        .join('')}
         </div>
       </section>
 
@@ -1630,10 +1626,10 @@ export function createLaravelPreviewRouter(rootDir: string): Router {
       <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div class="flex flex-wrap items-center gap-1.5 p-1 bg-[#EFE7E0] rounded-full w-fit">
           ${[{ slug: 'all', name: 'All' }, ...categories]
-            .map(
-              (c) => `<a href="${c.slug === 'kids-learning' ? `${base}/kids-learning` : `${base}/shop?category=${esc(c.slug)}&sort=${esc(sort)}&price=${esc(priceCap)}`}" class="px-3.5 py-1.5 rounded-full text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${activeCat === c.slug ? 'bg-card text-ink shadow-sm' : 'text-muted hover:text-ink'}">${esc(c.name)}</a>`
-            )
-            .join('')}
+        .map(
+          (c) => `<a href="${c.slug === 'kids-learning' ? `${base}/kids-learning` : `${base}/shop?category=${esc(c.slug)}&sort=${esc(sort)}&price=${esc(priceCap)}`}" class="px-3.5 py-1.5 rounded-full text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${activeCat === c.slug ? 'bg-card text-ink shadow-sm' : 'text-muted hover:text-ink'}">${esc(c.name)}</a>`
+        )
+        .join('')}
         </div>
         <form method="GET" action="${base}/shop" class="flex flex-wrap items-center gap-3 text-sm">
           <input type="hidden" name="category" value="${esc(activeCat)}" />
@@ -1651,10 +1647,9 @@ export function createLaravelPreviewRouter(rootDir: string): Router {
           </select>
         </form>
       </div>
-      ${
-        filtered.length
-          ? `<div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">${filtered.map((p, i) => renderProductCard(p, i)).join('')}</div>`
-          : `<div class="rounded-[24px] bg-card border border-line p-12 text-center space-y-4"><div class="flex justify-center">${renderSticker(stickers, 'cat', 56)}</div><p class="font-display text-2xl text-ink">No stationery matches that search yet</p><a href="${base}/shop" class="inline-block px-5 py-2.5 rounded-full bg-terracotta text-white text-sm font-medium">Reset filters</a></div>`
+      ${filtered.length
+        ? `<div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">${filtered.map((p, i) => renderProductCard(p, i)).join('')}</div>`
+        : `<div class="rounded-[24px] bg-card border border-line p-12 text-center space-y-4"><div class="flex justify-center">${renderSticker(stickers, 'cat', 56)}</div><p class="font-display text-2xl text-ink">No stationery matches that search yet</p><a href="${base}/shop" class="inline-block px-5 py-2.5 rounded-full bg-terracotta text-white text-sm font-medium">Reset filters</a></div>`
       }
     </div>`;
     res.send(await renderLayout({ title: `${activeCatName} | Haru Laravel Preview`, body, activePath: '/shop' }));
@@ -1700,19 +1695,19 @@ export function createLaravelPreviewRouter(rootDir: string): Router {
         <div class="flex flex-wrap items-center gap-2">
           <span class="text-xs font-medium text-muted mr-1">Age group:</span>
           ${['all', '3-5', '6-8', '9-12', '13-17']
-            .map(
-              (a) => `<a href="${base}/kids-learning?age=${a}&skill=${esc(skill)}&lang=${esc(lang)}&format=${esc(fmt)}" class="px-3.5 py-1.5 rounded-full text-xs font-medium border transition-colors ${age === a ? 'bg-terracotta text-white border-terracotta' : 'bg-cream text-ink border-line hover:border-terracotta'}">${a === 'all' ? 'All ages' : `Ages ${a}`}</a>`
-            )
-            .join('')}
+        .map(
+          (a) => `<a href="${base}/kids-learning?age=${a}&skill=${esc(skill)}&lang=${esc(lang)}&format=${esc(fmt)}" class="px-3.5 py-1.5 rounded-full text-xs font-medium border transition-colors ${age === a ? 'bg-terracotta text-white border-terracotta' : 'bg-cream text-ink border-line hover:border-terracotta'}">${a === 'all' ? 'All ages' : `Ages ${a}`}</a>`
+        )
+        .join('')}
         </div>
         <div class="flex flex-wrap items-center gap-2">
           <span class="text-xs font-medium text-muted mr-1">Skill:</span>
           <a href="${base}/kids-learning?age=${esc(age)}&skill=all&lang=${esc(lang)}&format=${esc(fmt)}" class="px-3 py-1.5 rounded-full text-xs font-medium border ${skill === 'all' ? 'bg-olive text-white border-olive' : 'bg-cream text-muted border-line hover:text-ink'}">All skills</a>
           ${skillList
-            .map(
-              (sk) => `<a href="${base}/kids-learning?age=${esc(age)}&skill=${sk.id}&lang=${esc(lang)}&format=${esc(fmt)}" class="px-3 py-1.5 rounded-full text-xs font-medium border ${skill === sk.id ? 'bg-olive text-white border-olive' : 'bg-cream text-muted border-line hover:text-ink'}">${esc(sk.label)}</a>`
-            )
-            .join('')}
+        .map(
+          (sk) => `<a href="${base}/kids-learning?age=${esc(age)}&skill=${sk.id}&lang=${esc(lang)}&format=${esc(fmt)}" class="px-3 py-1.5 rounded-full text-xs font-medium border ${skill === sk.id ? 'bg-olive text-white border-olive' : 'bg-cream text-muted border-line hover:text-ink'}">${esc(sk.label)}</a>`
+        )
+        .join('')}
         </div>
         <form method="GET" action="${base}/kids-learning" class="flex flex-wrap items-center gap-3 pt-2 border-t border-line">
           <input type="hidden" name="age" value="${esc(age)}" />
@@ -1731,10 +1726,9 @@ export function createLaravelPreviewRouter(rootDir: string): Router {
         </form>
       </div>
 
-      ${
-        filtered.length
-          ? `<div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">${filtered.map((p, i) => renderProductCard(p, i)).join('')}</div>`
-          : `<div class="rounded-[24px] bg-card border border-line p-10 text-center space-y-3"><div class="flex justify-center">${renderSticker(stickers, 'panda', 56)}</div><p class="font-display text-2xl text-ink">No packs match that combination yet</p><a href="${base}/kids-learning" class="inline-block px-5 py-2.5 rounded-full bg-terracotta text-white text-sm font-medium">Show all Kids Learning</a></div>`
+      ${filtered.length
+        ? `<div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">${filtered.map((p, i) => renderProductCard(p, i)).join('')}</div>`
+        : `<div class="rounded-[24px] bg-card border border-line p-10 text-center space-y-3"><div class="flex justify-center">${renderSticker(stickers, 'panda', 56)}</div><p class="font-display text-2xl text-ink">No packs match that combination yet</p><a href="${base}/kids-learning" class="inline-block px-5 py-2.5 rounded-full bg-terracotta text-white text-sm font-medium">Show all Kids Learning</a></div>`
       }
     </div>`;
     res.send(await renderLayout({ title: 'Kids Learning | Haru Laravel Preview', body, activePath: '/kids-learning' }));
@@ -1843,10 +1837,10 @@ export function createLaravelPreviewRouter(rootDir: string): Router {
       p.productFaqs && p.productFaqs.length > 0
         ? p.productFaqs
         : [
-            { q: 'How do I receive my files after paying?', a: 'Your private PDF download links unlock immediately inside your Account after checkout and stay active for 30 days (up to 5 downloads).' },
-            { q: 'Are previews watermarked?', a: 'Yes, preview images carry a light Haru watermark. Your paid copy is clean and high-resolution with a small order-number footer.' },
-            { q: 'Can I print at home in India or use this on a tablet?', a: `This edition comes as ${p.format} so you can print on standard A4 paper at home or import it into tablet note apps.` },
-          ];
+          { q: 'How do I receive my files after paying?', a: 'Your private PDF download links unlock immediately inside your Account after checkout and stay active for 30 days (up to 5 downloads).' },
+          { q: 'Are previews watermarked?', a: 'Yes, preview images carry a light Haru watermark. Your paid copy is clean and high-resolution with a small order-number footer.' },
+          { q: 'Can I print at home in India or use this on a tablet?', a: `This edition comes as ${p.format} so you can print on standard A4 paper at home or import it into tablet note apps.` },
+        ];
     const pagesJson = safeJsonForScript(pPages);
 
     const body = `<div class="max-w-[1360px] mx-auto px-4 sm:px-6 pt-8 pb-20 sm:pb-8 space-y-14 animate-fade-soft">
@@ -1921,8 +1915,8 @@ export function createLaravelPreviewRouter(rootDir: string): Router {
 
           <div class="flex flex-wrap items-center gap-3">
             ${p.isFree
-              ? `<a href="${base}/freebies" class="flex-1 min-w-[200px] inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-full bg-terracotta text-white text-sm font-medium hover:bg-terracotta-dark">${ICONS.download}<span>Claim free sampler (18+)</span></a>`
-              : `<button type="button" data-pdp-cart-btn="${esc(p.id)}" data-add-label="Add to cart — ${esc(inr(effPrice))}" aria-pressed="false" class="flex-1 min-w-[200px] inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-full bg-terracotta text-white text-sm font-medium hover:bg-terracotta-dark transition-colors cursor-pointer shadow-sm">Add to cart — ${esc(inr(effPrice))}</button>`}
+        ? `<a href="${base}/freebies" class="flex-1 min-w-[200px] inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-full bg-terracotta text-white text-sm font-medium hover:bg-terracotta-dark">${ICONS.download}<span>Claim free sampler (18+)</span></a>`
+        : `<button type="button" data-pdp-cart-btn="${esc(p.id)}" data-add-label="Add to cart — ${esc(inr(effPrice))}" aria-pressed="false" class="flex-1 min-w-[200px] inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-full bg-terracotta text-white text-sm font-medium hover:bg-terracotta-dark transition-colors cursor-pointer shadow-sm">Add to cart — ${esc(inr(effPrice))}</button>`}
             <button type="button" data-toggle-wishlist="${esc(p.id)}" aria-label="Save to wishlist" aria-pressed="false" class="haru-pdp-wish w-12 h-12 rounded-full border bg-card border-line text-muted hover:text-terracotta flex items-center justify-center cursor-pointer transition-colors">
               <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
             </button>
@@ -2078,13 +2072,13 @@ export function createLaravelPreviewRouter(rootDir: string): Router {
       </div>
       <div class="grid grid-cols-1 gap-8">
         ${items
-          .map((item, idx) => {
-            const pPages = (item.previewPages?.length ? item.previewPages : [{ label: 'Cover', imageUrl: item.imageUrl, caption: item.subtitle }]).map((pg) => ({
-              label: pg.label || item.title,
-              imageUrl: imgUrl(pg.imageUrl || item.imageUrl),
-              caption: pg.caption || '',
-            }));
-            return `<div class="rounded-[26px] bg-card border border-line p-6 sm:p-8 grid grid-cols-1 md:grid-cols-12 gap-8 items-center shadow-[var(--shadow-soft)]">
+        .map((item, idx) => {
+          const pPages = (item.previewPages?.length ? item.previewPages : [{ label: 'Cover', imageUrl: item.imageUrl, caption: item.subtitle }]).map((pg) => ({
+            label: pg.label || item.title,
+            imageUrl: imgUrl(pg.imageUrl || item.imageUrl),
+            caption: pg.caption || '',
+          }));
+          return `<div class="rounded-[26px] bg-card border border-line p-6 sm:p-8 grid grid-cols-1 md:grid-cols-12 gap-8 items-center shadow-[var(--shadow-soft)]">
               <button type="button" data-open-flip="${esc(item.id)}" data-flip-title="${esc(item.title)}" class="group/freebie relative md:col-span-5 aspect-[7/8] max-h-[380px] mx-auto w-full rounded-2xl border border-border-token/70 overflow-hidden flex items-center justify-center p-4 cursor-zoom-in" style="background: radial-gradient(circle at 50% 50%, var(--theme-surface) 0%, ${softBgForIndex(idx)} 74%);">
                 <img src="${esc(imgUrl(item.imageUrl))}" alt="${esc(item.title)}" class="w-full h-full object-contain rounded-lg drop-shadow-[0_10px_18px_rgba(61,48,40,0.14)] transition-transform duration-200 group-hover/freebie:scale-[1.03]" />
                 <span class="pointer-events-none opacity-0 group-hover/freebie:opacity-100 transition-opacity absolute bottom-3 right-3 px-3 py-1 rounded-full bg-sidebar/85 text-sidebar-text text-[11px] font-medium inline-flex items-center gap-1.5 shadow-sm">${ICONS.bookOpen}<span>Flip preview</span></span>
@@ -2111,8 +2105,8 @@ export function createLaravelPreviewRouter(rootDir: string): Router {
                 </form>
               </div>
             </div>`;
-          })
-          .join('')}
+        })
+        .join('')}
       </div>
       <script>
         function unlockPreviewFreebie(id) {
@@ -2149,8 +2143,8 @@ export function createLaravelPreviewRouter(rootDir: string): Router {
             </div>
             <div class="flex items-center justify-center lg:justify-start gap-2 pt-2">
               ${['bear', 'panda', 'fox', 'cat', 'dog']
-                .map((k) => `<button type="button" onclick="this.classList.remove('animate-sticker-pop'); void this.offsetWidth; this.classList.add('animate-sticker-pop');" class="cursor-pointer transition-transform duration-200 hover:-translate-y-1 hover:rotate-3 rounded-full">${renderSticker(stickers, k, 38)}</button>`)
-                .join('')}
+        .map((k) => `<button type="button" onclick="this.classList.remove('animate-sticker-pop'); void this.offsetWidth; this.classList.add('animate-sticker-pop');" class="cursor-pointer transition-transform duration-200 hover:-translate-y-1 hover:rotate-3 rounded-full">${renderSticker(stickers, k, 38)}</button>`)
+        .join('')}
               <span class="pl-1 pointer-events-none">${renderSticker(stickers, 'butterfly', 38, 'butterfly-idle-gentle')}</span>
             </div>
           </div>
@@ -2302,13 +2296,13 @@ export function createLaravelPreviewRouter(rootDir: string): Router {
           </div>
           <div id="haru-r-prose" class="space-y-6 text-text/92 font-sans text-[16.5px] sm:text-[18px] leading-[1.9]">
             ${post.body
-              .map((para, i) => {
-                const isH = /^#{1,3}\s+/.test(para);
-                const clean = para.replace(/^#{1,3}\s+/, '');
-                if (isH) return `<h2 class="font-display text-2xl sm:text-[28px] font-semibold text-text pt-4 leading-snug">${esc(clean)}</h2>`;
-                return `<div><p data-para="${i}" onclick="tapReaderPara(${i})" class="rounded-2xl transition-colors duration-200 ${i === 0 ? 'first-letter:float-left first-letter:font-display first-letter:text-[3.4rem] first-letter:leading-[0.82] first-letter:pr-3 first-letter:pt-1 first-letter:font-semibold first-letter:text-primary' : ''}">${esc(clean)}</p>${i < post.body.length - 1 ? `<div class="flex items-center justify-center gap-2 pt-5 text-primary/40 select-none"><span class="w-6 h-px bg-border-token"></span><span class="text-xs">✦</span><span class="w-6 h-px bg-border-token"></span></div>` : ''}</div>`;
-              })
-              .join('')}
+        .map((para, i) => {
+          const isH = /^#{1,3}\s+/.test(para);
+          const clean = para.replace(/^#{1,3}\s+/, '');
+          if (isH) return `<h2 class="font-display text-2xl sm:text-[28px] font-semibold text-text pt-4 leading-snug">${esc(clean)}</h2>`;
+          return `<div><p data-para="${i}" onclick="tapReaderPara(${i})" class="rounded-2xl transition-colors duration-200 ${i === 0 ? 'first-letter:float-left first-letter:font-display first-letter:text-[3.4rem] first-letter:leading-[0.82] first-letter:pr-3 first-letter:pt-1 first-letter:font-semibold first-letter:text-primary' : ''}">${esc(clean)}</p>${i < post.body.length - 1 ? `<div class="flex items-center justify-center gap-2 pt-5 text-primary/40 select-none"><span class="w-6 h-px bg-border-token"></span><span class="text-xs">✦</span><span class="w-6 h-px bg-border-token"></span></div>` : ''}</div>`;
+        })
+        .join('')}
           </div>
           <div class="pt-4 flex flex-col items-center gap-2 text-center">
             <div class="flex items-center gap-2">${renderSticker(stickers, 'butterfly', 36, 'butterfly-idle-gentle')}<span class="font-script text-2xl sm:text-3xl text-primary leading-none">thank you for reading slowly</span></div>
@@ -2454,16 +2448,16 @@ export function createLaravelPreviewRouter(rootDir: string): Router {
       <h1 class="font-display text-3xl sm:text-4xl font-semibold text-ink">Frequently Asked Questions</h1>
       <div class="divide-y divide-line rounded-[24px] bg-card border border-line overflow-hidden shadow-[var(--shadow-soft)]">
         ${faqs
-          .map(
-            (f, i) => `<details ${i === 0 ? 'open' : ''} class="group">
+        .map(
+          (f, i) => `<details ${i === 0 ? 'open' : ''} class="group">
               <summary class="list-none w-full text-left px-6 py-5 flex items-center justify-between gap-4 hover:bg-cream/60 cursor-pointer">
                 <div><div class="text-xs text-muted">${esc(f.category)}</div><div class="font-display text-lg font-medium text-ink">${esc(f.question)}</div></div>
                 <span class="text-muted shrink-0 transition-transform group-open:rotate-180">${ICONS.chevronDown}</span>
               </summary>
               <div class="px-6 pb-5 text-sm text-muted leading-relaxed">${esc(f.answer)}</div>
             </details>`
-          )
-          .join('')}
+        )
+        .join('')}
       </div>
     </div>`;
     res.send(await renderLayout({ title: 'FAQ | Haru Laravel Preview', body }));
@@ -2564,16 +2558,16 @@ export function createLaravelPreviewRouter(rootDir: string): Router {
       </div>
       <div class="flex flex-wrap gap-1.5 p-1 bg-[#EFE7E0] rounded-full w-fit">
         ${[
-          ['downloads', 'Downloads', ICONS.download],
-          ['orders', 'Orders & Invoices', ICONS.fileText],
-          ['wishlist', 'Wishlist (3)', ICONS.heart],
-          ['reviews', 'My Reviews (1)', ICONS.star],
-          ['profile', 'Profile', ICONS.user],
-          ['security', 'Password & Delete', ICONS.keyRound],
-          ['support', 'Tickets', ICONS.msgSquare],
-        ]
-          .map(([id, label, icon], i) => `<button type="button" onclick="setAccTab('${id}')" data-acctab="${id}" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-medium transition-colors cursor-pointer ${i === 0 ? 'bg-card text-ink shadow-sm' : 'text-muted hover:text-ink'}"><span class="w-3.5 h-3.5 inline-flex items-center justify-center">${icon}</span><span>${label}</span></button>`)
-          .join('')}
+        ['downloads', 'Downloads', ICONS.download],
+        ['orders', 'Orders & Invoices', ICONS.fileText],
+        ['wishlist', 'Wishlist (3)', ICONS.heart],
+        ['reviews', 'My Reviews (1)', ICONS.star],
+        ['profile', 'Profile', ICONS.user],
+        ['security', 'Password & Delete', ICONS.keyRound],
+        ['support', 'Tickets', ICONS.msgSquare],
+      ]
+        .map(([id, label, icon], i) => `<button type="button" onclick="setAccTab('${id}')" data-acctab="${id}" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-medium transition-colors cursor-pointer ${i === 0 ? 'bg-card text-ink shadow-sm' : 'text-muted hover:text-ink'}"><span class="w-3.5 h-3.5 inline-flex items-center justify-center">${icon}</span><span>${label}</span></button>`)
+        .join('')}
       </div>
       <div data-accpane="downloads" class="space-y-4">
         ${allProducts.slice(0, 2).map((p) => `<div class="rounded-2xl bg-card border border-line p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-[var(--shadow-soft)]"><div class="flex items-center gap-4"><img src="${esc(imgUrl(p.imageUrl))}" class="w-14 h-16 object-contain rounded-xl bg-cream border border-line p-1 shrink-0" /><div><div class="font-display text-lg font-semibold text-ink">${esc(p.title)}</div><div class="text-xs text-muted tabular-nums">Order ${esc(sampleOrder?.orderNumber || 'HR-2027-001')} · ${esc(p.format)} · 5 of 5 left</div></div></div><button type="button" onclick="showHaruToast('Signed PDF download started (preview)')" class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-terracotta text-white text-sm font-medium cursor-pointer shrink-0">${ICONS.download}<span>Download</span></button></div>`).join('')}
@@ -2731,22 +2725,22 @@ export function createLaravelPreviewRouter(rootDir: string): Router {
         </div>
         <nav class="flex-1 min-h-0 overflow-y-auto overflow-x-hidden px-3 py-4 space-y-5">
           ${groups
-            .map(
-              (g, gi) => `<div class="space-y-1">
+        .map(
+          (g, gi) => `<div class="space-y-1">
                 <div class="haru-adm-label hidden px-3 pb-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-cream/45 whitespace-nowrap">${esc(g.heading)}</div>
                 ${gi > 0 ? `<div class="haru-adm-abbr w-8 h-px bg-cream/15 mx-auto mb-2.5"></div>` : ''}
                 ${g.items
-                  .map(
-                    (n) => `<a href="${base}/admin?tab=${n.id}" title="${esc(n.label)}" class="relative flex items-center gap-3 px-3.5 py-2.5 rounded-full text-[13px] font-medium transition-colors whitespace-nowrap ${tab === n.id && n.label !== 'Coupons' ? 'bg-cream text-ink shadow-sm' : (n as { accent?: boolean }).accent ? 'text-rose hover:text-cream hover:bg-white/10' : 'text-cream/75 hover:text-cream hover:bg-white/10'}">
+              .map(
+                (n) => `<a href="${base}/admin?tab=${n.id}" title="${esc(n.label)}" class="relative flex items-center gap-3 px-3.5 py-2.5 rounded-full text-[13px] font-medium transition-colors whitespace-nowrap ${tab === n.id && n.label !== 'Coupons' ? 'bg-cream text-ink shadow-sm' : (n as { accent?: boolean }).accent ? 'text-rose hover:text-cream hover:bg-white/10' : 'text-cream/75 hover:text-cream hover:bg-white/10'}">
                       ${n.icon}
                       <span class="haru-adm-label hidden flex-1 truncate">${esc(n.label)}</span>
                       ${typeof n.badge === 'number' && n.badge > 0 ? `<span class="haru-adm-label hidden px-2 py-0.5 rounded-full text-[10px] font-semibold leading-none ${tab === n.id ? 'bg-ink text-cream' : 'bg-cream/15 text-cream'}">${n.badge}</span>` : ''}
                     </a>`
-                  )
-                  .join('')}
+              )
+              .join('')}
               </div>`
-            )
-            .join('')}
+        )
+        .join('')}
         </nav>
         <div class="shrink-0 border-t border-cream/10 p-3 space-y-2">
           <div class="flex items-center gap-3 px-2 py-1.5">

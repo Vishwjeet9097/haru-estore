@@ -165,6 +165,15 @@ export interface Coupon {
   minOrder: number;
   description: string;
   active: boolean;
+  isWelcome?: boolean;
+  startsAt?: string | null;
+  endsAt?: string | null;
+  usageLimit?: number | null;
+  usedCount?: number;
+  perUserLimit?: number | null;
+  applicableProductIds?: string[];
+  isExpired?: boolean;
+  isScheduled?: boolean;
 }
 
 export type PaymentMethod = 'upi' | 'card' | 'netbanking' | 'wallet';

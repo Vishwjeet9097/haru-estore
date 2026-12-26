@@ -67,6 +67,7 @@ import {
 } from './utils/api';
 import { Header } from './components/Header';
 import { Footer } from './components/Footer';
+import { WelcomeCouponModal } from './components/WelcomeCouponModal';
 import {
   ArticleView,
   FreebiesView,
@@ -91,7 +92,7 @@ function detectInitialState(): { route: RouteView; productSlug: string | null; p
     return { route: 'home', productSlug: null, postSlug: null };
   }
   const p = window.location.pathname;
-  if (p.startsWith('/admin')) return { route: 'admin', productSlug: null, postSlug: null };
+  if (p.startsWith('/admin') || p.startsWith('/dashboard')) return { route: 'admin', productSlug: null, postSlug: null };
   if (p.startsWith('/product/')) return { route: 'product', productSlug: p.slice('/product/'.length), postSlug: null };
   if (p.startsWith('/journal/')) return { route: 'article', productSlug: null, postSlug: p.slice('/journal/'.length) };
   const map: Record<string, RouteView> = {
@@ -121,6 +122,7 @@ function detectInitialState(): { route: RouteView; productSlug: string | null; p
 
 function routeToPath(view: RouteView, extra?: { productSlug?: string; postSlug?: string }): string {
   if (view === 'home') return '/';
+  if (view === 'admin') return '/dashboard';
   if (view === 'product' && extra?.productSlug) return `/product/${extra.productSlug}`;
   if (view === 'article' && extra?.postSlug) return `/journal/${extra.postSlug}`;
   return `/${view}`;
@@ -555,6 +557,9 @@ export default function App() {
             settings={state.settings}
             onAuthenticated={(user) => {
               void handleAdminAuthenticated(user);
+              if (typeof window !== 'undefined' && window.location.pathname !== '/dashboard') {
+                window.history.replaceState({}, '', '/dashboard');
+              }
               showToast(`Welcome to Admin, ${user.name}`, { sticker: 'bear', title: 'Admin signed in' });
             }}
             onBackToStore={() => handleNavigate('home')}
@@ -562,6 +567,10 @@ export default function App() {
           <HaruToast toast={toast} onDismiss={dismissAppToast} />
         </>
       );
+    }
+
+    if (typeof window !== 'undefined' && window.location.pathname === '/admin') {
+      window.history.replaceState({}, '', '/dashboard');
     }
 
     return (
@@ -731,10 +740,24 @@ export default function App() {
                 })
               );
           }}
-          onAddCoupon={async (code, discountPercent, minOrder, description) => {
+          onAddCoupon={async (code, discountPercent, minOrder, description, rules) => {
             try {
-              const { coupon } = await adminCreateCoupon({ code, discountPercent, minOrder, description });
-              setState((prev) => ({ ...prev, coupons: [coupon, ...prev.coupons] }));
+              const { coupon } = await adminCreateCoupon({
+                code,
+                discountPercent,
+                minOrder,
+                description,
+                ...(rules || {}),
+              });
+              setState((prev) => ({
+                ...prev,
+                coupons: [
+                  coupon,
+                  ...prev.coupons.map((c) =>
+                    coupon.isWelcome ? { ...c, isWelcome: false } : c
+                  ),
+                ],
+              }));
               showToast(`Coupon ${coupon.code} created.`, { sticker: 'panda', title: 'Coupon created' });
               return true;
             } catch (err) {
@@ -744,6 +767,33 @@ export default function App() {
               });
               return false;
             }
+          }}
+          onSetWelcomeCoupon={(code, isWelcome) => {
+            adminUpdateCoupon(code, { isWelcome })
+              .then(({ coupon }) => {
+                setState((prev) => ({
+                  ...prev,
+                  coupons: prev.coupons.map((c) =>
+                    c.code === coupon.code
+                      ? coupon
+                      : isWelcome
+                        ? { ...c, isWelcome: false }
+                        : c
+                  ),
+                }));
+                showToast(
+                  isWelcome
+                    ? `${coupon.code} is now the active Welcome Popup coupon!`
+                    : `${coupon.code} removed from Welcome Popup.`,
+                  { sticker: 'bear', title: 'Welcome coupon updated' }
+                );
+              })
+              .catch((err) =>
+                showToast(err instanceof Error ? err.message : 'Update failed', {
+                  tone: 'error',
+                  title: 'Update failed',
+                })
+              );
           }}
           onToggleCoupon={(code, active) => {
             adminUpdateCoupon(code, { active })
@@ -1249,6 +1299,8 @@ export default function App() {
         onNavigate={handleNavigate}
         onAddToCart={handleAddToCart}
       />
+
+      <WelcomeCouponModal disabled={route === 'checkout' || route === 'account'} />
 
       <HaruToast toast={toast} onDismiss={dismissAppToast} />
     </div>

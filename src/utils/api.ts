@@ -244,9 +244,21 @@ export async function customerLogin(email: string, password: string) {
 }
 
 export async function forgotPassword(email: string) {
-  return apiFetch<{ ok: boolean; message: string }>('/api/v1/auth/forgot-password', {
+  return apiFetch<{ ok: boolean; message: string; cooldownSeconds?: number }>('/api/v1/auth/forgot-password', {
     method: 'POST',
     body: JSON.stringify({ email }),
+  });
+}
+
+export async function resetPasswordWithToken(payload: {
+  email: string;
+  token: string;
+  password: string;
+  passwordConfirmation: string;
+}) {
+  return apiFetch<{ ok: boolean; message: string }>('/api/v1/auth/reset-password', {
+    method: 'POST',
+    body: JSON.stringify(payload),
   });
 }
 
@@ -282,11 +294,41 @@ export async function fetchPaymentConfig() {
   return apiFetch<PaymentConfig>('/api/v1/payments/config');
 }
 
-export async function validateCouponCode(code: string, subtotal: number) {
-  return apiFetch<{ coupon: Coupon; discount: number }>('/api/v1/coupons/validate', {
+export interface WelcomeCouponInfo {
+  code: string;
+  discountPercent: number;
+  minOrder: number;
+  description: string;
+  endsAt?: string | null;
+}
+
+export async function fetchWelcomeCoupon() {
+  return apiFetch<{ coupon: WelcomeCouponInfo | null }>('/api/v1/coupons/welcome');
+}
+
+export async function claimWelcomeCoupon(payload: {
+  email?: string;
+  phone?: string;
+  countryCode?: string;
+}) {
+  return apiFetch<{
+    coupon: { code: string; discountPercent: number; minOrder: number };
+    sentEmail: boolean;
+    message: string;
+  }>('/api/v1/coupons/welcome/claim', {
     method: 'POST',
-    body: JSON.stringify({ code, subtotal }),
+    body: JSON.stringify(payload),
   });
+}
+
+export async function validateCouponCode(code: string, subtotal: number, productIds?: string[]) {
+  return apiFetch<{ coupon: Coupon; discount: number; subtotal?: number; eligibleSubtotal?: number }>(
+    '/api/v1/coupons/validate',
+    {
+      method: 'POST',
+      body: JSON.stringify({ code, subtotal, productIds }),
+    }
+  );
 }
 
 export async function demoCustomerLogin() {
@@ -661,7 +703,17 @@ export async function adminAiSuggestFromPdf(input: {
   });
 }
 
-export async function adminCreateCoupon(input: { code: string; discountPercent: number; minOrder: number; description: string }) {
+export async function adminCreateCoupon(input: {
+  code: string;
+  discountPercent: number;
+  minOrder: number;
+  description: string;
+  isWelcome?: boolean;
+  startsAt?: string | null;
+  endsAt?: string | null;
+  usageLimit?: number | null;
+  perUserLimit?: number | null;
+}) {
   return apiFetch<{ coupon: Coupon }>('/api/v1/admin/coupons', {
     method: 'POST',
     body: JSON.stringify(input),
@@ -1013,4 +1065,153 @@ export async function adminRestoreTrashItem(type: TrashEntityType, id: string) {
     `/api/v1/admin/trash/${encodeURIComponent(type)}/${encodeURIComponent(id)}/restore`,
     { method: 'POST' }
   );
+}
+
+// ---------- Resumable AI Research Jobs & Product Suggestions (no cron required) ----------
+
+export interface ManualCompetitorInput {
+  title?: string;
+  url?: string;
+  price: number;
+  currency?: string;
+}
+
+export interface AiProviderInfo {
+  name: string;
+  configured: boolean;
+  model?: string;
+  purpose: string;
+}
+
+export interface AiResearchSettings {
+  monthlyLimitInr: number;
+  spentThisMonthInr: number;
+  remainingInr: number;
+  callsThisMonth: number;
+  minPriceInr: number;
+  providers: Record<string, AiProviderInfo>;
+  referenceMarketplaces: string[];
+  pdftoppmAvailable: boolean;
+}
+
+export interface AiResearchJob {
+  jobUuid: string;
+  type: 'pdf_suggest' | 'product_ideas';
+  productId?: string | null;
+  pdfFilename?: string | null;
+  status: 'queued' | 'running' | 'completed' | 'failed' | 'cancelled';
+  currentStep: number;
+  totalSteps: number;
+  stepLabel: string;
+  progressPercent: number;
+  country: string;
+  language: string;
+  season?: string | null;
+  minPriceInr: number;
+  manualCompetitors?: ManualCompetitorInput[];
+  result?: Record<string, any> | null;
+  errorMessage?: string | null;
+  attempts: number;
+  estimatedCostInr: number;
+  completedAt?: string | null;
+  cancelledAt?: string | null;
+  createdAt?: string | null;
+  updatedAt?: string | null;
+}
+
+export interface ProductIdeaItem {
+  name: string;
+  whoBuys: string;
+  keywords?: Array<{ keyword: string; volume: number | null; source: string }>;
+  trend12m?: string;
+  competition?: string;
+  priceRange?: string;
+  exampleLinks?: Array<{ title: string; url: string; marketplace: string }>;
+  whatToDoBetter?: string;
+  scoreFormula?: string;
+  confidence?: 'Low' | 'Medium' | 'High';
+}
+
+export interface ProductIdeaReport {
+  reportUuid: string;
+  jobUuid?: string | null;
+  country: string;
+  language: string;
+  season?: string | null;
+  ideas: ProductIdeaItem[];
+  sourcesSummary?: Record<string, any>;
+  confidenceNote?: string | null;
+  createdAt?: string | null;
+}
+
+export async function adminFetchAiSettings() {
+  return apiFetch<AiResearchSettings>('/api/v1/admin/ai/settings');
+}
+
+export async function adminUpdateAiSettings(payload: { monthlyLimitInr: number; minPriceInr: number }) {
+  return apiFetch<AiResearchSettings>('/api/v1/admin/ai/settings', {
+    method: 'PUT',
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function adminListAiJobs() {
+  return apiFetch<{ jobs: AiResearchJob[] }>('/api/v1/admin/ai/jobs');
+}
+
+export async function adminGetAiJob(uuid: string) {
+  return apiFetch<{ job: AiResearchJob }>(`/api/v1/admin/ai/jobs/${encodeURIComponent(uuid)}`);
+}
+
+export async function adminStartPdfSuggestJob(payload: {
+  pdfFilename?: string;
+  productId?: string;
+  country?: string;
+  language?: string;
+  minPriceInr?: number;
+  manualCompetitors?: ManualCompetitorInput[];
+}) {
+  return apiFetch<{ job: AiResearchJob }>('/api/v1/admin/ai/jobs/pdf-suggest', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function adminStartProductIdeasJob(payload: {
+  country?: string;
+  language?: string;
+  season?: string;
+}) {
+  return apiFetch<{ job: AiResearchJob }>('/api/v1/admin/ai/jobs/product-ideas', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function adminAdvanceAiJob(uuid: string) {
+  return apiFetch<{ job: AiResearchJob }>(`/api/v1/admin/ai/jobs/${encodeURIComponent(uuid)}/advance`, {
+    method: 'POST',
+  });
+}
+
+export async function adminRetryAiJob(uuid: string) {
+  return apiFetch<{ job: AiResearchJob }>(`/api/v1/admin/ai/jobs/${encodeURIComponent(uuid)}/retry`, {
+    method: 'POST',
+  });
+}
+
+export async function adminCancelAiJob(uuid: string) {
+  return apiFetch<{ job: AiResearchJob }>(`/api/v1/admin/ai/jobs/${encodeURIComponent(uuid)}/cancel`, {
+    method: 'POST',
+  });
+}
+
+export async function adminListProductIdeaReports() {
+  return apiFetch<{ reports: ProductIdeaReport[] }>('/api/v1/admin/ai/reports');
+}
+
+export async function adminDeleteProductIdeaReport(uuid: string) {
+  return apiFetch<{ ok: boolean }>(`/api/v1/admin/ai/reports/${encodeURIComponent(uuid)}`, {
+    method: 'DELETE',
+  });
 }

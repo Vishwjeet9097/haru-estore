@@ -81,7 +81,9 @@ export function CheckoutView({
   const [billingState, setBillingState] = useState(state.account?.state || 'Karnataka');
   const [couponInput, setCouponInput] = useState('');
   const [appliedCoupon, setAppliedCoupon] = useState<string | null>(null);
+  const [appliedDiscount, setAppliedDiscount] = useState<number>(0);
   const [couponMessage, setCouponMessage] = useState('');
+  const [couponIsError, setCouponIsError] = useState(false);
   const [pendingOrder, setPendingOrder] = useState<PendingOrder | null>(null);
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('upi');
   const [creatingOrder, setCreatingOrder] = useState(false);
@@ -89,32 +91,37 @@ export function CheckoutView({
   const [processingMode, setProcessingMode] = useState<'verifying' | 'cancelling' | 'failing'>('verifying');
   const [paymentError, setPaymentError] = useState('');
 
-  // Display estimate only; server computes authoritative prices, discounts, GST & status.
+  // Display estimate synced directly with server-validated coupon discount
   const subtotal = lines.reduce((sum, l) => sum + l.product.price, 0);
-  const activeCouponObj = appliedCoupon
-    ? state.coupons.find((c) => c.code === appliedCoupon && c.active)
-    : undefined;
-  const discount =
-    activeCouponObj && subtotal >= activeCouponObj.minOrder
-      ? Math.round((subtotal * activeCouponObj.discountPercent) / 100)
-      : 0;
+  const discount = appliedCoupon ? Math.min(appliedDiscount, subtotal) : 0;
   const taxable = Math.max(0, subtotal - discount);
   const gstAmount = wantGst ? Math.round(taxable * 0.18) : 0;
   const total = taxable + gstAmount;
 
   const handleApplyCoupon = async () => {
-    const code = couponInput.trim().toUpperCase();
-    if (!code) return;
+    const code = couponInput.trim();
+    if (!code) {
+      setAppliedCoupon(null);
+      setAppliedDiscount(0);
+      setCouponIsError(true);
+      setCouponMessage('Please enter a coupon code.');
+      return;
+    }
     try {
-      const { coupon } = await validateCouponCode(code, subtotal);
-      setAppliedCoupon(coupon.code);
-      setCouponMessage(`Applied ${coupon.code}: ${coupon.discountPercent}% off (verified by server).`);
-      showAppToast(`Applied ${coupon.code}: ${coupon.discountPercent}% off!`, {
+      const productIds = lines.map((l) => l.product.id);
+      const res = await validateCouponCode(code, subtotal, productIds);
+      setAppliedCoupon(res.coupon.code);
+      setAppliedDiscount(res.discount);
+      setCouponIsError(false);
+      setCouponMessage(`Applied ${res.coupon.code}: ${res.coupon.discountPercent}% off (−${formatINR(res.discount)}) · verified by server.`);
+      showAppToast(`Applied ${res.coupon.code}: ${res.coupon.discountPercent}% off!`, {
         sticker: 'butterfly',
         title: 'Coupon applied',
       });
     } catch (err) {
       setAppliedCoupon(null);
+      setAppliedDiscount(0);
+      setCouponIsError(true);
       setCouponMessage(err instanceof Error ? err.message : 'Coupon code not found.');
     }
   };
@@ -170,9 +177,12 @@ export function CheckoutView({
               });
               onOrderPaid(paid);
             } catch (err) {
-              const msg = err instanceof Error ? err.message : 'Payment verification failed.';
+              const msg = err instanceof Error ? err.message : 'We could not confirm that payment just yet.';
               setPaymentError(msg);
-              showAppToast(msg, { tone: 'error', title: 'Verification failed' });
+              showAppToast('Oops, we could not confirm that payment yet — your bag is safe, let us give it another try!', {
+                tone: 'error',
+                title: 'Almost there — retry payment',
+              });
               onPaymentFailed();
             } finally {
               setPaymentProcessing(false);
@@ -190,9 +200,10 @@ export function CheckoutView({
                 }).catch(() => {});
               } finally {
                 setPaymentProcessing(false);
-                showAppToast('Payment cancelled. Your cart items are still saved.', {
+                showAppToast('Take your time! Your lovely picks are still saved in your bag whenever you are ready.', {
                   tone: 'warning',
-                  title: 'Payment cancelled',
+                  title: 'No rush — bag saved',
+                  sticker: 'cat',
                 });
                 onPaymentFailed();
               }
@@ -210,7 +221,11 @@ export function CheckoutView({
           } finally {
             setPaymentProcessing(false);
             setPaymentError(reason);
-            showAppToast(reason, { tone: 'error', title: 'Payment failed' });
+            showAppToast(`${reason} Your cart is safe — let us try once more!`, {
+              tone: 'error',
+              title: 'Tiny hiccup — retry anytime',
+              sticker: 'fox',
+            });
             onPaymentFailed();
           }
         });
@@ -424,7 +439,11 @@ export function CheckoutView({
                 Apply
               </button>
             </div>
-            {couponMessage && <p className="text-xs text-olive">{couponMessage}</p>}
+            {couponMessage && (
+              <p className={`text-xs font-medium ${couponIsError ? 'text-terracotta' : 'text-olive'}`}>
+                {couponMessage}
+              </p>
+            )}
           </div>
 
           <div className="space-y-2 text-sm border-t border-line pt-4">
@@ -621,21 +640,31 @@ export function CheckoutView({
 export function OrderFailedView({ onRetry, onBackShop }: { onRetry: () => void; onBackShop: () => void }) {
   return (
     <div className="max-w-xl mx-auto px-4 sm:px-6 py-20 text-center space-y-5 animate-fade-soft">
-      <div className="rounded-[26px] bg-card border border-line p-8 space-y-4 shadow-[var(--shadow-soft)]">
+      <div className="rounded-[28px] bg-card border border-line p-8 sm:p-10 space-y-5 shadow-[var(--shadow-soft)]">
         <div className="flex justify-center">
-          <CuteSticker kind="cat" size={64} />
+          <CuteSticker kind="cat" size={68} />
         </div>
-        <p className="font-script text-3xl text-rose">payment did not go through</p>
-        <h1 className="font-display text-3xl font-semibold text-ink">Order Payment Failed</h1>
-        <p className="text-sm text-muted">
-          No amount was charged and no download links were issued. If any amount was debited, Razorpay automatically refunds it within 5–7 business days. Your cart items are safely saved so you can try again.
+        <div className="space-y-1.5">
+          <p className="font-script text-3xl text-rose">tiny paper hiccup, no worries</p>
+          <h1 className="font-display text-3xl font-semibold text-ink">Let’s try that once more!</h1>
+        </div>
+        <p className="text-sm text-muted leading-relaxed">
+          That payment didn’t go through this time — nothing was lost and no download links were issued. If any amount was debited, Razorpay automatically refunds it within 5–7 business days. Your lovely picks are waiting safely in your bag!
         </p>
-        <div className="flex justify-center gap-3 pt-2">
-          <button type="button" onClick={onRetry} className="px-6 py-2.5 rounded-full bg-terracotta text-white text-sm font-medium cursor-pointer">
-            Retry checkout
+        <div className="flex flex-wrap justify-center gap-3 pt-2">
+          <button
+            type="button"
+            onClick={onRetry}
+            className="px-7 py-3 rounded-full bg-terracotta text-white text-sm font-medium hover:bg-terracotta-dark transition-colors shadow-sm cursor-pointer"
+          >
+            Try payment again
           </button>
-          <button type="button" onClick={onBackShop} className="px-5 py-2.5 rounded-full bg-cream border border-line text-sm text-ink cursor-pointer">
-            Back to shop
+          <button
+            type="button"
+            onClick={onBackShop}
+            className="px-6 py-3 rounded-full bg-cream border border-line text-sm text-ink hover:border-terracotta transition-colors cursor-pointer"
+          >
+            Keep browsing shop
           </button>
         </div>
       </div>
@@ -656,14 +685,17 @@ export function OrderSuccessView({
 }) {
   return (
     <div className="max-w-3xl mx-auto px-4 sm:px-6 pt-12 space-y-8 animate-fade-soft">
-      <div className="rounded-[26px] bg-card border border-line p-8 text-center space-y-3 shadow-[var(--shadow-soft)]">
-        <CheckCircle2 className="w-12 h-12 text-olive mx-auto" />
-        <p className="font-script text-3xl text-rose">thank you for inviting Haru in</p>
+      <div className="rounded-[28px] bg-card border border-line p-8 sm:p-10 text-center space-y-4 shadow-[var(--shadow-soft)]">
+        <div className="flex justify-center items-center gap-2">
+          <CuteSticker kind="bear" size={62} />
+          <CheckCircle2 className="w-8 h-8 text-olive" />
+        </div>
+        <p className="font-script text-3xl text-rose">yay, thank you for inviting Haru in!</p>
         <h1 className="font-display text-3xl sm:text-4xl font-semibold text-ink">
-          Order {order.orderNumber} confirmed
+          Order {order.orderNumber} is all yours
         </h1>
-        <p className="text-sm text-muted">
-          Payment verified ({order.razorpayPaymentId}). Your expiring download links are unlocked for{' '}
+        <p className="text-sm text-muted max-w-xl mx-auto leading-relaxed">
+          Payment confirmed (<span className="font-mono text-xs text-ink">{order.razorpayPaymentId}</span>). Your print-ready PDFs are freshly unlocked and a cozy receipt is on its way to{' '}
           <span className="text-ink font-medium">{order.customerEmail}</span>.
         </p>
         <div className="pt-2 flex flex-wrap justify-center gap-3">

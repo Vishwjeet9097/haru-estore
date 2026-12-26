@@ -19,6 +19,7 @@ import {
   PdfAiSuggestionsResponse,
   UploadedAsset,
 } from '../utils/api';
+import { AdminAiResearchBar } from './AdminAiResearchBar';
 import { AdminFileDropzone } from './AdminFileDropzone';
 import { resolveMediaUrl } from '../utils/apiBase';
 import { showAppToast } from '../utils/toast';
@@ -155,9 +156,9 @@ export function AdminProductEditor({
   const [confirmLeaveOpen, setConfirmLeaveOpen] = useState(false);
 
   // AI Suggest state
-  const [aiBusy, setAiBusy] = useState(false);
   const [aiError, setAiError] = useState('');
   const [aiData, setAiData] = useState<PdfAiSuggestionsResponse | null>(null);
+  const [aiEvidence, setAiEvidence] = useState<Record<string, any> | null>(null);
   const [acceptedKeys, setAcceptedKeys] = useState<Record<string, boolean>>({});
   const [dismissedKeys, setDismissedKeys] = useState<Record<string, boolean>>({});
 
@@ -278,36 +279,12 @@ export function AdminProductEditor({
     }
   };
 
-  const handleRunAiSuggest = async () => {
+  const handleJobCompleted = (data: PdfAiSuggestionsResponse, rawResult: Record<string, any>) => {
     setAiError('');
-    setAiData(null);
+    setAiData(data);
+    setAiEvidence(rawResult);
     setAcceptedKeys({});
     setDismissedKeys({});
-    if (!draft.pdfFilename && !product?.id) {
-      const msg = 'Upload a PDF file in Section 1 first so AI Suggest can read its pages and text.';
-      setAiError(msg);
-      showAppToast(msg, { tone: 'warning', title: 'PDF required' });
-      return;
-    }
-    setAiBusy(true);
-    try {
-      const res = await adminAiSuggestFromPdf({
-        pdfFilename: draft.pdfFilename,
-        productId: product?.id,
-        currentTitle: draft.title,
-      });
-      setAiData(res);
-      showAppToast('AI suggestions ready — pick fields to accept.', {
-        sticker: 'butterfly',
-        title: 'AI Suggest ready',
-      });
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Could not analyze PDF.';
-      setAiError(msg);
-      showAppToast(msg, { tone: 'error', title: 'AI Suggest failed' });
-    } finally {
-      setAiBusy(false);
-    }
   };
 
   const suggestionRows = useMemo(() => {
@@ -501,15 +478,11 @@ export function AdminProductEditor({
               Unsaved changes
             </span>
           )}
-          <button
-            type="button"
-            disabled={aiBusy}
-            onClick={() => void handleRunAiSuggest()}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-olive text-white text-xs font-medium hover:opacity-90 cursor-pointer disabled:opacity-60"
-          >
-            {aiBusy ? <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" /> : <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />}
-            <span>{aiBusy ? 'Reading PDF…' : 'AI Suggest from PDF'}</span>
-          </button>
+          <AdminAiResearchBar
+            pdfFilename={draft.pdfFilename}
+            productId={product?.id}
+            onJobCompleted={handleJobCompleted}
+          />
         </div>
       </div>
 
@@ -557,6 +530,45 @@ export function AdminProductEditor({
               <X className="w-4 h-4" aria-hidden="true" />
             </button>
           </div>
+
+          {/* Evidence: Keyword Research & Price Calculation */}
+          {aiEvidence && (
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 text-xs">
+              <div className="rounded-xl bg-card border border-line p-3.5 space-y-1.5">
+                <div className="font-semibold text-ink">
+                  Keyword Research ({aiEvidence.country === 'WORLDWIDE' ? 'Worldwide' : aiEvidence.country} · {aiEvidence.language})
+                </div>
+                {aiEvidence.keywordResearch?.status === 'ok' && (aiEvidence.keywordResearch?.keywords?.length || 0) > 0 ? (
+                  <ul className="space-y-1 text-[11px] text-muted">
+                    {aiEvidence.keywordResearch.keywords.slice(0, 6).map((kw: any, i: number) => (
+                      <li key={i}>
+                        <strong className="text-ink">{kw.keyword}</strong> — Vol: {kw.searchVolume ?? 'No data'} · Comp: {kw.competition ?? 'No data'} · {kw.source} ({kw.checkedAt})
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="text-[11px] text-muted">
+                    <strong>No data:</strong> {aiEvidence.keywordResearch?.message || 'No live keyword API key configured.'}
+                  </p>
+                )}
+              </div>
+
+              <div className="rounded-xl bg-card border border-line p-3.5 space-y-1.5">
+                <div className="font-semibold text-ink">Market Price Check (median × 0.70)</div>
+                <p className="text-[11px] text-muted">{aiEvidence.marketCheck?.message || 'No comparable prices checked.'}</p>
+                {aiEvidence.marketCheck?.pricing && (
+                  <div className="text-[11px] text-ink tabular-nums space-y-0.5">
+                    <div>
+                      Comparables: <strong>{aiEvidence.marketCheck.pricing.comparableCount}/{aiEvidence.marketCheck.pricing.requiredCount}</strong> · Floor: ₹{aiEvidence.marketCheck.pricing.minPriceFloorInr}
+                    </div>
+                    <div>
+                      Calculation: {aiEvidence.marketCheck.pricing.formula}
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             {suggestionRows.map((row) => {

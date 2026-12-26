@@ -27,6 +27,7 @@ import {
 export type AdminSidebarTab =
   | 'dashboard'
   | 'assistant'
+  | 'suggestions'
   | 'products'
   | 'blog'
   | 'ui-menus'
@@ -140,6 +141,7 @@ export function AdminSidebar({
     {
       heading: 'Tools',
       items: [
+        { key: 'suggestions', id: 'suggestions', label: 'Product Suggestions', icon: Sparkles, accent: 'rose' },
         { key: 'assistant', id: 'assistant', label: 'AI Assistant', icon: Sparkles, accent: 'rose' },
         ...(showLaravelFiles
           ? [{ key: 'blueprint', id: 'blueprint' as AdminSidebarTab, label: 'Laravel Files', icon: Code2, accent: 'rose' as const }]

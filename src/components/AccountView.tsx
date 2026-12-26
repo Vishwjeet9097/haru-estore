@@ -10,6 +10,7 @@ import {
   fetchAuthStatus,
   fetchGoogleAuthUrl,
   forgotPassword,
+  resetPasswordWithToken,
   syncGoogleOAuthSession,
   updateAccountPassword,
 } from '../utils/api';
@@ -48,9 +49,12 @@ export function AccountView({
   onRequestDeletion,
   onNavigate,
 }: AccountViewProps) {
-  const [authMode, setAuthMode] = useState<'login' | 'register' | 'reset'>('login');
+  const [authMode, setAuthMode] = useState<'login' | 'register' | 'reset' | 'set-new-password'>('login');
   const [authEmail, setAuthEmail] = useState('');
   const [authPassword, setAuthPassword] = useState('');
+  const [confirmNewPassword, setConfirmNewPassword] = useState('');
+  const [resetToken, setResetToken] = useState('');
+  const [resendCooldown, setResendCooldown] = useState(0);
   const [authName, setAuthName] = useState('');
   const [authAge18, setAuthAge18] = useState(false);
   const [ageWarning, setAgeWarning] = useState(false);
@@ -59,6 +63,7 @@ export function AccountView({
   const [authBusy, setAuthBusy] = useState(false);
   const ageCheckboxRef = useRef<HTMLInputElement | null>(null);
   const [resetSent, setResetSent] = useState(false);
+  const [resetMessage, setResetMessage] = useState('');
   const [googleConfigured, setGoogleConfigured] = useState(false);
   const [serverDemoMode, setServerDemoMode] = useState(Boolean(state.settings.demoMode));
   const popupRef = useRef<Window | null>(null);
@@ -233,21 +238,90 @@ export function AccountView({
   const [focusedField, setFocusedField] = useState<'none' | 'email' | 'password'>('none');
   const [loginPopKey, setLoginPopKey] = useState(0);
 
+  // Detect ?reset_token=...&email=... from password reset email links
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    const token = params.get('reset_token');
+    const email = params.get('email');
+    if (token && email) {
+      setResetToken(token);
+      setAuthEmail(email);
+      setAuthMode('set-new-password');
+      setAuthError('');
+    }
+  }, []);
+
+  // 90-second live resend countdown for Forgot Password
+  useEffect(() => {
+    if (resendCooldown <= 0) return;
+    const timer = window.setInterval(() => {
+      setResendCooldown((prev) => (prev <= 1 ? 0 : prev - 1));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [resendCooldown]);
+
   const authMascot: CuteStickerKind =
-    authMode === 'register' ? 'panda' : authMode === 'reset' ? 'fox' : 'bear';
+    authMode === 'register' ? 'panda' : authMode === 'reset' || authMode === 'set-new-password' ? 'fox' : 'bear';
 
   if (!state.account) {
     const handleAuth = async (e: FormEvent) => {
       e.preventDefault();
       setAuthError('');
-      if (authMode === 'reset') {
+      if (authMode === 'set-new-password') {
+        if (authPassword.length < 6) {
+          setAuthError('Password must be at least 6 characters.');
+          return;
+        }
+        if (authPassword !== confirmNewPassword) {
+          setAuthError('Passwords do not match.');
+          return;
+        }
         setAuthBusy(true);
         try {
-          await forgotPassword(authEmail.trim());
-          setResetSent(true);
-          showAppToast('Reset instructions recorded for your email.', { sticker: 'fox', title: 'Reset requested' });
+          const res = await resetPasswordWithToken({
+            email: authEmail.trim(),
+            token: resetToken,
+            password: authPassword,
+            passwordConfirmation: confirmNewPassword,
+          });
+          showAppToast(res.message || 'Password updated! Please sign in.', {
+            sticker: 'bear',
+            title: 'Password reset',
+          });
+          setAuthPassword('');
+          setConfirmNewPassword('');
+          setResetToken('');
+          setAuthMode('login');
+          if (typeof window !== 'undefined') {
+            window.history.replaceState({}, '', '/account');
+          }
         } catch (err) {
-          setAuthError(err instanceof Error ? err.message : 'Could not send reset request.');
+          setAuthError(err instanceof Error ? err.message : 'Could not reset password.');
+        } finally {
+          setAuthBusy(false);
+        }
+        return;
+      }
+      if (authMode === 'reset') {
+        if (resendCooldown > 0) {
+          setAuthError(`Please wait ${resendCooldown}s before requesting another reset link.`);
+          return;
+        }
+        setAuthBusy(true);
+        try {
+          const res = await forgotPassword(authEmail.trim());
+          setResetSent(true);
+          setResetMessage(res.message || `If an account matches ${authEmail}, we sent a password reset link.`);
+          setResendCooldown(res.cooldownSeconds || 90);
+          showAppToast('Password reset link sent — check your inbox!', { sticker: 'fox', title: 'Reset link sent' });
+        } catch (err) {
+          const msg = err instanceof Error ? err.message : 'Could not send reset request.';
+          setAuthError(msg);
+          const match = msg.match(/wait\s+(\d+)s/i);
+          if (match) {
+            setResendCooldown(Number(match[1]));
+          }
         } finally {
           setAuthBusy(false);
         }
@@ -349,15 +423,18 @@ export function AccountView({
             </p>
             <h1 className="font-display text-3xl font-semibold text-ink">
               {authMode === 'login' && 'Sign in'}
-              {authMode === 'register' && 'Create 18+ account'}
+              {authMode === 'register' && 'Create account'}
               {authMode === 'reset' && 'Forgot password'}
+              {authMode === 'set-new-password' && 'Set new password'}
             </h1>
             <p className="text-xs text-muted">
-              Accounts are strictly for adults 18+ to manage purchased downloads and invoices.
+              {authMode === 'set-new-password'
+                ? `Choose a fresh password for ${authEmail}.`
+                : 'Manage your purchased printable downloads, order history, and invoices.'}
             </p>
           </div>
 
-          {authMode !== 'reset' && (googleConfigured || serverDemoMode || state.settings.demoMode) && (
+          {authMode !== 'reset' && authMode !== 'set-new-password' && (googleConfigured || serverDemoMode || state.settings.demoMode) && (
             <div className="space-y-3">
               {/* Highlighted 18+ confirmation placed ABOVE Google & Email actions so users see it first */}
               <label
@@ -536,6 +613,19 @@ export function AccountView({
                 </button>
               </div>
             )}
+            {authMode === 'set-new-password' && (
+              <div className="relative">
+                <input
+                  type={showPassword ? 'text' : 'password'}
+                  required
+                  minLength={6}
+                  value={confirmNewPassword}
+                  onChange={(e) => setConfirmNewPassword(e.target.value)}
+                  placeholder="Confirm new password"
+                  className="w-full rounded-xl bg-cream border border-line pl-4 pr-11 py-2.5 text-sm focus:outline-none focus:border-primary"
+                />
+              </div>
+            )}
             {authMode === 'register' && !(googleConfigured || serverDemoMode || state.settings.demoMode) && (
               <label
                 className={`flex items-start gap-2.5 rounded-2xl border p-3.5 text-xs transition-all cursor-pointer ${
@@ -571,10 +661,28 @@ export function AccountView({
               </p>
             )}
             {resetSent && authMode === 'reset' && (
-              <p className="text-xs text-olive">If an account matches {authEmail}, a reset instruction has been recorded.</p>
+              <p className="text-xs text-olive bg-sage/30 border border-olive/30 rounded-xl px-3 py-2">
+                {resetMessage || `If an account matches ${authEmail}, we sent a password reset link.`}
+              </p>
             )}
-            <button type="submit" disabled={authBusy} className="w-full py-3 rounded-full bg-terracotta text-white text-sm font-medium cursor-pointer disabled:opacity-60">
-              {authBusy ? 'Please wait…' : authMode === 'login' ? 'Sign in' : authMode === 'register' ? 'Create account' : 'Send reset link'}
+            <button
+              type="submit"
+              disabled={authBusy || (authMode === 'reset' && resendCooldown > 0)}
+              className="w-full py-3 rounded-full bg-terracotta text-white text-sm font-medium cursor-pointer disabled:opacity-60"
+            >
+              {authBusy
+                ? 'Please wait…'
+                : authMode === 'login'
+                ? 'Sign in'
+                : authMode === 'register'
+                ? 'Create account'
+                : authMode === 'set-new-password'
+                ? 'Update password'
+                : resendCooldown > 0
+                ? `Resend link in ${resendCooldown}s`
+                : resetSent
+                ? 'Resend reset link'
+                : 'Send reset link'}
             </button>
           </form>
 
