@@ -1,13 +1,11 @@
 const RAW_BASE = (import.meta.env.VITE_API_BASE_URL || '').trim().replace(/\/+$/, '');
 
 /**
- * In Vite dev mode, keep API/Sanctum/storage requests relative so Vite's proxy forwards
- * them to VITE_API_BASE_URL without cross-origin CORS/cookie failures (unless
- * VITE_API_DIRECT=true is set). In production builds, use VITE_API_BASE_URL directly
- * (or '' when frontend and backend share an origin).
+ * Backend origin prepended to API, Sanctum, and storage requests in both dev and
+ * production builds when VITE_API_BASE_URL is set. Leave VITE_API_BASE_URL empty
+ * to use relative same-origin paths.
  */
-export const API_BASE_URL =
-  import.meta.env.DEV && import.meta.env.VITE_API_DIRECT !== 'true' ? '' : RAW_BASE;
+export const API_BASE_URL = RAW_BASE;
 
 export function resolveBackendUrl(pathOrUrl: string): string {
   if (!pathOrUrl) return pathOrUrl;

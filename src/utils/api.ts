@@ -25,6 +25,7 @@ import {
   EphemeralSession,
 } from './crypto';
 import { resolveBackendUrl } from './apiBase';
+import { API_BASE_URL } from './apiBase';
 
 // Bearer token kept strictly in JS memory — NEVER stored in localStorage or sessionStorage!
 let inMemoryToken: string | null = null;
@@ -44,7 +45,24 @@ function getXsrfToken(): string | null {
   return match ? decodeURIComponent(match[1]) : null;
 }
 
+function canShareCookieOrigin(): boolean {
+  if (typeof window === 'undefined' || !API_BASE_URL) return true;
+  try {
+    const apiHost = new URL(API_BASE_URL).hostname;
+    const pageHost = window.location.hostname;
+    if (apiHost === pageHost) return true;
+    // IP addresses (e.g. 127.0.0.1 vs localhost) never share cookies
+    if (/^\d+\.\d+\.\d+\.\d+$/.test(apiHost) || /^\d+\.\d+\.\d+\.\d+$/.test(pageHost)) {
+      return false;
+    }
+    return apiHost.endsWith(`.${pageHost}`) || pageHost.endsWith(`.${apiHost}`);
+  } catch {
+    return false;
+  }
+}
+
 async function ensureCsrfCookie(): Promise<void> {
+  if (!canShareCookieOrigin()) return;
   if (csrfFetched && getXsrfToken()) return;
   await fetch(resolveBackendUrl('/sanctum/csrf-cookie'), { credentials: 'include' }).catch(() => {});
   csrfFetched = true;

@@ -60,6 +60,8 @@ export function AccountView({
   const [serverDemoMode, setServerDemoMode] = useState(Boolean(state.settings.demoMode));
   const popupRef = useRef<Window | null>(null);
   const pollTimerRef = useRef<number | null>(null);
+  const callbackOriginRef = useRef<string | null>(null);
+  const oauthHandledRef = useRef(false);
 
   const stopOAuthPolling = useCallback(() => {
     if (pollTimerRef.current !== null) {
@@ -111,8 +113,23 @@ export function AccountView({
       const params = new URLSearchParams(window.location.search);
       const oauthCode = params.get('oauth_code');
       const oauthError = params.get('oauth_error');
-      if (oauthCode || oauthError) {
+      const isPopupFallback = params.get('oauth_popup') === '1';
+      if (oauthCode || oauthError || isPopupFallback) {
         window.history.replaceState({}, '', window.location.pathname);
+      }
+      if (isPopupFallback && typeof BroadcastChannel !== 'undefined') {
+        const channel = new BroadcastChannel('haru_google_oauth');
+        if (oauthError) {
+          channel.postMessage({ type: 'OAUTH_AUTH_ERROR', error: oauthError });
+          channel.close();
+          window.close();
+          return;
+        }
+        if (oauthCode) {
+          channel.postMessage({ type: 'OAUTH_AUTH_SUCCESS', code: oauthCode });
+          channel.close();
+          window.close();
+        }
       }
       if (oauthError) {
         setAuthError(oauthError);
@@ -148,14 +165,14 @@ export function AccountView({
       }
     }
 
-    const handleMessage = (event: MessageEvent) => {
-      if (!allowedOrigins.has(event.origin)) return;
-      if (!popupRef.current || event.source !== popupRef.current) return;
-      if (event.data?.type === 'OAUTH_AUTH_SUCCESS') {
+    const completeWithPayload = (data: { type?: string; code?: unknown; error?: unknown }) => {
+      if (oauthHandledRef.current) return;
+      if (data?.type === 'OAUTH_AUTH_SUCCESS') {
+        oauthHandledRef.current = true;
         stopOAuthPolling();
         popupRef.current = null;
         setAuthBusy(true);
-        const code = typeof event.data?.code === 'string' ? event.data.code : '';
+        const code = typeof data.code === 'string' ? data.code : '';
         const action = code
           ? exchangeGoogleOAuthCode(code).then((user) => applyOAuthUser(user))
           : hydrateOAuthSession();
@@ -164,20 +181,39 @@ export function AccountView({
             setAuthError(err instanceof Error ? err.message : 'Google sign-in could not be completed.');
           })
           .finally(() => setAuthBusy(false));
-      } else if (event.data?.type === 'OAUTH_AUTH_ERROR') {
+      } else if (data?.type === 'OAUTH_AUTH_ERROR') {
+        oauthHandledRef.current = true;
         stopOAuthPolling();
         popupRef.current = null;
         setAuthBusy(false);
         setAuthError(
-          typeof event.data?.error === 'string' && event.data.error
-            ? event.data.error
+          typeof data.error === 'string' && data.error
+            ? data.error
             : 'Google sign-in could not be completed.'
         );
       }
     };
+
+    const handleMessage = (event: MessageEvent) => {
+      if (callbackOriginRef.current) {
+        allowedOrigins.add(callbackOriginRef.current);
+      }
+      if (!allowedOrigins.has(event.origin)) return;
+      if (popupRef.current && event.source && event.source !== popupRef.current) return;
+      completeWithPayload((event.data || {}) as { type?: string; code?: unknown; error?: unknown });
+    };
+
     window.addEventListener('message', handleMessage);
+    const channel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('haru_google_oauth') : null;
+    if (channel) {
+      channel.onmessage = (event) => {
+        completeWithPayload((event.data || {}) as { type?: string; code?: unknown; error?: unknown });
+      };
+    }
+
     return () => {
       window.removeEventListener('message', handleMessage);
+      channel?.close();
       stopOAuthPolling();
     };
   }, [applyOAuthUser, hydrateOAuthSession, stopOAuthPolling]);
@@ -329,7 +365,16 @@ export function AccountView({
                   setAuthBusy(true);
                   if (googleConfigured) {
                     try {
+                      oauthHandledRef.current = false;
                       const { url } = await fetchGoogleAuthUrl(true);
+                      try {
+                        const redirectUri = new URL(url).searchParams.get('redirect_uri');
+                        if (redirectUri) {
+                          callbackOriginRef.current = new URL(redirectUri).origin;
+                        }
+                      } catch {
+                        // Ignore URL parse issues
+                      }
                       const popup = window.open(url, 'haru_google_oauth', 'width=560,height=680');
                       if (!popup) {
                         setAuthBusy(false);
@@ -342,7 +387,10 @@ export function AccountView({
                         if (!popup.closed) return;
                         stopOAuthPolling();
                         popupRef.current = null;
-                        void hydrateOAuthSession().finally(() => setAuthBusy(false));
+                        window.setTimeout(() => {
+                          if (oauthHandledRef.current) return;
+                          void hydrateOAuthSession().finally(() => setAuthBusy(false));
+                        }, 150);
                       }, 500);
                     } catch (err) {
                       setAuthBusy(false);
