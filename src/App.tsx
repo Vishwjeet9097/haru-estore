@@ -68,6 +68,7 @@ import {
 } from './utils/api';
 import { Header } from './components/Header';
 import { Footer } from './components/Footer';
+import { HaruLoader } from './components/HaruLoader';
 import { WelcomeCouponModal } from './components/WelcomeCouponModal';
 import {
   ArticleView,
@@ -156,6 +157,7 @@ export default function App() {
   const [invoiceOrder, setInvoiceOrder] = useState<Order | null>(null);
   const [toast, setToast] = useState<ToastPayload | null>(null);
   const [authRestoring, setAuthRestoring] = useState(true);
+  const [catalogLoading, setCatalogLoading] = useState(true);
 
   useEffect(() => subscribeToast(setToast), []);
 
@@ -185,6 +187,9 @@ export default function App() {
       })
       .catch(() => {
         // Keep sanitized seed view if server temporarily unreachable
+      })
+      .finally(() => {
+        setCatalogLoading(false);
       });
 
     fetchCurrentUser()
@@ -548,9 +553,13 @@ export default function App() {
     if (authRestoring && (!adminUser || adminUser.role !== 'admin')) {
       return (
         <div className="min-h-screen bg-cream flex items-center justify-center p-6">
-          <div className="rounded-2xl bg-card border border-line px-6 py-5 text-sm text-muted shadow-[var(--shadow-soft)]">
-            Restoring studio session…
-          </div>
+          <HaruLoader
+            active
+            delayMs={0}
+            sticker="panda"
+            submessage="Haru eStore"
+            message="Opening your dashboard…"
+          />
           <HaruToast toast={toast} onDismiss={dismissAppToast} />
         </div>
       );
@@ -1320,6 +1329,13 @@ export default function App() {
         onClose={() => setSearchOpen(false)}
         onNavigate={handleNavigate}
         onAddToCart={handleAddToCart}
+      />
+
+      <HaruLoader
+        active={catalogLoading}
+        delayMs={220}
+        sticker="bear"
+        minimal
       />
 
       <WelcomeCouponModal disabled={route === 'checkout' || route === 'account'} />

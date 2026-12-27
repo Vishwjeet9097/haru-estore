@@ -321,6 +321,15 @@ html {
   animation: ambientWingFlap 720ms ease-in-out infinite;
 }
 
+@keyframes haru-shimmer {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(220%);
+  }
+}
+
 /* Printable invoice support */
 @media print {
   body * {
