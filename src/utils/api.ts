@@ -186,6 +186,7 @@ export interface ApiUser {
   city?: string;
   state?: string;
   ageConfirmed18Plus?: boolean;
+  emailVerified?: boolean;
   joinedAt?: string;
   authProvider?: 'email' | 'google' | 'google_demo';
 }
@@ -241,6 +242,12 @@ export async function customerLogin(email: string, password: string) {
   });
   setAuthToken(res.token);
   return res.user;
+}
+
+export async function resendVerificationEmail() {
+  return apiFetch<{ ok: boolean; message: string }>('/api/v1/auth/resend-verification', {
+    method: 'POST',
+  });
 }
 
 export async function forgotPassword(email: string) {

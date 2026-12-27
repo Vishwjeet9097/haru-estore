@@ -76,7 +76,7 @@ export const CATEGORIES: CategoryInfo[] = [
 
 export const INITIAL_STATE: AppState = {
   settings: {
-    brandName: 'Haru',
+    brandName: 'Vishu',
     koreanName: '하루',
     tagline: 'Little things for lovely days.',
     logoMode: 'horizontal',
@@ -91,7 +91,7 @@ export const INITIAL_STATE: AppState = {
     grievanceEmail: 'grievance@harupaper.in',
     whatsappNumber: '919800012345',
     studioCity: 'Bengaluru, India',
-    businessLegalName: 'Haru Digital Stationery Studio',
+    businessLegalName: 'Vishu eStore',
     gstNumber: '29AABCH1234F1Z5',
     theme: {
       cream: '#FAF5F1',

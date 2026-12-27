@@ -87,6 +87,7 @@ export function AccountView({
         city: user.city || '',
         state: user.state || 'Karnataka',
         ageConfirmed18Plus: Boolean(user.ageConfirmed18Plus),
+        emailVerified: user.emailVerified !== false,
         joinedAt: user.joinedAt || new Date().toISOString().slice(0, 10),
         authProvider: user.authProvider || 'google',
       });
@@ -351,6 +352,7 @@ export function AccountView({
           city: user.city || '',
           state: user.state || 'Karnataka',
           ageConfirmed18Plus: Boolean(user.ageConfirmed18Plus),
+          emailVerified: user.emailVerified !== false,
           joinedAt: user.joinedAt || new Date().toISOString().slice(0, 10),
         });
       } catch (err) {

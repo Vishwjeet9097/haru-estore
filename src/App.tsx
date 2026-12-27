@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import {
   AppState,
   CustomerAccount,
@@ -84,8 +84,13 @@ import { CartDrawer } from './components/CartDrawer';
 import { CheckoutView, OrderFailedView, OrderSuccessView } from './components/CheckoutView';
 import { InvoiceModal } from './components/InvoiceModal';
 import { AccountView } from './components/AccountView';
-import { AdminCrmView } from './components/AdminCrmView';
-import { AdminGate } from './components/AdminGate';
+import { updateDocumentSeo } from './utils/seo';
+const AdminCrmView = lazy(() =>
+  import('./components/AdminCrmView').then((m) => ({ default: m.AdminCrmView }))
+);
+const AdminGate = lazy(() =>
+  import('./components/AdminGate').then((m) => ({ default: m.AdminGate }))
+);
 import { AmbientPaperBuddies } from './components/AmbientPaperBuddies';
 import { SearchModal } from './components/SearchModal';
 
@@ -207,6 +212,7 @@ export default function App() {
             city: user.city || '',
             state: user.state || 'Karnataka',
             ageConfirmed18Plus: Boolean(user.ageConfirmed18Plus),
+            emailVerified: user.emailVerified !== false,
             joinedAt: user.joinedAt || new Date().toISOString().slice(0, 10),
             authProvider: user.authProvider || 'email',
           },
@@ -232,21 +238,31 @@ export default function App() {
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
-  // Apply semantic theme CSS variables live (server also injects them in <head> on first paint)
+  // Apply semantic theme CSS variables + full dynamic SEO (title, canonical, OG, Twitter, robots, JSON-LD)
   useEffect(() => {
     applyThemeToDocument(state.settings.theme);
-    document.title = `${state.settings.brandName} — ${state.settings.tagline}`;
-
-    let robots = document.querySelector('meta[name="robots"]') as HTMLMetaElement | null;
-    if (!robots) {
-      robots = document.createElement('meta');
-      robots.name = 'robots';
-      document.head.appendChild(robots);
-    }
-    const blocked =
-      state.settings.demoMode || ['checkout', 'account', 'admin', 'order-success', 'order-failed'].includes(route);
-    robots.content = blocked ? 'noindex, nofollow' : 'index, follow';
-  }, [state.settings.theme, state.settings.brandName, state.settings.tagline, state.settings.demoMode, route]);
+    const currentProduct =
+      route === 'product' && activeProductSlug
+        ? state.products.find((p) => p.slug === activeProductSlug) || null
+        : null;
+    const currentPost =
+      route === 'article' && activePostSlug
+        ? state.posts.find((p) => p.slug === activePostSlug) || null
+        : null;
+    updateDocumentSeo({
+      route,
+      settings: state.settings,
+      product: currentProduct,
+      post: currentPost,
+    });
+  }, [
+    state.settings,
+    state.products,
+    state.posts,
+    route,
+    activeProductSlug,
+    activePostSlug,
+  ]);
 
   const showToast = (msg: string, options?: ToastOptions) => {
     showAppToast(msg, options);
@@ -566,7 +582,17 @@ export default function App() {
     }
     if (!adminUser || adminUser.role !== 'admin') {
       return (
-        <>
+        <Suspense
+          fallback={
+            <HaruLoader
+              active
+              delayMs={0}
+              sticker="panda"
+              submessage="Haru eStore"
+              message="Opening your dashboard…"
+            />
+          }
+        >
           <AdminGate
             settings={state.settings}
             onAuthenticated={(user) => {
@@ -579,7 +605,7 @@ export default function App() {
             onBackToStore={() => handleNavigate('home')}
           />
           <HaruToast toast={toast} onDismiss={dismissAppToast} />
-        </>
+        </Suspense>
       );
     }
 
@@ -588,7 +614,17 @@ export default function App() {
     }
 
     return (
-      <>
+      <Suspense
+        fallback={
+          <HaruLoader
+            active
+            delayMs={0}
+            sticker="panda"
+            submessage="Haru eStore"
+            message="Opening your dashboard…"
+          />
+        }
+      >
         <AdminCrmView
           state={state}
           adminName={adminUser.name}
@@ -1201,7 +1237,7 @@ export default function App() {
         />
         <InvoiceModal order={invoiceOrder} settings={state.settings} onClose={() => setInvoiceOrder(null)} />
         <HaruToast toast={toast} onDismiss={dismissAppToast} />
-      </>
+      </Suspense>
     );
   }
 

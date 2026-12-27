@@ -77,26 +77,50 @@ export function Footer({ settings, menus, onNavigate, onSubscribe }: FooterProps
           <div className="md:col-span-2 space-y-3">
             <h3 className="text-sm font-semibold text-ink">Shop</h3>
             <ul className="space-y-2 text-sm text-muted">
-              {shopLinks.map((item) => (
-                <li key={item.id || item.label}>
-                  <button type="button" onClick={() => openMenuItem(item)} className="hover:text-terracotta cursor-pointer">
-                    {item.label}
-                  </button>
-                </li>
-              ))}
+              {shopLinks.map((item) => {
+                const href = item.view === 'home' ? '/' : item.productSlug ? `/product/${item.productSlug}` : item.postSlug ? `/journal/${item.postSlug}` : `/${item.view}`;
+                return (
+                  <li key={item.id || item.label}>
+                    <a
+                      href={href}
+                      onClick={(e) => {
+                        if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
+                          e.preventDefault();
+                          openMenuItem(item);
+                        }
+                      }}
+                      className="hover:text-terracotta cursor-pointer"
+                    >
+                      {item.label}
+                    </a>
+                  </li>
+                );
+              })}
             </ul>
           </div>
 
           <div className="md:col-span-2 space-y-3">
             <h3 className="text-sm font-semibold text-ink">Helpful</h3>
             <ul className="space-y-2 text-sm text-muted">
-              {helpfulLinks.map((item) => (
-                <li key={item.id || item.label}>
-                  <button type="button" onClick={() => openMenuItem(item)} className="hover:text-terracotta cursor-pointer">
-                    {item.label}
-                  </button>
-                </li>
-              ))}
+              {helpfulLinks.map((item) => {
+                const href = item.view === 'home' ? '/' : item.productSlug ? `/product/${item.productSlug}` : item.postSlug ? `/journal/${item.postSlug}` : `/${item.view}`;
+                return (
+                  <li key={item.id || item.label}>
+                    <a
+                      href={href}
+                      onClick={(e) => {
+                        if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
+                          e.preventDefault();
+                          openMenuItem(item);
+                        }
+                      }}
+                      className="hover:text-terracotta cursor-pointer"
+                    >
+                      {item.label}
+                    </a>
+                  </li>
+                );
+              })}
             </ul>
           </div>
 
@@ -153,13 +177,18 @@ export function Footer({ settings, menus, onNavigate, onSubscribe }: FooterProps
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
             {legalLinks.map((link, idx) => (
               <span key={link.view} className="inline-flex items-center gap-3">
-                <button
-                  type="button"
-                  onClick={() => onNavigate(link.view)}
+                <a
+                  href={link.view === 'home' ? '/' : `/${link.view}`}
+                  onClick={(e) => {
+                    if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
+                      e.preventDefault();
+                      onNavigate(link.view);
+                    }
+                  }}
                   className="hover:text-ink cursor-pointer"
                 >
                   {link.label}
-                </button>
+                </a>
                 {idx < legalLinks.length - 1 && <span aria-hidden="true">·</span>}
               </span>
             ))}

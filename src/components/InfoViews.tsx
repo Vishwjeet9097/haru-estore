@@ -14,9 +14,9 @@ const LEGAL_DOCS: Record<string, { title: string; sections: Array<[string, strin
   terms: {
     title: 'Terms and Conditions',
     sections: [
-      ['Acceptance of Terms', 'By accessing or purchasing from Haru eStore (harupaper.in), you agree to be bound by these Terms and Conditions, our Privacy Policy, Shipping Policy, and Cancellation and Refunds Policy.'],
+      ['Acceptance of Terms', 'By accessing or purchasing from Vishu eStore (harupaper.in), you agree to be bound by these Terms and Conditions, our Privacy Policy, Shipping Policy, and Cancellation and Refunds Policy.'],
       ['Eligibility', 'Buyers and registered account holders must be 18 years or older. Parents or legal guardians may purchase family-friendly printable resources for supervised use by children.'],
-      ['Products & Pricing', 'All products sold on Haru eStore are digital downloadable files (PDF / printable stationery). Prices are displayed in Indian Rupees (INR) and are authoritative at checkout. Applicable taxes (such as GST when an invoice is requested) are shown transparently before payment.'],
+      ['Products & Pricing', 'All products sold on Vishu eStore are digital downloadable files (PDF / printable stationery). Prices are displayed in Indian Rupees (INR) and are authoritative at checkout. Applicable taxes (such as GST when an invoice is requested) are shown transparently before payment.'],
       ['Payments', 'All online payments are processed securely via Razorpay using UPI, Credit/Debit Cards, Netbanking, or Wallets. We do not store your card details or UPI PIN on our servers.'],
       ['Licence & Restrictions', 'Purchases grant a personal, non-exclusive, non-transferable licence for home printing or personal tablet use. Reselling, redistributing, or sharing source files publicly is strictly prohibited.'],
       ['Governing Law', 'These terms are governed by the laws of India. Any disputes are subject to the jurisdiction of competent courts in India.'],
@@ -27,7 +27,7 @@ const LEGAL_DOCS: Record<string, { title: string; sections: Array<[string, strin
     sections: [
       ['Information We Collect', 'We collect your name, email address, phone number (optional), billing details (optional GSTIN/company/state for tax invoices), and order history necessary to deliver your purchased digital files and provide support.'],
       ['How We Use Your Information', 'Your data is used strictly to fulfil orders, send download links and order receipts, provide customer support, send optional welcome offers you explicitly claim, and comply with legal/tax obligations. We never sell or rent your personal data.'],
-      ['Payment Security', 'Payments are handled securely by Razorpay (PCI-DSS compliant). Sensitive payment credentials such as card numbers, CVV, or banking passwords are never stored on Haru eStore servers.'],
+      ['Payment Security', 'Payments are handled securely by Razorpay (PCI-DSS compliant). Sensitive payment credentials such as card numbers, CVV, or banking passwords are never stored on Vishu eStore servers.'],
       ['Data Storage & File Protection', 'Purchased digital files are stored outside the public web root and served only through expiring signed download links tied to verified paid orders.'],
       ['Your Rights & Deletion', 'You may request access, correction, or deletion of your account and personal data at any time from your Account page or by emailing support. Essential order/invoice records may be retained as required under Indian tax law.'],
       ['Contact for Privacy', 'For privacy questions or data requests, email hello@harupaper.in or grievance@harupaper.in.'],
@@ -36,7 +36,7 @@ const LEGAL_DOCS: Record<string, { title: string; sections: Array<[string, strin
   refund: {
     title: 'Cancellation and Refunds Policy',
     sections: [
-      ['Nature of Digital Products', 'Haru eStore sells instant-access digital downloadable products (PDF planners, 2027 calendars, workbooks, and e-books). Because digital files are delivered immediately upon successful payment, orders generally cannot be cancelled once download links have been issued or accessed.'],
+      ['Nature of Digital Products', 'Vishu eStore sells instant-access digital downloadable products (PDF planners, 2027 calendars, workbooks, and e-books). Because digital files are delivered immediately upon successful payment, orders generally cannot be cancelled once download links have been issued or accessed.'],
       ['Order Cancellation', 'Before payment is completed, you may abandon or cancel checkout at any time with zero charge. If an online payment is debited but fails to verify, any captured amount will be automatically reconciled or refunded.'],
       ['Eligible Refund Cases', 'You are eligible for a full refund or replacement within 7 days of purchase if: (1) you were charged more than once (duplicate payment), (2) a purchased file is corrupted or materially unusable and our team cannot supply a working copy, or (3) your order has not been downloaded at all and you request cancellation within 24 hours.'],
       ['Refund Processing Timeline', 'Approved refunds are initiated within 2 business days back to the original payment method via Razorpay. Depending on your bank or card issuer, funds typically reflect in 5–7 business days.'],
@@ -46,7 +46,7 @@ const LEGAL_DOCS: Record<string, { title: string; sections: Array<[string, strin
   'digital-delivery': {
     title: 'Shipping Policy (Digital Delivery)',
     sections: [
-      ['100% Digital Products — No Physical Shipping', 'Haru eStore sells only digital downloadable files (PDFs, printables, calendars, planners, and e-books). No physical items are shipped by courier, and shipping charges are always ₹0.'],
+      ['100% Digital Products — No Physical Shipping', 'Vishu eStore sells only digital downloadable files (PDFs, printables, calendars, planners, and e-books). No physical items are shipped by courier, and shipping charges are always ₹0.'],
       ['Delivery Timeline', 'Immediately after successful payment confirmation via Razorpay (typically within seconds), your signed download links appear on the order confirmation screen, inside your Account → Downloads page, and in your order confirmation email.'],
       ['Download Access & Validity', 'Each paid order provides secure signed download links valid for 30 days with up to 5 downloads per file.'],
       ['Delivery Issues & Link Extensions', 'If you do not receive your order email within 10 minutes (check your spam/promotions folder first) or need a fresh download link after changing devices, contact hello@harupaper.in with your order number and we will restore access promptly.'],

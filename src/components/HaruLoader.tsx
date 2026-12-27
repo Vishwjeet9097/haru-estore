@@ -26,7 +26,7 @@ export function HaruLoader({
   active,
   delayMs = 220,
   message = 'Opening your dashboard…',
-  submessage = 'Haru eStore',
+  submessage = 'Vishu eStore',
   sticker = 'bear',
   variant = 'overlay',
   minimal = false,

@@ -74,26 +74,37 @@ export function Header({
       <header className="bg-cream/95 backdrop-blur-md border-b border-line">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 sm:h-[72px] flex items-center justify-between gap-4">
           {/* Brand Logo */}
-          <button
-            type="button"
-            onClick={() => handleNav('home')}
+          <a
+            href="/"
+            onClick={(e) => {
+              if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
+                e.preventDefault();
+                handleNav('home');
+              }
+            }}
             className="flex items-center focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-terracotta rounded-xl cursor-pointer shrink-0"
             aria-label={`${settings.brandName} Home`}
           >
             <BrandLogo settings={settings} heightClass="h-10 sm:h-12" />
-          </button>
+          </a>
 
-          {/* Primary Menu (single-line clean typography) */}
+          {/* Primary Menu (single-line clean typography, real crawlable <a> links) */}
           <nav className="hidden xl:flex items-center gap-5 text-[13px] font-medium text-muted" aria-label="Primary">
             {navItems.map((item) => {
               const isActive =
                 (item.view === route && !item.category) ||
                 (item.view === 'shop' && route === 'shop' && item.category === 'all');
+              const href = item.view === 'home' ? '/' : item.productSlug ? `/product/${item.productSlug}` : item.postSlug ? `/journal/${item.postSlug}` : `/${item.view}`;
               return (
-                <button
+                <a
                   key={item.id || item.label}
-                  type="button"
-                  onClick={() => handleNavItem(item)}
+                  href={href}
+                  onClick={(e) => {
+                    if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
+                      e.preventDefault();
+                      handleNavItem(item);
+                    }
+                  }}
                   className={`whitespace-nowrap shrink-0 pb-0.5 transition-colors cursor-pointer border-b ${
                     isActive
                       ? 'text-ink border-terracotta'
@@ -101,7 +112,7 @@ export function Header({
                   }`}
                 >
                   {item.label}
-                </button>
+                </a>
               );
             })}
           </nav>

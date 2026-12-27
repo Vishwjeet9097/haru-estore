@@ -227,6 +227,7 @@ export interface CustomerAccount {
   city: string;
   state: string;
   ageConfirmed18Plus: boolean;
+  emailVerified?: boolean;
   joinedAt: string;
   authProvider?: 'email' | 'google' | 'google_demo';
 }

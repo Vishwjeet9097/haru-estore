@@ -1,4 +1,4 @@
-import { FormEvent, useState } from 'react';
+import { FormEvent, useEffect, useState } from 'react';
 import {
   CheckCircle2,
   CreditCard,
@@ -13,7 +13,7 @@ import {
   X,
 } from 'lucide-react';
 import { AppState, DownloadGrant, Order, PaymentMethod } from '../types';
-import { createServerOrder, fetchPaymentConfig, validateCouponCode, verifyServerPayment } from '../utils/api';
+import { createServerOrder, fetchPaymentConfig, resendVerificationEmail, validateCouponCode, verifyServerPayment } from '../utils/api';
 import { formatINR, formatShortDate } from '../utils/storage';
 import { showAppToast } from '../utils/toast';
 import { BrandLogo } from './BrandLogo';
@@ -90,6 +90,37 @@ export function CheckoutView({
   const [paymentProcessing, setPaymentProcessing] = useState(false);
   const [processingMode, setProcessingMode] = useState<'verifying' | 'cancelling' | 'failing'>('verifying');
   const [paymentError, setPaymentError] = useState('');
+  const [resendCooldown, setResendCooldown] = useState(0);
+  const [resendingVerify, setResendingVerify] = useState(false);
+  const needsEmailVerification = Boolean(state.account && state.account.emailVerified === false);
+
+  useEffect(() => {
+    if (resendCooldown <= 0) return;
+    const timer = window.setInterval(() => {
+      setResendCooldown((prev) => (prev <= 1 ? 0 : prev - 1));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [resendCooldown]);
+
+  const handleResendVerification = async () => {
+    if (resendCooldown > 0 || resendingVerify) return;
+    setResendingVerify(true);
+    try {
+      const res = await resendVerificationEmail();
+      setResendCooldown(90);
+      showAppToast(res.message || 'Verification email sent! Check your inbox.', {
+        sticker: 'fox',
+        title: 'Verification email sent',
+      });
+    } catch (err) {
+      showAppToast(err instanceof Error ? err.message : 'Could not resend verification email.', {
+        tone: 'error',
+        title: 'Resend failed',
+      });
+    } finally {
+      setResendingVerify(false);
+    }
+  };
 
   // Display estimate synced directly with server-validated coupon discount
   const subtotal = lines.reduce((sum, l) => sum + l.product.price, 0);
@@ -469,6 +500,27 @@ export function CheckoutView({
             </div>
           </div>
 
+          {needsEmailVerification && (
+            <div className="rounded-2xl bg-[#FFF8F1] border border-terracotta/40 p-4 space-y-2.5 text-xs">
+              <div className="font-semibold text-terracotta">Please verify your email to complete payment</div>
+              <p className="text-muted leading-relaxed">
+                We require a verified genuine email address (no temporary emails) so your invoice and signed PDF downloads stay protected. Check your inbox (and spam folder) for <strong>{state.account?.email}</strong>.
+              </p>
+              <button
+                type="button"
+                disabled={resendCooldown > 0 || resendingVerify}
+                onClick={() => void handleResendVerification()}
+                className="px-4 py-1.5 rounded-full bg-terracotta text-white font-medium hover:bg-terracotta-dark cursor-pointer disabled:opacity-60"
+              >
+                {resendingVerify
+                  ? 'Sending…'
+                  : resendCooldown > 0
+                  ? `Resend in ${resendCooldown}s`
+                  : 'Resend verification email'}
+              </button>
+            </div>
+          )}
+
           {paymentError && !pendingOrder && (
             <div className="rounded-xl bg-[#FDF2F0] border border-terracotta/40 p-3 text-xs text-terracotta">
               {paymentError}
@@ -477,7 +529,7 @@ export function CheckoutView({
 
           <button
             type="submit"
-            disabled={creatingOrder}
+            disabled={creatingOrder || needsEmailVerification}
             className="w-full py-3.5 rounded-full bg-terracotta text-white text-sm font-medium hover:bg-terracotta-dark transition-colors shadow-sm cursor-pointer disabled:opacity-60"
           >
             {creatingOrder ? 'Creating secure order…' : `Continue to pay ${formatINR(total)}`}
