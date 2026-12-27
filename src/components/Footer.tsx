@@ -47,10 +47,11 @@ export function Footer({ settings, menus, onNavigate, onSubscribe }: FooterProps
   };
 
   const legalLinks: Array<{ label: string; view: RouteView }> = [
-    { label: 'Terms', view: 'terms' },
-    { label: 'Privacy', view: 'privacy' },
-    { label: 'Refunds', view: 'refund' },
-    { label: 'Digital Delivery', view: 'digital-delivery' },
+    { label: 'Terms and Conditions', view: 'terms' },
+    { label: 'Privacy Policy', view: 'privacy' },
+    { label: 'Shipping Policy', view: 'digital-delivery' },
+    { label: 'Cancellation and Refunds', view: 'refund' },
+    { label: 'Contact Us', view: 'contact' },
     { label: 'Licence & Usage', view: 'licence' },
     { label: 'Cookies', view: 'cookies' },
     { label: 'Disclaimer', view: 'disclaimer' },
