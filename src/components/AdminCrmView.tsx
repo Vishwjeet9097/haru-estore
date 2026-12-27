@@ -1,4 +1,5 @@
 import { FormEvent, useEffect, useMemo, useRef, useState } from 'react';
+import { AdminInboxPanel } from './AdminInboxPanel';
 import {
   Bell,
   BookOpenCheck,
@@ -1818,8 +1819,11 @@ ${state.seoEntries.filter((s) => !s.noindex).map((s) => `  <url><loc>${s.canonic
 
         {/* EMAILS */}
         {tab === 'emails' && (
-          <div className="space-y-3">
-            <p className="text-xs text-muted">Receipts, invoices, and password reset emails are logged here for review.</p>
+          <div className="space-y-5">
+            <AdminInboxPanel />
+            <div className="space-y-3">
+              <h3 className="font-display text-base font-semibold text-ink">System &amp; Automated Email Logs</h3>
+              <p className="text-xs text-muted">Receipts, invoices, password resets, support replies, and inbound tickets are logged here for review.</p>
             {state.emailLogs.length === 0 ? (
               <div className="rounded-2xl bg-card border border-line p-8 text-center text-sm text-muted">No emails logged yet.</div>
             ) : (
@@ -1844,6 +1848,7 @@ ${state.seoEntries.filter((s) => !s.noindex).map((s) => `  <url><loc>${s.canonic
               onPageSizeChange={setEmailsPageSize}
               label="emails"
             />
+            </div>
           </div>
         )}
 

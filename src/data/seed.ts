@@ -87,8 +87,8 @@ export const INITIAL_STATE: AppState = {
     heroTitle: 'Little paper joys for calmer, lovelier days.',
     heroSubtitle:
       'Original 2027 calendars, bilingual kids’ learning books, gentle daily planners, and pastel printables crafted for Indian homes and tablets.',
-    supportEmail: 'hello@vishuestore.in',
-    grievanceEmail: 'grievance@vishuestore.in',
+    supportEmail: 'support@vishuestore.com',
+    grievanceEmail: 'support@vishuestore.com',
     whatsappNumber: '919800012345',
     studioCity: 'Bengaluru, India',
     businessLegalName: 'Vishu eStore',

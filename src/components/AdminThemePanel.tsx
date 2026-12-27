@@ -434,7 +434,7 @@ export function AdminThemePanel({ settings, products, onPublishSettings }: Admin
                 <input
                   type="text"
                   readOnly
-                  value="hello@vishuestore.in"
+                  value="support@vishuestore.com"
                   className="w-full rounded-lg border px-2.5 py-1.5 text-[11px]"
                   style={{ backgroundColor: draft.background, borderColor: draft.border, color: draft.text }}
                 />

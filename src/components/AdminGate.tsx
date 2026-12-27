@@ -14,7 +14,7 @@ interface AdminGateProps {
 export function AdminGate({ settings, onAuthenticated, onBackToStore }: AdminGateProps) {
   const [loading, setLoading] = useState(true);
   const [adminConfigured, setAdminConfigured] = useState(false);
-  const [email, setEmail] = useState('admin@vishuestore.in');
+  const [email, setEmail] = useState('support@vishuestore.com');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);

@@ -1301,3 +1301,43 @@ export async function trackJournalEvent(slug: string, event: 'view' | 'read_comp
     body: JSON.stringify({ event }),
   }).catch(() => ({ ok: false }));
 }
+
+export interface InboxMessageSummary {
+  uid: number;
+  fromName: string;
+  fromEmail: string;
+  subject: string;
+  date: string;
+  messageId?: string;
+  seen: boolean;
+}
+
+export interface InboxMessageDetail extends InboxMessageSummary {
+  body: string;
+}
+
+export async function adminFetchInbox(limit = 25) {
+  return apiFetch<{
+    configured: boolean;
+    mailbox?: string;
+    total?: number;
+    messages: InboxMessageSummary[];
+    error?: string;
+  }>(`/api/v1/admin/inbox?limit=${limit}`);
+}
+
+export async function adminFetchInboxMessage(uid: number) {
+  return apiFetch<{ message: InboxMessageDetail }>(`/api/v1/admin/inbox/${uid}`);
+}
+
+export async function adminSendSupportEmail(payload: {
+  to: string;
+  subject: string;
+  body: string;
+  inReplyTo?: string;
+}) {
+  return apiFetch<{ ok: boolean; message: string }>('/api/v1/admin/inbox/send', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}

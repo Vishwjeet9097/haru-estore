@@ -1,7 +1,21 @@
 import { FormEvent, useState } from 'react';
-import { ChevronDown, ShieldCheck } from 'lucide-react';
+import {
+  ArrowRight,
+  Check,
+  ChevronDown,
+  Clock,
+  Copy,
+  HelpCircle,
+  Mail,
+  MapPin,
+  Send,
+  ShieldCheck,
+  Sparkles,
+} from 'lucide-react';
 import { AppState, RouteView } from '../types';
 import { BrandLogo } from './BrandLogo';
+import { CuteSticker, WashiTapeStrip } from './CuteStickers';
+import { ButtonSpinner } from './Skeletons';
 
 interface InfoViewsProps {
   state: AppState;
@@ -30,7 +44,7 @@ const LEGAL_DOCS: Record<string, { title: string; sections: Array<[string, strin
       ['Payment Security', 'Payments are handled securely by Razorpay (PCI-DSS compliant). Sensitive payment credentials such as card numbers, CVV, or banking passwords are never stored on Vishu eStore servers.'],
       ['Data Storage & File Protection', 'Purchased digital files are stored outside the public web root and served only through expiring signed download links tied to verified paid orders.'],
       ['Your Rights & Deletion', 'You may request access, correction, or deletion of your account and personal data at any time from your Account page or by emailing support. Essential order/invoice records may be retained as required under Indian tax law.'],
-      ['Contact for Privacy', 'For privacy questions or data requests, email hello@vishuestore.in or grievance@vishuestore.in.'],
+      ['Contact for Privacy', 'For privacy questions or data requests, email support@vishuestore.com.'],
     ],
   },
   refund: {
@@ -40,7 +54,7 @@ const LEGAL_DOCS: Record<string, { title: string; sections: Array<[string, strin
       ['Order Cancellation', 'Before payment is completed, you may abandon or cancel checkout at any time with zero charge. If an online payment is debited but fails to verify, any captured amount will be automatically reconciled or refunded.'],
       ['Eligible Refund Cases', 'You are eligible for a full refund or replacement within 7 days of purchase if: (1) you were charged more than once (duplicate payment), (2) a purchased file is corrupted or materially unusable and our team cannot supply a working copy, or (3) your order has not been downloaded at all and you request cancellation within 24 hours.'],
       ['Refund Processing Timeline', 'Approved refunds are initiated within 2 business days back to the original payment method via Razorpay. Depending on your bank or card issuer, funds typically reflect in 5–7 business days.'],
-      ['How to Request a Refund', 'Email hello@vishuestore.in with your order number (e.g. HARU-YYYYMMDD-XXXX), registered email address, and the reason for your request.'],
+      ['How to Request a Refund', 'Email support@vishuestore.com with your order number (e.g. VISHU-YYYYMMDD-XXXX), registered email address, and the reason for your request.'],
     ],
   },
   'digital-delivery': {
@@ -49,7 +63,7 @@ const LEGAL_DOCS: Record<string, { title: string; sections: Array<[string, strin
       ['100% Digital Products — No Physical Shipping', 'Vishu eStore sells only digital downloadable files (PDFs, printables, calendars, planners, and e-books). No physical items are shipped by courier, and shipping charges are always ₹0.'],
       ['Delivery Timeline', 'Immediately after successful payment confirmation via Razorpay (typically within seconds), your signed download links appear on the order confirmation screen, inside your Account → Downloads page, and in your order confirmation email.'],
       ['Download Access & Validity', 'Each paid order provides secure signed download links valid for 30 days with up to 5 downloads per file.'],
-      ['Delivery Issues & Link Extensions', 'If you do not receive your order email within 10 minutes (check your spam/promotions folder first) or need a fresh download link after changing devices, contact hello@vishuestore.in with your order number and we will restore access promptly.'],
+      ['Delivery Issues & Link Extensions', 'If you do not receive your order email within 10 minutes (check your spam/promotions folder first) or need a fresh download link after changing devices, contact support@vishuestore.com with your order number and we will restore access promptly.'],
     ],
   },
   licence: {
@@ -74,19 +88,19 @@ const LEGAL_DOCS: Record<string, { title: string; sections: Array<[string, strin
   copyright: {
     title: 'Copyright Complaints',
     sections: [
-      ['Original Artwork Notice', 'All Haru designs and layouts are protected copyright works. To report suspected infringement, email grievance@vishuestore.in with URLs and ownership details.'],
+      ['Original Artwork Notice', 'All Vishu eStore designs and layouts are protected copyright works. To report suspected infringement, email support@vishuestore.com with URLs and ownership details.'],
     ],
   },
   grievance: {
     title: 'Grievance Contact (India)',
     sections: [
-      ['Grievance Officer', 'Haru Digital Stationery Studio · grievance@vishuestore.in · Response acknowledgement within 48 hours and resolution target within 15 days.'],
+      ['Grievance Officer', 'Vishu eStore · support@vishuestore.com · Response acknowledgement within 48 hours and resolution target within 15 days.'],
     ],
   },
   'childrens-privacy': {
     title: 'Children’s Privacy Statement',
     sections: [
-      ['Zero Child Accounts & Tracking', 'Haru never creates accounts for children under 18, never collects personal details from minors, and runs no behavioural profiling on visitors.'],
+      ['Zero Child Accounts & Tracking', 'Vishu eStore never creates accounts for children under 18, never collects personal details from minors, and runs no behavioural profiling on visitors.'],
     ],
   },
 };
@@ -99,10 +113,20 @@ export function InfoViews({ state, view, onNavigate, onSubmitTicket }: InfoViews
   const [contactOrder, setContactOrder] = useState('');
   const [contactMsg, setContactMsg] = useState('');
   const [ticketSent, setTicketSent] = useState(false);
+  const [submittingTicket, setSubmittingTicket] = useState(false);
+  const [copiedEmail, setCopiedEmail] = useState(false);
+
+  const handleCopySupport = () => {
+    const mail = state.settings.supportEmail || 'support@vishuestore.com';
+    navigator.clipboard?.writeText(mail).catch(() => {});
+    setCopiedEmail(true);
+    window.setTimeout(() => setCopiedEmail(false), 1800);
+  };
 
   const handleContact = (e: FormEvent) => {
     e.preventDefault();
-    if (!contactName.trim() || !contactEmail.trim() || !contactMsg.trim()) return;
+    if (submittingTicket || !contactName.trim() || !contactEmail.trim() || !contactMsg.trim()) return;
+    setSubmittingTicket(true);
     onSubmitTicket(contactName.trim(), contactEmail.trim(), contactSubject.trim() || 'General enquiry', contactMsg.trim(), contactOrder.trim() || undefined);
     setTicketSent(true);
     setContactName('');
@@ -110,6 +134,7 @@ export function InfoViews({ state, view, onNavigate, onSubmitTicket }: InfoViews
     setContactSubject('');
     setContactOrder('');
     setContactMsg('');
+    setSubmittingTicket(false);
   };
 
   if (view === 'about') {
@@ -130,37 +155,238 @@ export function InfoViews({ state, view, onNavigate, onSubmitTicket }: InfoViews
   }
 
   if (view === 'contact') {
+    const supportEmail = state.settings.supportEmail || 'support@vishuestore.com';
+    const grievanceEmail = state.settings.grievanceEmail || supportEmail;
     return (
-      <div className="max-w-3xl mx-auto px-4 sm:px-6 pt-12 space-y-8 animate-fade-soft">
-        <div className="space-y-2">
-          <p className="text-xs text-terracotta font-medium">We reply within 1 business day</p>
-          <h1 className="font-display text-3xl sm:text-4xl font-semibold text-ink">Contact Us</h1>
-          <p className="text-sm text-muted">
-            Support Email: <a href={`mailto:${state.settings.supportEmail}`} className="text-terracotta hover:underline">{state.settings.supportEmail}</a> · Grievance Officer: <a href={`mailto:${state.settings.grievanceEmail}`} className="text-terracotta hover:underline">{state.settings.grievanceEmail}</a>
-          </p>
-          <p className="text-xs text-muted">
-            Business Name: {state.settings.brandName} eStore (Digital Stationery Studio, India) · Operating Hours: Monday–Saturday, 10:00 AM – 6:00 PM IST
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-10 sm:pt-14 pb-16 space-y-10 animate-fade-soft">
+        {/* Hero header */}
+        <div className="relative text-center max-w-2xl mx-auto space-y-3">
+          <div className="hidden sm:block absolute -left-8 top-0 pointer-events-none select-none banner-sticker-float" style={{ ['--sticker-rot' as string]: '-10deg' }}>
+            <CuteSticker kind="bunny" size={48} />
+          </div>
+          <div className="hidden sm:block absolute -right-6 bottom-0 pointer-events-none select-none banner-sticker-float" style={{ ['--sticker-rot' as string]: '10deg', animationDelay: '0.6s' }}>
+            <CuteSticker kind="sparkle" size={38} />
+          </div>
+
+          <p className="font-script text-3xl sm:text-4xl text-primary leading-none">say hello</p>
+          <h1 className="font-display text-3xl sm:text-5xl font-semibold text-text leading-tight">
+            We&apos;d love to hear from you
+          </h1>
+          <p className="text-sm sm:text-base text-muted leading-relaxed">
+            Questions about a 2027 calendar, instant PDF downloads, refunds, or a custom request? Drop us a note and our team will reply warmly within 1 business day.
           </p>
         </div>
-        {ticketSent ? (
-          <div className="rounded-[24px] bg-card border border-line p-8 text-center space-y-3">
-            <p className="font-display text-2xl text-olive">Message logged in Support CRM</p>
-            <button type="button" onClick={() => setTicketSent(false)} className="px-5 py-2 rounded-full bg-cream border border-line text-sm cursor-pointer">Send another</button>
+
+        {/* Two-column layout */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+          {/* Left column: Contact info cards */}
+          <div className="lg:col-span-5 space-y-4">
+            <div className="rounded-[24px] bg-surface border border-border-token p-5 sm:p-6 space-y-4 shadow-[var(--shadow-soft)] relative overflow-hidden">
+              <WashiTapeStrip pattern="striped" tone="soft-1" className="w-24 absolute -top-2 right-6 rotate-[3deg]" />
+
+              <div className="flex items-start gap-3.5">
+                <div className="w-10 h-10 rounded-2xl bg-soft-1 flex items-center justify-center text-primary shrink-0">
+                  <Mail className="w-5 h-5" />
+                </div>
+                <div className="min-w-0 flex-1 space-y-1">
+                  <div className="text-xs font-semibold uppercase tracking-wider text-muted">Support &amp; Grievance</div>
+                  <a href={`mailto:${supportEmail}`} className="block text-sm font-semibold text-text hover:text-primary break-all">
+                    {supportEmail}
+                  </a>
+                  {grievanceEmail !== supportEmail && (
+                    <a href={`mailto:${grievanceEmail}`} className="block text-xs text-muted hover:text-primary break-all">
+                      Grievance: {grievanceEmail}
+                    </a>
+                  )}
+                  <button
+                    type="button"
+                    onClick={handleCopySupport}
+                    className="mt-1 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-background border border-border-token text-[11px] font-medium text-text hover:border-primary cursor-pointer"
+                  >
+                    {copiedEmail ? <Check className="w-3 h-3 text-olive" /> : <Copy className="w-3 h-3" />}
+                    <span>{copiedEmail ? 'Copied!' : 'Copy email'}</span>
+                  </button>
+                </div>
+              </div>
+
+              <div className="border-t border-border-token/70 pt-4 flex items-start gap-3.5">
+                <div className="w-10 h-10 rounded-2xl bg-soft-3 flex items-center justify-center text-text shrink-0">
+                  <Clock className="w-5 h-5" />
+                </div>
+                <div className="space-y-0.5">
+                  <div className="text-xs font-semibold uppercase tracking-wider text-muted">Operating Hours</div>
+                  <div className="text-sm font-medium text-text">Mon – Sat · 10:00 AM – 6:00 PM IST</div>
+                  <div className="text-xs text-muted">Replies typically within 1 business day</div>
+                </div>
+              </div>
+
+              <div className="border-t border-border-token/70 pt-4 flex items-start gap-3.5">
+                <div className="w-10 h-10 rounded-2xl bg-soft-2 flex items-center justify-center text-text shrink-0">
+                  <MapPin className="w-5 h-5" />
+                </div>
+                <div className="space-y-0.5">
+                  <div className="text-xs font-semibold uppercase tracking-wider text-muted">Studio</div>
+                  <div className="text-sm font-medium text-text">{state.settings.brandName} eStore</div>
+                  <div className="text-xs text-muted">{state.settings.studioCity || 'India'} · 100% Digital Downloads</div>
+                </div>
+              </div>
+            </div>
+
+            {/* Quick help links */}
+            <div className="rounded-[24px] bg-soft-1/55 border border-border-token p-5 space-y-3">
+              <div className="flex items-center gap-2 text-xs font-semibold text-text">
+                <HelpCircle className="w-4 h-4 text-primary" />
+                <span>Looking for quick answers?</span>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                {([
+                  ['faq', 'FAQs'],
+                  ['digital-delivery', 'Download Help'],
+                  ['refund', 'Refund Policy'],
+                  ['privacy', 'Privacy Policy'],
+                ] as Array<[RouteView, string]>).map(([target, label]) => (
+                  <button
+                    key={target}
+                    type="button"
+                    onClick={() => onNavigate(target)}
+                    className="inline-flex items-center justify-between px-3.5 py-2 rounded-xl bg-surface border border-border-token text-xs font-medium text-text hover:border-primary hover:text-primary transition-colors cursor-pointer"
+                  >
+                    <span>{label}</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </button>
+                ))}
+              </div>
+            </div>
           </div>
-        ) : (
-          <form onSubmit={handleContact} className="rounded-[24px] bg-card border border-line p-6 sm:p-8 space-y-4 shadow-[var(--shadow-soft)]">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <input type="text" required value={contactName} onChange={(e) => setContactName(e.target.value)} placeholder="Your name" className="rounded-xl bg-cream border border-line px-4 py-3 text-sm" />
-              <input type="email" required value={contactEmail} onChange={(e) => setContactEmail(e.target.value)} placeholder="Email address" className="rounded-xl bg-cream border border-line px-4 py-3 text-sm" />
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <input type="text" required value={contactSubject} onChange={(e) => setContactSubject(e.target.value)} placeholder="Subject" className="rounded-xl bg-cream border border-line px-4 py-3 text-sm" />
-              <input type="text" value={contactOrder} onChange={(e) => setContactOrder(e.target.value)} placeholder="Order number (optional)" className="rounded-xl bg-cream border border-line px-4 py-3 text-sm" />
-            </div>
-            <textarea rows={4} required value={contactMsg} onChange={(e) => setContactMsg(e.target.value)} placeholder="How can we help?" className="w-full rounded-xl bg-cream border border-line px-4 py-3 text-sm" />
-            <button type="submit" className="px-7 py-3 rounded-full bg-terracotta text-white text-sm font-medium cursor-pointer">Send message</button>
-          </form>
-        )}
+
+          {/* Right column: Cute form card */}
+          <div className="lg:col-span-7 relative">
+            {ticketSent ? (
+              <div className="rounded-[28px] bg-surface border border-border-token p-8 sm:p-12 text-center space-y-4 shadow-[var(--shadow-soft)] relative overflow-hidden">
+                <WashiTapeStrip pattern="dotted" tone="soft-3" className="w-28 mx-auto -mt-3 mb-2" />
+                <div className="flex justify-center">
+                  <CuteSticker kind="bear" size={72} />
+                </div>
+                <p className="font-script text-3xl text-primary leading-none">thank you!</p>
+                <h2 className="font-display text-2xl sm:text-3xl font-semibold text-text">
+                  Your message is on its way
+                </h2>
+                <p className="text-sm text-muted max-w-md mx-auto leading-relaxed">
+                  We&apos;ve logged your note and notified our team at <strong>{supportEmail}</strong>. You&apos;ll hear back soon!
+                </p>
+                <div className="pt-2 flex flex-wrap justify-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setTicketSent(false)}
+                    className="px-6 py-2.5 rounded-full bg-background border border-border-token text-sm font-medium text-text hover:border-primary cursor-pointer"
+                  >
+                    Send another message
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onNavigate('shop')}
+                    className="px-6 py-2.5 rounded-full bg-primary text-primary-text text-sm font-semibold hover:bg-terracotta-dark cursor-pointer"
+                  >
+                    Browse products
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <form
+                onSubmit={handleContact}
+                className="rounded-[28px] bg-surface border border-border-token p-6 sm:p-8 space-y-5 shadow-[var(--shadow-soft)] relative"
+              >
+                <WashiTapeStrip pattern="dotted" tone="soft-3" className="w-24 absolute -top-2 left-8 -rotate-[2deg]" />
+                <div className="hidden sm:block absolute -top-4 -right-4 pointer-events-none select-none">
+                  <CuteSticker kind="flower" size={40} />
+                </div>
+
+                <div className="space-y-1">
+                  <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-soft-1 text-primary text-[11px] font-semibold">
+                    <Sparkles className="w-3 h-3" />
+                    <span>Write to us</span>
+                  </div>
+                  <h2 className="font-display text-2xl font-semibold text-text">Send a message</h2>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <label className="space-y-1.5 text-xs font-medium text-muted">
+                    <span>Your name *</span>
+                    <input
+                      type="text"
+                      required
+                      value={contactName}
+                      onChange={(e) => setContactName(e.target.value)}
+                      placeholder="e.g. Ananya Sharma"
+                      className="w-full rounded-xl bg-background border border-border-token px-4 py-3 text-sm text-text focus:outline-none focus:border-primary transition-colors"
+                    />
+                  </label>
+                  <label className="space-y-1.5 text-xs font-medium text-muted">
+                    <span>Email address *</span>
+                    <input
+                      type="email"
+                      required
+                      value={contactEmail}
+                      onChange={(e) => setContactEmail(e.target.value)}
+                      placeholder="you@example.com"
+                      className="w-full rounded-xl bg-background border border-border-token px-4 py-3 text-sm text-text focus:outline-none focus:border-primary transition-colors"
+                    />
+                  </label>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <label className="space-y-1.5 text-xs font-medium text-muted">
+                    <span>Subject *</span>
+                    <input
+                      type="text"
+                      required
+                      value={contactSubject}
+                      onChange={(e) => setContactSubject(e.target.value)}
+                      placeholder="Download help, refund, custom order…"
+                      className="w-full rounded-xl bg-background border border-border-token px-4 py-3 text-sm text-text focus:outline-none focus:border-primary transition-colors"
+                    />
+                  </label>
+                  <label className="space-y-1.5 text-xs font-medium text-muted">
+                    <span>Order number (optional)</span>
+                    <input
+                      type="text"
+                      value={contactOrder}
+                      onChange={(e) => setContactOrder(e.target.value)}
+                      placeholder="VISHU-20261227-XXXX"
+                      className="w-full rounded-xl bg-background border border-border-token px-4 py-3 text-sm text-text focus:outline-none focus:border-primary transition-colors"
+                    />
+                  </label>
+                </div>
+
+                <label className="block space-y-1.5 text-xs font-medium text-muted">
+                  <span>Message *</span>
+                  <textarea
+                    rows={5}
+                    required
+                    value={contactMsg}
+                    onChange={(e) => setContactMsg(e.target.value)}
+                    placeholder="Tell us how we can make your day a little lovelier…"
+                    className="w-full rounded-xl bg-background border border-border-token px-4 py-3 text-sm text-text focus:outline-none focus:border-primary transition-colors"
+                  />
+                </label>
+
+                <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                  <p className="text-[11px] text-muted">
+                    Your note is sent securely to our support team.
+                  </p>
+                  <button
+                    type="submit"
+                    disabled={submittingTicket}
+                    className="inline-flex items-center justify-center gap-2 px-7 py-3 rounded-full bg-primary text-primary-text text-sm font-semibold shadow-[0_10px_24px_rgba(61,48,40,0.16)] hover:bg-terracotta-dark hover:-translate-y-0.5 transition-all cursor-pointer disabled:opacity-60"
+                  >
+                    {submittingTicket ? <ButtonSpinner className="w-4 h-4" /> : <Send className="w-4 h-4" />}
+                    <span>{submittingTicket ? 'Sending…' : 'Send message'}</span>
+                  </button>
+                </div>
+              </form>
+            )}
+          </div>
+        </div>
       </div>
     );
   }

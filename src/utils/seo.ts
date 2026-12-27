@@ -77,7 +77,7 @@ export function updateDocumentSeo(opts: {
       name: siteName,
       url: `${origin}/`,
       logo: `${origin}/icon-512.png`,
-      email: settings.supportEmail || 'hello@vishuestore.com',
+      email: settings.supportEmail || 'support@vishuestore.com',
     });
     schemas.push({
       '@context': 'https://schema.org',
