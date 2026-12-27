@@ -3,7 +3,7 @@ import { Product } from '../types';
 import { formatINR } from '../utils/storage';
 import { resolveMediaUrl } from '../utils/apiBase';
 import { getSoftBgForIndex } from '../utils/theme';
-import { StationeryArt } from './StationeryArt';
+import { SkeletonImage } from './Skeletons';
 
 interface ProductCardProps {
   product: Product;
@@ -49,18 +49,13 @@ export function ProductCard({
           background: `radial-gradient(circle at 50% 50%, var(--theme-surface) 0%, ${pastelBg} 72%)`,
         }}
       >
-        {product.imageUrl ? (
-          <img
-            src={resolveMediaUrl(product.imageUrl)}
-            alt={product.imageAlt || product.title}
-            loading="lazy"
-            draggable={false}
-            referrerPolicy="no-referrer"
-            className="w-full h-full object-contain rounded-[10px] select-none transition-transform duration-200 group-hover:scale-[1.02] motion-reduce:transition-none drop-shadow-[0_10px_18px_rgba(61,48,40,0.16)]"
-          />
-        ) : (
-          <StationeryArt variant={product.art} />
-        )}
+        <SkeletonImage
+          src={product.imageUrl ? resolveMediaUrl(product.imageUrl) : undefined}
+          alt={product.imageAlt || product.title}
+          sticker={colorIndex % 3 === 0 ? 'bunny' : colorIndex % 3 === 1 ? 'flower' : 'planner'}
+          stickerSize={44}
+          className="w-full h-full object-contain rounded-[10px] select-none transition-transform duration-200 group-hover:scale-[1.02] motion-reduce:transition-none drop-shadow-[0_10px_18px_rgba(61,48,40,0.16)]"
+        />
 
         {/* NEW pill top-left ONLY for new products */}
         {product.isNew && (

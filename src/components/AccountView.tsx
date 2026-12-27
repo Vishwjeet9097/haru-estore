@@ -19,6 +19,7 @@ import { showAppToast } from '../utils/toast';
 import { StationeryArt } from './StationeryArt';
 import { ProductCard } from './ProductCard';
 import { CuteSticker, CuteStickerKind, WashiTapeStrip } from './CuteStickers';
+import { ButtonSpinner } from './Skeletons';
 
 interface AccountViewProps {
   state: AppState;
@@ -672,9 +673,12 @@ export function AccountView({
               disabled={authBusy || (authMode === 'reset' && resendCooldown > 0)}
               className="w-full py-3 rounded-full bg-terracotta text-white text-sm font-medium cursor-pointer disabled:opacity-60"
             >
-              {authBusy
-                ? 'Please wait…'
-                : authMode === 'login'
+              {authBusy ? (
+                <span className="inline-flex items-center justify-center gap-2">
+                  <ButtonSpinner className="w-4 h-4" />
+                  Please wait…
+                </span>
+              ) : authMode === 'login'
                 ? 'Sign in'
                 : authMode === 'register'
                 ? 'Create account'

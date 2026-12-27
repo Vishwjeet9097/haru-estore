@@ -293,7 +293,7 @@ export function WelcomeCouponModal({ disabled = false }: WelcomeCouponModalProps
                 onClick={handleClose}
                 className="w-full py-3 rounded-full bg-olive text-white text-sm font-semibold hover:opacity-90 cursor-pointer"
               >
-                Start browsing Haru
+                Start browsing Vishu eStore
               </button>
             </div>
           )}

@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { JournalPost, Product, RouteView } from '../types';
 import { resolveMediaUrl } from '../utils/apiBase';
+import { SkeletonImage } from './Skeletons';
 import { formatINR } from '../utils/storage';
 import { getSoftBgForIndex } from '../utils/theme';
 import { CuteSticker, WashiTapeStrip } from './CuteStickers';
@@ -482,17 +483,13 @@ export function SearchModal({
                         style={{ backgroundColor: pastelBg }}
                       >
                         {item.kind === 'product' && item.product ? (
-                          item.product.imageUrl ? (
-                            <img
-                              src={resolveMediaUrl(item.product.imageUrl)}
-                              alt={item.product.imageAlt || item.product.title}
-                              loading="lazy"
-                              referrerPolicy="no-referrer"
-                              className="w-full h-full object-contain rounded-[8px]"
-                            />
-                          ) : (
-                            <StationeryArt variant={item.product.art} compact />
-                          )
+                          <SkeletonImage
+                            src={item.product.imageUrl ? resolveMediaUrl(item.product.imageUrl) : undefined}
+                            alt={item.product.imageAlt || item.product.title}
+                            sticker="flower"
+                            stickerSize={24}
+                            className="w-full h-full object-contain rounded-[8px]"
+                          />
                         ) : (
                           <BookOpen className="w-5 h-5 text-primary" strokeWidth={1.85} aria-hidden="true" />
                         )}

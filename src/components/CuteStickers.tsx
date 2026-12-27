@@ -1,6 +1,19 @@
 import type { CSSProperties } from 'react';
 
-export type CuteStickerKind = 'bear' | 'panda' | 'fox' | 'cat' | 'dog' | 'butterfly';
+export type CuteStickerKind =
+  | 'bear'
+  | 'panda'
+  | 'fox'
+  | 'cat'
+  | 'dog'
+  | 'butterfly'
+  | 'bunny'
+  | 'flower'
+  | 'bow'
+  | 'sticky-note'
+  | 'planner'
+  | 'pencil'
+  | 'sparkle';
 
 interface CuteStickerProps {
   kind: CuteStickerKind;
@@ -282,6 +295,161 @@ export function CuteSticker({
           <circle cx="48.2" cy="22.4" r="1.6" fill="#E39384" />
           {/* Body */}
           <rect x="37.2" y="31.5" width="5.6" height="22" rx="2.8" fill="#5E463B" />
+        </g>
+      )}
+
+      {kind === 'bunny' && (
+        <g>
+          {/* Die-cut white backing */}
+          <ellipse cx="29" cy="22" rx="10" ry="18" transform="rotate(-10 29 22)" fill="#FFFFFF" />
+          <ellipse cx="51" cy="22" rx="10" ry="18" transform="rotate(10 51 22)" fill="#FFFFFF" />
+          <ellipse cx="40" cy="48" rx="29" ry="23.5" fill="#FFFFFF" />
+          {/* Ears */}
+          <ellipse cx="29" cy="22" rx="6.8" ry="14" transform="rotate(-10 29 22)" fill="#FFFDFB" stroke="#5A4032" strokeWidth="2.4" />
+          <ellipse cx="51" cy="22" rx="6.8" ry="14" transform="rotate(10 51 22)" fill="#FFFDFB" stroke="#5A4032" strokeWidth="2.4" />
+          <ellipse cx="29" cy="22.5" rx="3.4" ry="8.5" transform="rotate(-10 29 22.5)" fill="#F3C6BE" />
+          <ellipse cx="51" cy="22.5" rx="3.4" ry="8.5" transform="rotate(10 51 22.5)" fill="#F3C6BE" />
+          {/* Head */}
+          <ellipse cx="40" cy="48" rx="23.5" ry="18.5" fill="#FFFDFB" stroke="#5A4032" strokeWidth="2.4" />
+          {/* Cheeks */}
+          <ellipse cx="24.5" cy="51.5" rx="4.6" ry="2.8" fill="#F1A79B" opacity="0.72" />
+          <ellipse cx="55.5" cy="51.5" rx="4.6" ry="2.8" fill="#F1A79B" opacity="0.72" />
+          {/* Closed happy eyes */}
+          <path d="M27.5 46.5C29 44.2 31.8 44.2 33.3 46.5" stroke="#3D2C24" strokeWidth="2.2" strokeLinecap="round" />
+          <path d="M46.7 46.5C48.2 44.2 51 44.2 52.5 46.5" stroke="#3D2C24" strokeWidth="2.2" strokeLinecap="round" />
+          {/* Nose & mouth */}
+          <ellipse cx="40" cy="49.5" rx="2.4" ry="1.8" fill="#E39384" />
+          <path d="M36.8 53C38 54.5 39.2 54.5 40 53.2C40.8 54.5 42 54.5 43.2 53" stroke="#5A4032" strokeWidth="1.9" strokeLinecap="round" />
+        </g>
+      )}
+
+      {kind === 'flower' && (
+        <g>
+          {/* Die-cut white backing */}
+          <circle cx="40" cy="22" r="16" fill="#FFFFFF" />
+          <circle cx="57" cy="34" r="16" fill="#FFFFFF" />
+          <circle cx="50" cy="54" r="16" fill="#FFFFFF" />
+          <circle cx="30" cy="54" r="16" fill="#FFFFFF" />
+          <circle cx="23" cy="34" r="16" fill="#FFFFFF" />
+          {/* Petals */}
+          <circle cx="40" cy="22" r="12" fill="#F8D7D0" stroke="#5A4032" strokeWidth="2.2" />
+          <circle cx="57" cy="34" r="12" fill="#F8D7D0" stroke="#5A4032" strokeWidth="2.2" />
+          <circle cx="50" cy="54" r="12" fill="#F8D7D0" stroke="#5A4032" strokeWidth="2.2" />
+          <circle cx="30" cy="54" r="12" fill="#F8D7D0" stroke="#5A4032" strokeWidth="2.2" />
+          <circle cx="23" cy="34" r="12" fill="#F8D7D0" stroke="#5A4032" strokeWidth="2.2" />
+          {/* Warm sun center */}
+          <circle cx="40" cy="40" r="13.5" fill="#F6E3B8" stroke="#5A4032" strokeWidth="2.2" />
+          <ellipse cx="32.5" cy="42.5" rx="2.8" ry="1.8" fill="#F1A79B" opacity="0.72" />
+          <ellipse cx="47.5" cy="42.5" rx="2.8" ry="1.8" fill="#F1A79B" opacity="0.72" />
+          <path d="M34 38.8C35 37.2 36.8 37.2 37.8 38.8" stroke="#5A4032" strokeWidth="2" strokeLinecap="round" />
+          <path d="M42.2 38.8C43.2 37.2 45 37.2 46 38.8" stroke="#5A4032" strokeWidth="2" strokeLinecap="round" />
+          <path d="M37.5 43.2C38.8 44.6 41.2 44.6 42.5 43.2" stroke="#5A4032" strokeWidth="1.9" strokeLinecap="round" />
+        </g>
+      )}
+
+      {kind === 'bow' && (
+        <g>
+          {/* Die-cut white backing */}
+          <path
+            d="M40 32C28 16 10 20 12 37C13.5 48 27 50 35 45L26 62L38 56L40 48L42 56L54 62L45 45C53 50 66.5 48 68 37C70 20 52 16 40 32Z"
+            fill="#FFFFFF"
+            stroke="#FFFFFF"
+            strokeWidth="10"
+            strokeLinejoin="round"
+          />
+          {/* Ribbon tails */}
+          <path d="M36 43L27 59L35 55L40 45" fill="#E89D8B" stroke="#5A4032" strokeWidth="2.2" strokeLinejoin="round" />
+          <path d="M44 43L53 59L45 55L40 45" fill="#E89D8B" stroke="#5A4032" strokeWidth="2.2" strokeLinejoin="round" />
+          {/* Bow loops */}
+          <path d="M38 38C28 21 13 24 15 37C16.5 46 29 47 38 41Z" fill="#F3DFD6" stroke="#5A4032" strokeWidth="2.3" strokeLinejoin="round" />
+          <path d="M42 38C52 21 67 24 65 37C63.5 46 51 47 42 41Z" fill="#F3DFD6" stroke="#5A4032" strokeWidth="2.3" strokeLinejoin="round" />
+          <path d="M23 36C27 35 31 36.5 34 38.5" stroke="#D58873" strokeWidth="2" strokeLinecap="round" />
+          <path d="M57 36C53 35 49 36.5 46 38.5" stroke="#D58873" strokeWidth="2" strokeLinecap="round" />
+          {/* Knot */}
+          <ellipse cx="40" cy="39.5" rx="6.5" ry="6" fill="#E89D8B" stroke="#5A4032" strokeWidth="2.3" />
+        </g>
+      )}
+
+      {kind === 'sticky-note' && (
+        <g>
+          {/* Die-cut white backing */}
+          <rect x="13" y="13" width="54" height="54" rx="12" transform="rotate(-4 40 40)" fill="#FFFFFF" />
+          {/* Note body */}
+          <g transform="rotate(-4 40 40)">
+            <rect x="17" y="18" width="46" height="44" rx="8" fill="#F6E3B8" stroke="#5A4032" strokeWidth="2.3" />
+            <path d="M51 62L63 50H55C52.8 50 51 51.8 51 54V62Z" fill="#E9D19B" stroke="#5A4032" strokeWidth="2" strokeLinejoin="round" />
+            {/* Washi tape top */}
+            <rect x="29" y="13" width="22" height="9" rx="2" fill="#F3DFD6" stroke="#5A4032" strokeWidth="1.8" />
+            {/* Lines */}
+            <line x1="25" y1="33" x2="55" y2="33" stroke="#C5AD7E" strokeWidth="2.2" strokeLinecap="round" />
+            <line x1="25" y1="41" x2="50" y2="41" stroke="#C5AD7E" strokeWidth="2.2" strokeLinecap="round" />
+            <line x1="25" y1="49" x2="43" y2="49" stroke="#C5AD7E" strokeWidth="2.2" strokeLinecap="round" />
+          </g>
+        </g>
+      )}
+
+      {kind === 'planner' && (
+        <g>
+          {/* Die-cut white backing */}
+          <rect x="14" y="11" width="52" height="58" rx="12" fill="#FFFFFF" />
+          {/* Book cover */}
+          <rect x="19" y="16" width="42" height="48" rx="7" fill="#FFFDFB" stroke="#5A4032" strokeWidth="2.4" />
+          {/* Top header bar */}
+          <path d="M19 23C19 19.1 22.1 16 26 16H54C57.9 16 61 19.1 61 23V28H19V23Z" fill="#D58873" stroke="#5A4032" strokeWidth="2.2" />
+          {/* Rings */}
+          <circle cx="29" cy="16" r="3" fill="#FFFDFB" stroke="#5A4032" strokeWidth="2" />
+          <circle cx="40" cy="16" r="3" fill="#FFFDFB" stroke="#5A4032" strokeWidth="2" />
+          <circle cx="51" cy="16" r="3" fill="#FFFDFB" stroke="#5A4032" strokeWidth="2" />
+          {/* Grid boxes */}
+          <rect x="25" y="34" width="8" height="7" rx="2" fill="#F3DFD6" />
+          <rect x="36" y="34" width="8" height="7" rx="2" fill="#F6E3B8" />
+          <rect x="47" y="34" width="8" height="7" rx="2" fill="#D9D6C8" />
+          <rect x="25" y="44" width="8" height="7" rx="2" fill="#D9D6C8" />
+          <rect x="36" y="44" width="8" height="7" rx="2" fill="#F3DFD6" />
+          <rect x="47" y="44" width="8" height="7" rx="2" fill="#F6E3B8" />
+          {/* Smile accent */}
+          <path d="M36 56.5C37.8 58.3 42.2 58.3 44 56.5" stroke="#5A4032" strokeWidth="1.9" strokeLinecap="round" />
+        </g>
+      )}
+
+      {kind === 'pencil' && (
+        <g>
+          {/* Die-cut white backing */}
+          <g transform="rotate(-38 40 40)">
+            <rect x="29" y="6" width="22" height="68" rx="11" fill="#FFFFFF" />
+            {/* Eraser */}
+            <rect x="32.5" y="10" width="15" height="10" rx="4" fill="#F1A79B" stroke="#5A4032" strokeWidth="2.2" />
+            {/* Ferrule */}
+            <rect x="32.5" y="18" width="15" height="7" rx="1.5" fill="#D9D6C8" stroke="#5A4032" strokeWidth="2.2" />
+            {/* Body */}
+            <rect x="32.5" y="25" width="15" height="31" fill="#F6E3B8" stroke="#5A4032" strokeWidth="2.2" />
+            <line x1="37.5" y1="25" x2="37.5" y2="56" stroke="#D9BC82" strokeWidth="1.5" />
+            <line x1="42.5" y1="25" x2="42.5" y2="56" stroke="#D9BC82" strokeWidth="1.5" />
+            {/* Tip */}
+            <path d="M32.5 56L40 69L47.5 56Z" fill="#FFF3E6" stroke="#5A4032" strokeWidth="2.2" strokeLinejoin="round" />
+            <path d="M37.5 64.5L40 69L42.5 64.5Z" fill="#5A4032" />
+          </g>
+        </g>
+      )}
+
+      {kind === 'sparkle' && (
+        <g>
+          <path
+            d="M40 12C41.8 29 47 34.2 64 36C47 37.8 41.8 43 40 60C38.2 43 33 37.8 16 36C33 34.2 38.2 29 40 12Z"
+            fill="#FFFFFF"
+            stroke="#FFFFFF"
+            strokeWidth="9"
+            strokeLinejoin="round"
+          />
+          <path
+            d="M40 14C41.8 29.5 46.5 34.2 62 36C46.5 37.8 41.8 42.5 40 58C38.2 42.5 33.5 37.8 18 36C33.5 34.2 38.2 29.5 40 14Z"
+            fill="#F6E3B8"
+            stroke="#5A4032"
+            strokeWidth="2.2"
+            strokeLinejoin="round"
+          />
+          <circle cx="58" cy="18" r="4" fill="#F8D7D0" stroke="#5A4032" strokeWidth="1.6" />
+          <circle cx="22" cy="58" r="3" fill="#D9D6C8" stroke="#5A4032" strokeWidth="1.5" />
         </g>
       )}
     </svg>

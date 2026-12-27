@@ -41,6 +41,7 @@ import {
 } from './StationeryArt';
 import { CalendarWideBanner } from './CalendarProductKit';
 import { PortraitProductBanner } from './PortraitProductBanner';
+import { ProductCardSkeleton, SkeletonImage, useDelayedVisible } from './Skeletons';
 
 interface StorefrontProps {
   state: AppState;
@@ -60,12 +61,14 @@ interface StorefrontProps {
 
 export function HomeView({
   state,
+  loading = false,
   onNavigate,
   onAddToCart,
   onOpenCart,
   onToggleWishlist,
-}: Pick<StorefrontProps, 'state' | 'onNavigate' | 'onAddToCart' | 'onOpenCart' | 'onToggleWishlist'>) {
+}: Pick<StorefrontProps, 'state' | 'onNavigate' | 'onAddToCart' | 'onOpenCart' | 'onToggleWishlist'> & { loading?: boolean }) {
   const carouselRef = useRef<HTMLDivElement | null>(null);
+  const showDelayedSkeleton = useDelayedVisible(loading, 200);
 
   const activeProducts = state.products.filter((p) => p.active && p.publishStatus === 'published' && !p.isFree);
   const favouritesPool = activeProducts.filter((p) => p.isBestSeller);
@@ -132,6 +135,7 @@ export function HomeView({
           heroTitle={state.settings.heroTitle}
           heroSubtitle={state.settings.heroSubtitle}
           tagline={state.settings.tagline}
+          loading={loading}
           onNavigate={onNavigate}
         />
       )}
@@ -155,20 +159,28 @@ export function HomeView({
         </div>
 
         <div className={`flex flex-col ${showRightCol ? 'lg:flex-row lg:items-start gap-5' : ''}`}>
-          <div className="flex-1 min-w-0 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
-            {featuredFive.map((product, idx) => (
-              <ProductCard
-                key={product.id}
-                product={product}
-                colorIndex={idx}
-                isWishlisted={state.wishlist.includes(product.id)}
-                inCart={state.cart.some((c) => c.productId === product.id)}
-                onOpenProduct={(slug) => onNavigate('product', { productSlug: slug })}
-                onAddToCart={onAddToCart}
-                onOpenCart={onOpenCart}
-                onToggleWishlist={onToggleWishlist}
-              />
-            ))}
+          <div
+            className="flex-1 min-w-0 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4"
+            aria-busy={showDelayedSkeleton || (loading && featuredFive.length === 0) ? 'true' : undefined}
+            aria-label={showDelayedSkeleton || (loading && featuredFive.length === 0) ? 'Loading favourites' : undefined}
+          >
+            {showDelayedSkeleton || (loading && featuredFive.length === 0)
+              ? Array.from({ length: 5 }).map((_, idx) => (
+                  <ProductCardSkeleton key={`fav-skel-${idx}`} />
+                ))
+              : featuredFive.map((product, idx) => (
+                  <ProductCard
+                    key={product.id}
+                    product={product}
+                    colorIndex={idx}
+                    isWishlisted={state.wishlist.includes(product.id)}
+                    inCart={state.cart.some((c) => c.productId === product.id)}
+                    onOpenProduct={(slug) => onNavigate('product', { productSlug: slug })}
+                    onAddToCart={onAddToCart}
+                    onOpenCart={onOpenCart}
+                    onToggleWishlist={onToggleWishlist}
+                  />
+                ))}
           </div>
 
           {showRightCol && (
@@ -273,18 +285,13 @@ export function HomeView({
                     background: `radial-gradient(circle at 50% 50%, var(--theme-surface) 0%, ${pastelBg} 72%)`,
                   }}
                 >
-                  {cat.imageUrl ? (
-                    <img
-                      src={resolveMediaUrl(cat.imageUrl)}
-                      alt={cat.name}
-                      loading="lazy"
-                      draggable={false}
-                      referrerPolicy="no-referrer"
-                      className="w-full h-full object-contain rounded-[10px] select-none transition-transform duration-200 group-hover:scale-[1.03] motion-reduce:transition-none drop-shadow-[0_10px_18px_rgba(61,48,40,0.14)]"
-                    />
-                  ) : (
-                    <StationeryArt variant={cat.art} />
-                  )}
+                  <SkeletonImage
+                    src={cat.imageUrl ? resolveMediaUrl(cat.imageUrl) : undefined}
+                    alt={cat.name}
+                    sticker={idx % 2 === 0 ? 'bow' : 'flower'}
+                    stickerSize={38}
+                    className="w-full h-full object-contain rounded-[10px] select-none transition-transform duration-200 group-hover:scale-[1.03] motion-reduce:transition-none drop-shadow-[0_10px_18px_rgba(61,48,40,0.14)]"
+                  />
 
                   <span className="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-full bg-surface/90 border border-border-token/70 text-[10px] font-medium text-muted shadow-xs">
                     {cat.korean}
@@ -400,20 +407,28 @@ export function HomeView({
           </button>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
-          {newArrivals.map((product, idx) => (
-            <ProductCard
-              key={product.id}
-              product={product}
-              colorIndex={idx + 1}
-              isWishlisted={state.wishlist.includes(product.id)}
-              inCart={state.cart.some((c) => c.productId === product.id)}
-              onOpenProduct={(slug) => onNavigate('product', { productSlug: slug })}
-              onAddToCart={onAddToCart}
-              onOpenCart={onOpenCart}
-              onToggleWishlist={onToggleWishlist}
-            />
-          ))}
+        <div
+          className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4"
+          aria-busy={showDelayedSkeleton || (loading && newArrivals.length === 0) ? 'true' : undefined}
+          aria-label={showDelayedSkeleton || (loading && newArrivals.length === 0) ? 'Loading new arrivals' : undefined}
+        >
+          {showDelayedSkeleton || (loading && newArrivals.length === 0)
+            ? Array.from({ length: 5 }).map((_, idx) => (
+                <ProductCardSkeleton key={`new-skel-${idx}`} />
+              ))
+            : newArrivals.map((product, idx) => (
+                <ProductCard
+                  key={product.id}
+                  product={product}
+                  colorIndex={idx + 1}
+                  isWishlisted={state.wishlist.includes(product.id)}
+                  inCart={state.cart.some((c) => c.productId === product.id)}
+                  onOpenProduct={(slug) => onNavigate('product', { productSlug: slug })}
+                  onAddToCart={onAddToCart}
+                  onOpenCart={onOpenCart}
+                  onToggleWishlist={onToggleWishlist}
+                />
+              ))}
         </div>
       </section>
       )}
@@ -443,13 +458,16 @@ export function HomeView({
             visiblePosts[0];
           return (
             <div className="relative rounded-[28px] overflow-hidden border border-line shadow-[var(--shadow-soft)] min-h-[260px] sm:min-h-[320px] flex items-end">
-              <img
-                src={resolveMediaUrl(featuredPost?.imageUrl) || IMG_JOURNAL_BANNER}
-                alt="Warm wooden desk with open pastel paper journal, botanical leaves, and morning tea"
-                loading="lazy"
-                referrerPolicy="no-referrer"
-                className="absolute inset-0 w-full h-full object-cover"
-              />
+              <div className="absolute inset-0">
+                <SkeletonImage
+                  src={resolveMediaUrl(featuredPost?.imageUrl) || IMG_JOURNAL_BANNER}
+                  alt="Warm wooden desk with open pastel paper journal, botanical leaves, and morning tea"
+                  sticker="planner"
+                  stickerSize={52}
+                  wrapperClassName="relative w-full h-full"
+                  className="w-full h-full object-cover"
+                />
+              </div>
               <div
                 className="absolute inset-0 bg-gradient-to-r from-[#3D3028]/82 via-[#3D3028]/52 to-[#3D3028]/12"
                 aria-hidden="true"
@@ -499,17 +517,13 @@ export function HomeView({
               className="group text-left bg-card rounded-[22px] border border-line overflow-hidden shadow-[var(--shadow-soft)] haru-card-hover cursor-pointer flex flex-col"
             >
               <div className="aspect-[16/10] bg-cream overflow-hidden flex items-center justify-center">
-                {post.imageUrl ? (
-                  <img
-                    src={resolveMediaUrl(post.imageUrl)}
-                    alt={post.title}
-                    loading="lazy"
-                    referrerPolicy="no-referrer"
-                    className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
-                  />
-                ) : (
-                  <StationeryArt variant={post.art} compact />
-                )}
+                <SkeletonImage
+                  src={post.imageUrl ? resolveMediaUrl(post.imageUrl) : undefined}
+                  alt={post.title}
+                  sticker="sticky-note"
+                  stickerSize={42}
+                  className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
+                />
               </div>
               <div className="p-5 space-y-2 flex-1 flex flex-col">
                 <div className="text-xs text-muted flex items-center gap-1.5">

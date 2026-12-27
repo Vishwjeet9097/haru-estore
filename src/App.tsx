@@ -69,6 +69,7 @@ import {
 import { Header } from './components/Header';
 import { Footer } from './components/Footer';
 import { HaruLoader } from './components/HaruLoader';
+import { CustomCursor } from './components/CustomCursor';
 import { WelcomeCouponModal } from './components/WelcomeCouponModal';
 import {
   ArticleView,
@@ -571,9 +572,9 @@ export default function App() {
         <div className="min-h-screen bg-cream flex items-center justify-center p-6">
           <HaruLoader
             active
-            delayMs={0}
-            sticker="panda"
-            submessage="Haru eStore"
+            delayMs={200}
+            sticker="sun"
+            submessage="Vishu eStore"
             message="Opening your dashboard…"
           />
           <HaruToast toast={toast} onDismiss={dismissAppToast} />
@@ -586,9 +587,9 @@ export default function App() {
           fallback={
             <HaruLoader
               active
-              delayMs={0}
-              sticker="panda"
-              submessage="Haru eStore"
+              delayMs={200}
+              sticker="sun"
+              submessage="Vishu eStore"
               message="Opening your dashboard…"
             />
           }
@@ -618,9 +619,9 @@ export default function App() {
         fallback={
           <HaruLoader
             active
-            delayMs={0}
-            sticker="panda"
-            submessage="Haru eStore"
+            delayMs={200}
+            sticker="sun"
+            submessage="Vishu eStore"
             message="Opening your dashboard…"
           />
         }
@@ -1266,7 +1267,7 @@ export default function App() {
 
       <main className="flex-1">
         {route === 'home' && (
-          <HomeView state={state} onNavigate={handleNavigate} onAddToCart={handleAddToCart} onOpenCart={() => setCartOpen(true)} onToggleWishlist={handleToggleWishlist} />
+          <HomeView state={state} loading={catalogLoading} onNavigate={handleNavigate} onAddToCart={handleAddToCart} onOpenCart={() => setCartOpen(true)} onToggleWishlist={handleToggleWishlist} />
         )}
         {route === 'kids-learning' && (
           <KidsLearningView state={state} onNavigate={handleNavigate} onAddToCart={handleAddToCart} onOpenCart={() => setCartOpen(true)} onToggleWishlist={handleToggleWishlist} />
@@ -1347,6 +1348,7 @@ export default function App() {
 
       <CartDrawer
         open={cartOpen}
+        loading={catalogLoading}
         state={state}
         onClose={() => setCartOpen(false)}
         onRemoveItem={handleRemoveCart}
@@ -1368,13 +1370,19 @@ export default function App() {
       />
 
       <HaruLoader
-        active={catalogLoading}
-        delayMs={220}
-        sticker="bear"
+        active={catalogLoading && state.products.length === 0}
+        delayMs={200}
+        sticker="sun"
         minimal
       />
 
       <WelcomeCouponModal disabled={route === 'checkout' || route === 'account'} />
+
+      <CustomCursor
+        settings={state.settings.cursorSettings}
+        route={route}
+        themeAccent={state.settings.theme?.primary}
+      />
 
       <HaruToast toast={toast} onDismiss={dismissAppToast} />
     </div>

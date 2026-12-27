@@ -3,9 +3,11 @@ import { AppState } from '../types';
 import { resolveMediaUrl } from '../utils/apiBase';
 import { formatINR } from '../utils/storage';
 import { StationeryArt } from './StationeryArt';
+import { CartDrawerSkeleton, SkeletonImage } from './Skeletons';
 
 interface CartDrawerProps {
   open: boolean;
+  loading?: boolean;
   state: AppState;
   onClose: () => void;
   onRemoveItem: (productId: string) => void;
@@ -14,6 +16,7 @@ interface CartDrawerProps {
 
 export function CartDrawer({
   open,
+  loading = false,
   state,
   onClose,
   onRemoveItem,
@@ -52,7 +55,9 @@ export function CartDrawer({
         </div>
 
         <div className="flex-1 overflow-y-auto px-6 py-5 space-y-4">
-          {lines.length === 0 ? (
+          {loading && lines.length === 0 ? (
+            <CartDrawerSkeleton rows={2} />
+          ) : lines.length === 0 ? (
             <div className="py-16 text-center space-y-3">
               <p className="font-display text-xl text-ink">Your bag is quiet right now</p>
               <p className="text-sm text-muted">Add a 2027 calendar, planner, or story e-book to begin.</p>
@@ -68,17 +73,13 @@ export function CartDrawer({
             lines.map(({ product }) => (
               <div key={product.id} className="flex gap-4 pb-4 border-b border-line/70 last:border-0">
                 <div className={`w-20 h-20 rounded-2xl ${product.accentBg} border border-line/60 shrink-0 overflow-hidden flex items-center justify-center`}>
-                  {product.imageUrl ? (
-                    <img
-                      src={resolveMediaUrl(product.imageUrl)}
-                      alt={product.title}
-                      draggable={false}
-                      referrerPolicy="no-referrer"
-                      className="w-full h-full object-cover select-none"
-                    />
-                  ) : (
-                    <StationeryArt variant={product.art} compact />
-                  )}
+                  <SkeletonImage
+                    src={product.imageUrl ? resolveMediaUrl(product.imageUrl) : undefined}
+                    alt={product.title}
+                    sticker="planner"
+                    stickerSize={32}
+                    className="w-full h-full object-cover select-none"
+                  />
                 </div>
                 <div className="flex-1 min-w-0 flex flex-col justify-between">
                   <div className="flex items-start justify-between gap-2">

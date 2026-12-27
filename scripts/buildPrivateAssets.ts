@@ -304,7 +304,7 @@ async function buildFreebieSamplerPdf(): Promise<Uint8Array> {
   // Stamp visible © Haru & website on every page of free download!
   const stampFreeFooter = (p: ReturnType<PDFDocument['addPage']>, num: number, total: number) => {
     p.drawLine({ start: { x: 40, y: 46 }, end: { x: width - 40, y: 46 }, thickness: 0.6, color: line });
-    p.drawText('© Haru (하루)  ·  harupaper.in  ·  Free Personal-Use Sampler (Do not resell)', {
+    p.drawText('© Haru (하루)  ·  vishuestore.in  ·  Free Personal-Use Sampler (Do not resell)', {
       x: 40,
       y: 28,
       size: 8.5,
@@ -339,7 +339,7 @@ async function buildFreebieSamplerPdf(): Promise<Uint8Array> {
       p.drawLine({ start: { x: 100, y: y - 14 }, end: { x: width - 76, y: y - 14 }, thickness: 0.5, color: line });
     });
 
-    p.drawText('More printables at https://harupaper.in', { x: 48, y: 80, size: 10, font: sansBold, color: terracotta });
+    p.drawText('More printables at https://vishuestore.in', { x: 48, y: 80, size: 10, font: sansBold, color: terracotta });
     stampFreeFooter(p, 1, 2);
   }
 
@@ -369,7 +369,7 @@ async function buildFreebieSamplerPdf(): Promise<Uint8Array> {
       });
     });
 
-    p.drawText('Love this layout? Explore the full 14-page 2027 Pastel Friends Calendar at harupaper.in', {
+    p.drawText('Love this layout? Explore the full 14-page 2027 Pastel Friends Calendar at vishuestore.in', {
       x: 48,
       y: 80,
       size: 10,

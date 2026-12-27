@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { SkeletonImage, StatsSkeleton } from './Skeletons';
 import {
   ArrowUpRight,
   ChevronDown,
@@ -214,19 +215,7 @@ export function AdminAnalyticsPanel({
   let runningOffset = 0;
 
   if (loading && !data) {
-    return (
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        <div className="lg:col-span-8 space-y-5">
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            {[0, 1, 2].map((i) => (
-              <div key={i} className="h-36 rounded-[24px] bg-card border border-line animate-pulse" />
-            ))}
-          </div>
-          <div className="h-72 rounded-[24px] bg-card border border-line animate-pulse" />
-        </div>
-        <div className="lg:col-span-4 h-96 rounded-[24px] bg-card border border-line animate-pulse" />
-      </div>
-    );
+    return <StatsSkeleton />;
   }
 
   if (error || !data) {
@@ -699,11 +688,13 @@ export function AdminAnalyticsPanel({
             {displayTopProducts.map((tp) => (
               <li key={tp.id} className="flex items-center gap-3">
                 <div className="w-11 h-12 rounded-xl bg-cream border border-line overflow-hidden shrink-0 flex items-center justify-center">
-                  {tp.thumb ? (
-                    <img src={resolveMediaUrl(tp.thumb)} alt={tp.title} className="w-full h-full object-cover" loading="lazy" />
-                  ) : (
-                    <Package className="w-4 h-4 text-rose" />
-                  )}
+                  <SkeletonImage
+                    src={tp.thumb ? resolveMediaUrl(tp.thumb) : undefined}
+                    alt={tp.title}
+                    sticker="planner"
+                    stickerSize={22}
+                    className="w-full h-full object-cover"
+                  />
                 </div>
                 <div className="min-w-0 flex-1">
                   <div className="text-xs font-semibold text-ink truncate">{tp.title}</div>

@@ -132,6 +132,12 @@ export interface Product {
   isBestSeller?: boolean;
   isBundle?: boolean;
   isFree?: boolean;
+  isFreeNow?: boolean;
+  effectivePrice?: number;
+  freeStartsAt?: string | null;
+  freeEndsAt?: string | null;
+  freeCountries?: string[];
+  freeClaimsCount?: number;
   isDemo?: boolean;
   publishStatus: PublishStatus;
   scheduledAt?: string;
@@ -303,6 +309,18 @@ export interface JournalPost {
   metaDescription?: string;
   published?: boolean;
   featured?: boolean;
+  status?: 'draft' | 'scheduled' | 'published';
+  scheduledAt?: string | null;
+  linkedProductIds?: string[];
+  coverSuggestion?: string | null;
+  imageAlt?: string | null;
+  keywordsUsed?: string[];
+  faqs?: Array<{ q: string; a: string }>;
+  internalLinks?: Array<{ label: string; path: string }>;
+  targetCountry?: string;
+  viewsCount?: number;
+  readsCompletedCount?: number;
+  adClicksCount?: number;
   updatedAt?: string;
   deletedAt?: string;
 }
@@ -455,6 +473,52 @@ export interface ThemeTokens {
   ink: string;
 }
 
+export type HeroSlideTopic =
+  | 'collection'
+  | 'product'
+  | 'offer'
+  | 'freebie'
+  | 'blog'
+  | 'festival'
+  | 'message';
+
+export type HeroStickerKey =
+  | 'bear'
+  | 'bunny'
+  | 'cat'
+  | 'butterfly'
+  | 'flower'
+  | 'bow'
+  | 'sticky-note'
+  | 'planner'
+  | 'pencil'
+  | 'sparkle';
+
+export interface HeroSlideImage {
+  url: string;
+  alt: string;
+}
+
+export interface HeroSlide {
+  id: string;
+  topic: HeroSlideTopic;
+  status: 'draft' | 'published';
+  enabled: boolean;
+  startAt?: string;
+  endAt?: string;
+  eyebrow: string;
+  headline: string;
+  subtitle: string;
+  ctaLabel: string;
+  ctaUrl: string;
+  linkedProductId?: string;
+  frontImage: HeroSlideImage;
+  backImage: HeroSlideImage;
+  backgroundToken?: 'background' | 'soft-1' | 'soft-2' | 'soft-3' | 'soft-4' | 'surface';
+  textToken?: 'text' | 'primary';
+  stickerSet: HeroStickerKey[];
+}
+
 export interface HeroBannerSettings {
   badgeText?: string;
   line1?: string;
@@ -465,6 +529,32 @@ export interface HeroBannerSettings {
   linkLabel?: string;
   stickerText?: string;
   productIds: string[];
+  slides?: HeroSlide[];
+}
+
+export type CursorPresetId =
+  | 'sun'
+  | 'arrow'
+  | 'bunny'
+  | 'cat'
+  | 'bear'
+  | 'paw'
+  | 'bow'
+  | 'flower'
+  | 'butterfly';
+
+export interface CursorSettings {
+  enabled: boolean;
+  preset: CursorPresetId;
+  hoverPreset?: CursorPresetId | 'theme-pointer' | 'same';
+  colorOverride?: string;
+  scope: 'store' | 'banner';
+  labelEnabled: boolean;
+  labelText: string;
+  hotspotX: number;
+  hotspotY: number;
+  customUrl?: string;
+  customHoverUrl?: string;
 }
 
 export interface MembershipBoxSettings {
@@ -507,6 +597,7 @@ export interface SiteSettings {
   activeThemePreset?: ThemePresetId;
   theme: ThemeTokens;
   heroBanner?: HeroBannerSettings;
+  cursorSettings?: CursorSettings;
   membershipBox?: MembershipBoxSettings;
   socialLinks?: SocialLinksSettings;
 }

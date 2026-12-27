@@ -105,7 +105,7 @@ function wrapText(txt: string, font: PDFFont, size: number, maxW: number): strin
 
 function drawFooter(p: PDFPage, f: Fonts, pageNum: number, total: number, label = 'Haru · 하루') {
   p.drawLine({ start: { x: M, y: 40 }, end: { x: W - M, y: 40 }, thickness: 0.5, color: C.line });
-  p.drawText(`${label}  ·  harupaper.in`, { x: M, y: 26, size: 7.5, font: f.kr, color: C.muted });
+  p.drawText(`${label}  ·  vishuestore.in`, { x: M, y: 26, size: 7.5, font: f.kr, color: C.muted });
   const pg = `${String(pageNum).padStart(2, '0')} / ${String(total).padStart(2, '0')}`;
   p.drawText(pg, { x: W - M - f.sansB.widthOfTextAtSize(pg, 7.5), y: 26, size: 7.5, font: f.sansB, color: C.muted });
 }
@@ -438,7 +438,7 @@ async function buildMathsFunPdf(): Promise<Uint8Array> {
     centerText(p, 'A4 PRINT-READY  ·  24 PAGES  ·  1–20 + PUZZLES', 96, 9.5, f.sansB, C.olive);
     drawFooter(p, f, 1, total, 'Maths Fun Workbook');
   }
-  const words = ['One','Two','Three','Four','Five','Six','Seven','Eight','Nine','Ten','Eleven','Twelve','Thirteen','Fourteen','Fifteen','Sixteen','Seventeen','Eighteen','Nineteen','Twenty'];
+  const words = ['One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen', 'Twenty'];
   for (let n = 1; n <= 20; n += 1) {
     const p = doc.addPage([W, H]);
     p.drawRectangle({ x: 0, y: 0, width: W, height: H, color: C.white });
@@ -581,7 +581,7 @@ async function buildCalendarCollectionPdf(
   const accent = hex(accentHex);
   const soft = hex(softHex);
   const total = 14;
-  const monthNames = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  const monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
   const seq = Array.from({ length: 12 }, (_, i) => {
     const totalM = startMonthIdx + i;
     return { y: startYear + Math.floor(totalM / 12), m: totalM % 12 };
@@ -625,7 +625,7 @@ async function buildCalendarCollectionPdf(
       const weeks = buildMonthGrid(slot.y, slot.m);
       const inner = cw - 12;
       const colW = inner / 7;
-      ['S','M','T','W','T','F','S'].forEach((d, di) => {
+      ['S', 'M', 'T', 'W', 'T', 'F', 'S'].forEach((d, di) => {
         p.drawText(d, { x: x + 6 + di * colW + 4, y: y + ch - 32, size: 5.8, font: f.sansB, color: di === 0 ? C.terra : C.muted });
       });
       weeks.forEach((wk, wi) => {

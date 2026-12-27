@@ -87,8 +87,8 @@ export const INITIAL_STATE: AppState = {
     heroTitle: 'Little paper joys for calmer, lovelier days.',
     heroSubtitle:
       'Original 2027 calendars, bilingual kids’ learning books, gentle daily planners, and pastel printables crafted for Indian homes and tablets.',
-    supportEmail: 'hello@harupaper.in',
-    grievanceEmail: 'grievance@harupaper.in',
+    supportEmail: 'hello@vishuestore.in',
+    grievanceEmail: 'grievance@vishuestore.in',
     whatsappNumber: '919800012345',
     studioCity: 'Bengaluru, India',
     businessLegalName: 'Vishu eStore',
@@ -998,7 +998,7 @@ export const INITIAL_STATE: AppState = {
       publishStatus: 'published',
       art: 'ebook-stories',
       accentBg: 'bg-[#F8E7E4]',
-      description: 'All four Haru Kids Learning workbooks bundled together at 29% off—all 4 real PDFs unlock instantly in your Account.',
+      description: 'All four Vishu eStore Kids Learning workbooks bundled together at 29% off—all 4 real PDFs unlock instantly in your Account.',
       whatsIncluded: [
         'My First Korean Words (41 pgs)',
         'Alphabet Tracing Workbook A–Z (28 pgs)',
@@ -1036,7 +1036,7 @@ export const INITIAL_STATE: AppState = {
       publishStatus: 'published',
       art: 'bundle-2027',
       accentBg: 'bg-[#E5E3D6]',
-      description: 'Every Haru planner you need for a peaceful, organised 2027—all 4 real PDFs unlock immediately after checkout at 29% off.',
+      description: 'Every Vishu eStore planner you need for a peaceful, organised 2027—all 4 real PDFs unlock immediately after checkout at 29% off.',
       whatsIncluded: [
         '2027 Yearly Planner (22 pgs)',
         'Daily & Weekly Calm Planner (18 pgs)',
@@ -1302,7 +1302,7 @@ export const INITIAL_STATE: AppState = {
       to: 'ananya@example.com',
       subject: 'Order HR-1042 Confirmed & Signed Downloads Ready',
       category: 'Order Receipt',
-      bodyPreview: 'Thank you for choosing Haru! Your signed download links expire in 30 days (5 downloads each).',
+      bodyPreview: 'Thank you for choosing Vishu eStore! Your signed download links expire in 30 days (5 downloads each).',
       sentAt: '20 Dec 2026, 09:15',
     },
   ],
@@ -1316,7 +1316,7 @@ export const INITIAL_STATE: AppState = {
       category: 'Slow Paper Living',
       readTime: '4 min read',
       publishedAt: '24 Dec 2026',
-      author: 'Haru Studio',
+      author: 'Vishu eStore Studio',
       art: 'planner-daily',
       imageUrl: IMG_JOURNAL_BANNER,
       body: [
@@ -1332,7 +1332,7 @@ export const INITIAL_STATE: AppState = {
       category: 'Kids Learning',
       readTime: '4 min read',
       publishedAt: '20 Dec 2026',
-      author: 'Haru Studio',
+      author: 'Vishu eStore Studio',
       art: 'ebook-stories',
       imageUrl: IMG_HANGUL_COVER,
       body: [
@@ -1347,7 +1347,7 @@ export const INITIAL_STATE: AppState = {
       category: 'Paper Tips',
       readTime: '3 min read',
       publishedAt: '15 Dec 2026',
-      author: 'Haru Studio',
+      author: 'Vishu eStore Studio',
       art: 'calendar-desk',
       imageUrl: IMG_BUNNY_CAL_2027,
       body: [
@@ -1362,23 +1362,23 @@ export const INITIAL_STATE: AppState = {
     { id: 'faq-4', category: 'Licences & Safety', question: 'Are reviews verified?', answer: 'Yes. Only verified buyers may submit one review per purchased item, subject to Admin moderation. No fake reviews are ever published.' },
   ],
   seoEntries: [
-    { id: 'seo-home', pageKey: 'Home', slug: '/', metaTitle: 'Haru — Little things for lovely days.', metaDescription: 'Digital stationery store for India: 2027 calendars, planners, e-books & kids’ learning.', canonicalUrl: 'https://harupaper.in/', ogImage: '/assets/brand/haru-logo-horizontal.png', schemaType: 'Organization' },
-    { id: 'seo-kids', pageKey: 'Kids Learning', slug: '/kids-learning', metaTitle: 'Kids Learning Printables (Ages 3–17) | Haru', metaDescription: 'Parent-guided Hangul colouring, reading, maths & habit printables.', canonicalUrl: 'https://harupaper.in/kids-learning', ogImage: IMG_HANGUL_COVER, schemaType: 'BreadcrumbList' },
-    { id: 'seo-cal', pageKey: '2027 Pastel Bunny Calendar', slug: '/products/pastel-bunny-2027-desk-calendar', metaTitle: '2027 Pastel Bunny Desk Calendar PDF | Haru', metaDescription: '13-page watercolor 2027 printable calendar in A4 and US Letter.', canonicalUrl: 'https://harupaper.in/products/pastel-bunny-2027-desk-calendar', ogImage: IMG_BUNNY_CAL_2027, schemaType: 'Product' },
-    { id: 'seo-cart', pageKey: 'Cart / Checkout / Account / Admin', slug: '/checkout', metaTitle: 'Checkout | Haru', metaDescription: 'Protected transactional route.', canonicalUrl: 'https://harupaper.in/checkout', ogImage: '/assets/brand/haru-icon.png', schemaType: 'BreadcrumbList', noindex: true },
+    { id: 'seo-home', pageKey: 'Home', slug: '/', metaTitle: 'Haru — Little things for lovely days.', metaDescription: 'Digital stationery store for India: 2027 calendars, planners, e-books & kids’ learning.', canonicalUrl: 'https://vishuestore.in/', ogImage: '/assets/brand/haru-logo-horizontal.png', schemaType: 'Organization' },
+    { id: 'seo-kids', pageKey: 'Kids Learning', slug: '/kids-learning', metaTitle: 'Kids Learning Printables (Ages 3–17) | Vishu eStore', metaDescription: 'Parent-guided Hangul colouring, reading, maths & habit printables.', canonicalUrl: 'https://vishuestore.in/kids-learning', ogImage: IMG_HANGUL_COVER, schemaType: 'BreadcrumbList' },
+    { id: 'seo-cal', pageKey: '2027 Pastel Bunny Calendar', slug: '/products/pastel-bunny-2027-desk-calendar', metaTitle: '2027 Pastel Bunny Desk Calendar PDF | Vishu eStore', metaDescription: '13-page watercolor 2027 printable calendar in A4 and US Letter.', canonicalUrl: 'https://vishuestore.in/products/pastel-bunny-2027-desk-calendar', ogImage: IMG_BUNNY_CAL_2027, schemaType: 'Product' },
+    { id: 'seo-cart', pageKey: 'Cart / Checkout / Account / Admin', slug: '/checkout', metaTitle: 'Checkout | Haru', metaDescription: 'Protected transactional route.', canonicalUrl: 'https://vishuestore.in/checkout', ogImage: '/assets/brand/haru-icon.png', schemaType: 'BreadcrumbList', noindex: true },
   ],
   redirects: [
     { id: 'red-1', fromPath: '/2026-calendars', toPath: '/shop?category=calendars-2027', statusCode: 301 },
     { id: 'red-2', fromPath: '/kids', toPath: '/kids-learning', statusCode: 301 },
   ],
   staff: [
-    { id: 'st-1', name: 'Shivani Sharma', email: 'owner@harupaper.in', role: 'Owner', permissions: 'Full store, billing, refunds, branding & staff roles' },
-    { id: 'st-2', name: 'Aarav Patel', email: 'support@harupaper.in', role: 'Support Specialist', permissions: 'Orders (read), download resets, tickets, review moderation' },
-    { id: 'st-3', name: 'Tara Iyer', email: 'studio@harupaper.in', role: 'Content Editor', permissions: 'Products, Kids Learning, blog, legal drafts & SEO' },
+    { id: 'st-1', name: 'Shivani Sharma', email: 'owner@vishuestore.in', role: 'Owner', permissions: 'Full store, billing, refunds, branding & staff roles' },
+    { id: 'st-2', name: 'Aarav Patel', email: 'support@vishuestore.in', role: 'Support Specialist', permissions: 'Orders (read), download resets, tickets, review moderation' },
+    { id: 'st-3', name: 'Tara Iyer', email: 'studio@vishuestore.in', role: 'Content Editor', permissions: 'Products, Kids Learning, blog, legal drafts & SEO' },
   ],
   activityLog: [
     { id: 'act-1', actor: 'System', action: 'Order HR-1042 verified via PaymentGateway (UPI)', timestamp: '20 Dec 2026, 09:15' },
-    { id: 'act-2', actor: 'Haru Studio', action: 'Replaced reference images with 6 original pastel stationery visuals', timestamp: '25 Dec 2026, 07:55' },
+    { id: 'act-2', actor: 'Vishu eStore Studio', action: 'Replaced reference images with 6 original pastel stationery visuals', timestamp: '25 Dec 2026, 07:55' },
   ],
   unlockedFreebies: [],
 };

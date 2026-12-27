@@ -61,11 +61,11 @@ export function updateDocumentSeo(opts: {
     pathname.startsWith('/downloads') ||
     params.has('q');
 
-  let title = `${siteName} — ${settings.tagline || 'Little things for lovely days.'}`;
+  let title = `${siteName} | Digital Planners, 2027 Calendars & Printables`;
   let description =
-    settings.heroSubtitle ||
-    'Original 2027 calendars, planners, e-books & kids’ learning printables.';
-  let ogImage = `${origin}/icon-512.png`;
+    "Cute digital planners, 2027 calendars, kids' learning printables and e-books. Instant PDF download from Vishu eStore.";
+  let ogImage = `${origin}/vishu-share-1200x630.jpg`;
+  let ogImageAlt = `${siteName} — ${settings.tagline || 'Little things for lovely days.'}`;
   let ogType = 'website';
   const canonical = `${origin}${pathname}`;
   const schemas: Array<Record<string, unknown>> = [];
@@ -77,7 +77,7 @@ export function updateDocumentSeo(opts: {
       name: siteName,
       url: `${origin}/`,
       logo: `${origin}/icon-512.png`,
-      email: settings.supportEmail || 'hello@harupaper.in',
+      email: settings.supportEmail || 'hello@vishuestore.com',
     });
     schemas.push({
       '@context': 'https://schema.org',
@@ -115,7 +115,7 @@ export function updateDocumentSeo(opts: {
         '@type': 'Offer',
         url: canonical,
         priceCurrency: 'INR',
-        price: String(product.salePrice ?? product.price),
+        price: String(product.effectivePrice ?? (product.isFreeNow ? 0 : (product.salePrice ?? product.price))),
         availability: 'https://schema.org/InStock',
       },
     };
@@ -183,15 +183,19 @@ export function updateDocumentSeo(opts: {
   setMeta('name', 'robots', isPrivatePath ? 'noindex, nofollow' : 'index, follow');
   setMeta('name', 'theme-color', '#A9543F');
   setMeta('property', 'og:site_name', siteName);
+  setMeta('property', 'og:locale', 'en_IN');
   setMeta('property', 'og:type', ogType);
   setMeta('property', 'og:title', title);
   setMeta('property', 'og:description', description.slice(0, 160));
   setMeta('property', 'og:url', canonical);
   setMeta('property', 'og:image', ogImage);
+  setMeta('property', 'og:image:secure_url', ogImage);
+  setMeta('property', 'og:image:alt', ogImageAlt);
   setMeta('name', 'twitter:card', 'summary_large_image');
   setMeta('name', 'twitter:title', title);
   setMeta('name', 'twitter:description', description.slice(0, 160));
   setMeta('name', 'twitter:image', ogImage);
+  setMeta('name', 'twitter:image:alt', ogImageAlt);
 
   setLink('canonical', canonical);
   setLink('alternate', canonical, 'en');

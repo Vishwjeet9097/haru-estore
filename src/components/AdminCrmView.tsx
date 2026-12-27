@@ -45,6 +45,7 @@ import { AdminProductSuggestionsPanel } from './AdminProductSuggestionsPanel';
 import { AdminThemePanel } from './AdminThemePanel';
 import { AdminTrashPanel } from './AdminTrashPanel';
 import { AdminUiMenuPanel } from './AdminUiMenuPanel';
+import { CuteSticker } from './CuteStickers';
 
 type AdminTab =
   | 'dashboard'
@@ -202,8 +203,9 @@ export function AdminCrmView({
   const searchBoxRef = useRef<HTMLDivElement | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [confirmDeleteKey, setConfirmDeleteKey] = useState<string | null>(null);
+  const [freebieConfirmProduct, setFreebieConfirmProduct] = useState<Product | null>(null);
 
-  const showLaravelFiles = state.settings.demoMode !== false || import.meta.env.DEV;
+  const showLaravelFiles = import.meta.env.DEV;
 
   useEffect(() => {
     if (tab === 'blueprint' && !showLaravelFiles) {
@@ -411,14 +413,14 @@ export function AdminCrmView({
           prod?.category === 'kids-learning'
             ? 'Kids Learning'
             : prod?.category === 'calendars-2027'
-            ? '2027 Calendars'
-            : prod?.category === 'planners'
-            ? 'Planners'
-            : prod?.category === 'printables'
-            ? 'Printables'
-            : prod?.category === 'bundles'
-            ? 'Bundles'
-            : 'E-books';
+              ? '2027 Calendars'
+              : prod?.category === 'planners'
+                ? 'Planners'
+                : prod?.category === 'printables'
+                  ? 'Printables'
+                  : prod?.category === 'bundles'
+                    ? 'Bundles'
+                    : 'E-books';
         map[key] += it.price * it.quantity;
       });
     });
@@ -432,7 +434,7 @@ export function AdminCrmView({
       return;
     }
     exportCsv(
-      'haru-products',
+      'vishu-products',
       ['ID', 'Title', 'Slug', 'Category', 'Price INR', 'Sale Price INR', 'Pages', 'Format', 'Language', 'Status', 'Updated'],
       rows.map((p) => [
         p.id,
@@ -494,7 +496,7 @@ export function AdminCrmView({
   };
 
   const handleCopy = (id: string, text: string) => {
-    if (navigator.clipboard) navigator.clipboard.writeText(text).catch(() => {});
+    if (navigator.clipboard) navigator.clipboard.writeText(text).catch(() => { });
     setCopiedId(id);
     showAppToast('Copied to clipboard.', { sticker: 'dog', title: 'Copied' });
     window.setTimeout(() => setCopiedId(null), 1800);
@@ -508,7 +510,7 @@ export function AdminCrmView({
       return;
     }
     exportCsv(
-      'haru-payment-logs',
+      'vishu-payment-logs',
       ['Order #', 'Date & Time (IST)', 'Customer', 'Email', 'Status', 'Payment Method', 'Razorpay Order ID', 'Razorpay Payment ID', 'Items', 'Subtotal', 'Discount', 'GST', 'Total INR', 'Coupon'],
       filteredOrders.map((o) => [
         o.orderNumber,
@@ -539,7 +541,7 @@ export function AdminCrmView({
       return;
     }
     exportCsv(
-      'haru-crm-customers',
+      'vishu-crm-customers',
       ['ID', 'Name', 'Email', 'Segment', 'Tags', 'Orders', 'Lifetime Spend INR', 'Last Active', 'Newsletter Consent', 'Notes'],
       filteredCustomers.map((c) => [
         c.id,
@@ -566,7 +568,7 @@ export function AdminCrmView({
       return;
     }
     exportCsv(
-      'haru-support-tickets',
+      'vishu-support-tickets',
       ['ID', 'Date', 'Status', 'Name', 'Email', 'Order Ref', 'Subject', 'Message', 'Reply', 'Follow-up'],
       filteredTickets.map((t) => [
         t.id,
@@ -593,7 +595,7 @@ export function AdminCrmView({
       return;
     }
     exportCsv(
-      'haru-leads',
+      'vishu-leads',
       ['ID', 'Name', 'Email', 'Source', '18+ Confirmed', 'Unlocked Product', 'Date'],
       filteredLeads.map((l) => [
         l.id,
@@ -1044,22 +1046,20 @@ ${state.seoEntries.filter((s) => !s.noindex).map((s) => `  <url><loc>${s.canonic
                   <button
                     type="button"
                     onClick={() => setActiveCoupons(false)}
-                    className={`px-4 py-1.5 rounded-full text-xs font-medium border cursor-pointer transition-colors ${
-                      !activeCoupons
-                        ? 'bg-ink text-white border-ink'
-                        : 'bg-card border-line text-muted hover:text-ink'
-                    }`}
+                    className={`px-4 py-1.5 rounded-full text-xs font-medium border cursor-pointer transition-colors ${!activeCoupons
+                      ? 'bg-ink text-white border-ink'
+                      : 'bg-card border-line text-muted hover:text-ink'
+                      }`}
                   >
                     Products ({state.products.length})
                   </button>
                   <button
                     type="button"
                     onClick={() => setActiveCoupons(true)}
-                    className={`px-4 py-1.5 rounded-full text-xs font-medium border cursor-pointer transition-colors ${
-                      activeCoupons
-                        ? 'bg-ink text-white border-ink'
-                        : 'bg-card border-line text-muted hover:text-ink'
-                    }`}
+                    className={`px-4 py-1.5 rounded-full text-xs font-medium border cursor-pointer transition-colors ${activeCoupons
+                      ? 'bg-ink text-white border-ink'
+                      : 'bg-card border-line text-muted hover:text-ink'
+                      }`}
                   >
                     Coupons ({state.coupons.length})
                   </button>
@@ -1078,6 +1078,14 @@ ${state.seoEntries.filter((s) => !s.noindex).map((s) => `  <url><loc>${s.canonic
                       window.scrollTo({ top: 0, behavior: 'smooth' });
                     }}
                     onDuplicate={onDuplicateProduct}
+                    onToggleFree={(product) => {
+                      const nextFree = !product.isFree;
+                      if (nextFree) {
+                        setFreebieConfirmProduct(product);
+                        return;
+                      }
+                      onUpdateProduct(product.id, { isFree: false });
+                    }}
                     onDelete={onDeleteProduct}
                     onBulkAction={onBulkProducts}
                     onExportCsv={handleExportProductsList}
@@ -1254,11 +1262,10 @@ ${state.seoEntries.filter((s) => !s.noindex).map((s) => `  <url><loc>${s.canonic
                                     <button
                                       type="button"
                                       onClick={() => onSetWelcomeCoupon(c.code, !c.isWelcome)}
-                                      className={`px-2.5 py-1 rounded-full text-[11px] border cursor-pointer ${
-                                        c.isWelcome
-                                          ? 'bg-terracotta/15 border-terracotta/40 text-terracotta font-medium'
-                                          : 'bg-card border-line text-muted hover:text-ink'
-                                      }`}
+                                      className={`px-2.5 py-1 rounded-full text-[11px] border cursor-pointer ${c.isWelcome
+                                        ? 'bg-terracotta/15 border-terracotta/40 text-terracotta font-medium'
+                                        : 'bg-card border-line text-muted hover:text-ink'
+                                        }`}
                                     >
                                       {c.isWelcome ? 'Welcome ✓' : 'Set Welcome'}
                                     </button>
@@ -1266,9 +1273,8 @@ ${state.seoEntries.filter((s) => !s.noindex).map((s) => `  <url><loc>${s.canonic
                                   <button
                                     type="button"
                                     onClick={() => onToggleCoupon(c.code, !c.active)}
-                                    className={`px-2.5 py-1 rounded-full text-[11px] border cursor-pointer ${
-                                      c.active ? 'bg-sage/60 border-olive/30 text-olive' : 'bg-card border-line text-muted hover:text-ink'
-                                    }`}
+                                    className={`px-2.5 py-1 rounded-full text-[11px] border cursor-pointer ${c.active ? 'bg-sage/60 border-olive/30 text-olive' : 'bg-card border-line text-muted hover:text-ink'
+                                      }`}
                                   >
                                     {c.active ? 'Pause' : 'Enable'}
                                   </button>
@@ -1276,11 +1282,10 @@ ${state.seoEntries.filter((s) => !s.noindex).map((s) => `  <url><loc>${s.canonic
                                     type="button"
                                     onClick={() => askOrConfirm(`cpn-${c.code}`, () => onDeleteCoupon(c.code))}
                                     aria-label={`Delete coupon ${c.code}`}
-                                    className={`ml-auto px-2.5 py-1 rounded-full text-[11px] border cursor-pointer ${
-                                      confirmDeleteKey === `cpn-${c.code}`
-                                        ? 'bg-terracotta text-white border-terracotta'
-                                        : 'bg-card border-line text-terracotta hover:bg-blush/50'
-                                    }`}
+                                    className={`ml-auto px-2.5 py-1 rounded-full text-[11px] border cursor-pointer ${confirmDeleteKey === `cpn-${c.code}`
+                                      ? 'bg-terracotta text-white border-terracotta'
+                                      : 'bg-card border-line text-terracotta hover:bg-blush/50'
+                                      }`}
                                   >
                                     {confirmDeleteKey === `cpn-${c.code}` ? 'Confirm?' : 'Delete'}
                                   </button>
@@ -1316,9 +1321,8 @@ ${state.seoEntries.filter((s) => !s.noindex).map((s) => `  <url><loc>${s.canonic
                   key={f}
                   type="button"
                   onClick={() => setReviewFilter(f)}
-                  className={`px-3.5 py-1.5 rounded-full text-xs capitalize border cursor-pointer ${
-                    reviewFilter === f ? 'bg-terracotta text-white border-terracotta' : 'bg-card border-line text-muted hover:text-ink'
-                  }`}
+                  className={`px-3.5 py-1.5 rounded-full text-xs capitalize border cursor-pointer ${reviewFilter === f ? 'bg-terracotta text-white border-terracotta' : 'bg-card border-line text-muted hover:text-ink'
+                    }`}
                 >
                   {f}
                 </button>
@@ -1344,9 +1348,8 @@ ${state.seoEntries.filter((s) => !s.noindex).map((s) => `  <url><loc>${s.canonic
                       <button
                         type="button"
                         onClick={() => askOrConfirm(`rev-${review.id}`, () => onDeleteReview(product.id, review.id))}
-                        className={`px-3.5 py-1 rounded-full text-xs border cursor-pointer ${
-                          confirmDeleteKey === `rev-${review.id}` ? 'bg-terracotta text-white border-terracotta' : 'bg-card border-line text-terracotta'
-                        }`}
+                        className={`px-3.5 py-1 rounded-full text-xs border cursor-pointer ${confirmDeleteKey === `rev-${review.id}` ? 'bg-terracotta text-white border-terracotta' : 'bg-card border-line text-terracotta'
+                          }`}
                       >
                         {confirmDeleteKey === `rev-${review.id}` ? 'Confirm delete?' : 'Delete'}
                       </button>
@@ -1383,9 +1386,8 @@ ${state.seoEntries.filter((s) => !s.noindex).map((s) => `  <url><loc>${s.canonic
                     setOrderStatusFilter(pill.key);
                     setOrdersPage(1);
                   }}
-                  className={`rounded-2xl border px-3.5 py-2.5 text-left transition-all cursor-pointer ${pill.cls} ${
-                    orderStatusFilter === pill.key ? 'ring-2 ring-terracotta/30 shadow-xs' : 'opacity-85 hover:opacity-100'
-                  }`}
+                  className={`rounded-2xl border px-3.5 py-2.5 text-left transition-all cursor-pointer ${pill.cls} ${orderStatusFilter === pill.key ? 'ring-2 ring-terracotta/30 shadow-xs' : 'opacity-85 hover:opacity-100'
+                    }`}
                 >
                   <div className="text-[11px] font-medium opacity-80">{pill.label}</div>
                   <div className="text-lg font-semibold tabular-nums mt-0.5">{pill.count}</div>
@@ -1461,60 +1463,60 @@ ${state.seoEntries.filter((s) => !s.noindex).map((s) => `  <url><loc>${s.canonic
                   {filteredOrders
                     .slice((ordersPage - 1) * ordersPageSize, ordersPage * ordersPageSize)
                     .map((ord) => {
-                    const istTime = (() => {
-                      try {
-                        return new Date(ord.createdAt).toLocaleString('en-IN', {
-                          timeZone: 'Asia/Kolkata',
-                          day: '2-digit',
-                          month: 'short',
-                          year: 'numeric',
-                          hour: '2-digit',
-                          minute: '2-digit',
-                        });
-                      } catch {
-                        return formatShortDate(ord.createdAt);
-                      }
-                    })();
-                    const badgeStyle =
-                      ord.status === 'paid'
-                        ? 'bg-sage/65 text-olive border-olive/25'
-                        : ord.status === 'failed'
-                        ? 'bg-blush/90 text-terracotta border-terracotta/30'
-                        : ord.status === 'refunded'
-                        ? 'bg-cream text-muted border-line'
-                        : 'bg-soft-yellow/75 text-ink border-[#D8BE7A]';
-                    return (
-                    <tr key={ord.id} className="hover:bg-cream/35 transition-colors">
-                      <td className="px-4 py-3.5 tabular-nums">
-                        <div className="font-semibold text-ink">{ord.orderNumber}</div>
-                        <div className="text-[11px] text-muted mt-0.5">{istTime}</div>
-                      </td>
-                      <td className="px-4 py-3.5">
-                        <div className="font-medium text-ink">{ord.customerName}</div>
-                        <div className="text-[11px] text-muted">{ord.customerEmail}</div>
-                      </td>
-                      <td className="px-4 py-3.5">
-                        <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-cream border border-line text-[10px] font-semibold uppercase tracking-wide text-ink">
-                          {ord.paymentMethod || 'upi'}
-                        </span>
-                        <div className="text-[11px] text-muted mt-1 font-mono truncate max-w-[200px]">
-                          {ord.razorpayPaymentId || ord.razorpayOrderId || '—'}
-                        </div>
-                      </td>
-                      <td className="px-4 py-3.5">
-                        <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-semibold capitalize ${badgeStyle}`}>
-                          {ord.status}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3.5 text-right tabular-nums font-semibold text-ink">{formatINR(ord.total)}</td>
-                      <td className="px-4 py-3.5 text-right space-x-2 whitespace-nowrap">
-                        <button type="button" onClick={() => onViewInvoice(ord)} className="text-xs text-terracotta hover:underline cursor-pointer">Invoice</button>
-                        <button type="button" onClick={() => onResetDownloads(ord.id)} className="text-xs text-olive hover:underline cursor-pointer">Reset links</button>
-                        {ord.status === 'paid' && <button type="button" onClick={() => onRefundOrder(ord.id)} className="text-xs text-muted hover:text-terracotta cursor-pointer">Refund</button>}
-                      </td>
-                    </tr>
-                    );
-                  })}
+                      const istTime = (() => {
+                        try {
+                          return new Date(ord.createdAt).toLocaleString('en-IN', {
+                            timeZone: 'Asia/Kolkata',
+                            day: '2-digit',
+                            month: 'short',
+                            year: 'numeric',
+                            hour: '2-digit',
+                            minute: '2-digit',
+                          });
+                        } catch {
+                          return formatShortDate(ord.createdAt);
+                        }
+                      })();
+                      const badgeStyle =
+                        ord.status === 'paid'
+                          ? 'bg-sage/65 text-olive border-olive/25'
+                          : ord.status === 'failed'
+                            ? 'bg-blush/90 text-terracotta border-terracotta/30'
+                            : ord.status === 'refunded'
+                              ? 'bg-cream text-muted border-line'
+                              : 'bg-soft-yellow/75 text-ink border-[#D8BE7A]';
+                      return (
+                        <tr key={ord.id} className="hover:bg-cream/35 transition-colors">
+                          <td className="px-4 py-3.5 tabular-nums">
+                            <div className="font-semibold text-ink">{ord.orderNumber}</div>
+                            <div className="text-[11px] text-muted mt-0.5">{istTime}</div>
+                          </td>
+                          <td className="px-4 py-3.5">
+                            <div className="font-medium text-ink">{ord.customerName}</div>
+                            <div className="text-[11px] text-muted">{ord.customerEmail}</div>
+                          </td>
+                          <td className="px-4 py-3.5">
+                            <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-cream border border-line text-[10px] font-semibold uppercase tracking-wide text-ink">
+                              {ord.paymentMethod || 'upi'}
+                            </span>
+                            <div className="text-[11px] text-muted mt-1 font-mono truncate max-w-[200px]">
+                              {ord.razorpayPaymentId || ord.razorpayOrderId || '—'}
+                            </div>
+                          </td>
+                          <td className="px-4 py-3.5">
+                            <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-semibold capitalize ${badgeStyle}`}>
+                              {ord.status}
+                            </span>
+                          </td>
+                          <td className="px-4 py-3.5 text-right tabular-nums font-semibold text-ink">{formatINR(ord.total)}</td>
+                          <td className="px-4 py-3.5 text-right space-x-2 whitespace-nowrap">
+                            <button type="button" onClick={() => onViewInvoice(ord)} className="text-xs text-terracotta hover:underline cursor-pointer">Invoice</button>
+                            <button type="button" onClick={() => onResetDownloads(ord.id)} className="text-xs text-olive hover:underline cursor-pointer">Reset links</button>
+                            {ord.status === 'paid' && <button type="button" onClick={() => onRefundOrder(ord.id)} className="text-xs text-muted hover:text-terracotta cursor-pointer">Refund</button>}
+                          </td>
+                        </tr>
+                      );
+                    })}
                   {filteredOrders.length === 0 && (
                     <tr>
                       <td colSpan={6} className="px-4 py-8 text-center text-xs text-muted">No payment logs matching your filter yet.</td>
@@ -1578,68 +1580,67 @@ ${state.seoEntries.filter((s) => !s.noindex).map((s) => `  <url><loc>${s.canonic
               {filteredCustomers
                 .slice((crmPage - 1) * crmPageSize, crmPage * crmPageSize)
                 .map((cust) => {
-                const noteVal = noteDrafts[cust.id] ?? cust.notes;
-                const tagVal = tagDrafts[cust.id] ?? cust.tags.join(', ');
-                return (
-                  <div key={cust.id} className="rounded-2xl bg-card border border-line p-5 space-y-3 shadow-[var(--shadow-soft)]">
-                    <div className="flex justify-between gap-2">
-                      <div>
-                        <div className="font-display text-xl font-semibold text-ink">{cust.name}</div>
-                        <div className="text-xs text-muted">{cust.email} · Last active {cust.lastActive}</div>
+                  const noteVal = noteDrafts[cust.id] ?? cust.notes;
+                  const tagVal = tagDrafts[cust.id] ?? cust.tags.join(', ');
+                  return (
+                    <div key={cust.id} className="rounded-2xl bg-card border border-line p-5 space-y-3 shadow-[var(--shadow-soft)]">
+                      <div className="flex justify-between gap-2">
+                        <div>
+                          <div className="font-display text-xl font-semibold text-ink">{cust.name}</div>
+                          <div className="text-xs text-muted">{cust.email} · Last active {cust.lastActive}</div>
+                        </div>
+                        <div className="text-right">
+                          <div className="text-sm font-semibold tabular-nums">{formatINR(cust.lifetimeSpend)}</div>
+                          <div className="text-[11px] text-muted">{cust.ordersCount} orders</div>
+                        </div>
                       </div>
-                      <div className="text-right">
-                        <div className="text-sm font-semibold tabular-nums">{formatINR(cust.lifetimeSpend)}</div>
-                        <div className="text-[11px] text-muted">{cust.ordersCount} orders</div>
+                      <div className="flex flex-wrap items-center gap-2 text-xs">
+                        <select
+                          value={cust.segment}
+                          onChange={(e) => onUpdateCustomer(cust.id, { segment: e.target.value as CrmCustomer['segment'] })}
+                          className="rounded-full bg-cream border border-line px-3 py-1 text-xs"
+                        >
+                          {SEGMENT_OPTIONS.map((s) => <option key={s} value={s}>{s}</option>)}
+                        </select>
+                        <input
+                          value={tagVal}
+                          onChange={(e) => setTagDrafts((prev) => ({ ...prev, [cust.id]: e.target.value }))}
+                          placeholder="Tags (comma separated)"
+                          className="flex-1 min-w-[140px] rounded-full bg-cream border border-line px-3 py-1 text-xs"
+                        />
                       </div>
-                    </div>
-                    <div className="flex flex-wrap items-center gap-2 text-xs">
-                      <select
-                        value={cust.segment}
-                        onChange={(e) => onUpdateCustomer(cust.id, { segment: e.target.value as CrmCustomer['segment'] })}
-                        className="rounded-full bg-cream border border-line px-3 py-1 text-xs"
-                      >
-                        {SEGMENT_OPTIONS.map((s) => <option key={s} value={s}>{s}</option>)}
-                      </select>
-                      <input
-                        value={tagVal}
-                        onChange={(e) => setTagDrafts((prev) => ({ ...prev, [cust.id]: e.target.value }))}
-                        placeholder="Tags (comma separated)"
-                        className="flex-1 min-w-[140px] rounded-full bg-cream border border-line px-3 py-1 text-xs"
+                      <textarea
+                        rows={2}
+                        value={noteVal}
+                        onChange={(e) => setNoteDrafts((prev) => ({ ...prev, [cust.id]: e.target.value }))}
+                        placeholder="CRM notes…"
+                        className="w-full rounded-xl bg-cream border border-line px-3 py-2 text-xs"
                       />
+                      <div className="flex items-center justify-between gap-2">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            onUpdateCustomer(cust.id, {
+                              notes: noteVal,
+                              tags: tagVal.split(',').map((t) => t.trim()).filter(Boolean),
+                            });
+                          }}
+                          className="px-4 py-1.5 rounded-full bg-terracotta text-white text-xs font-medium cursor-pointer"
+                        >
+                          Save notes &amp; tags
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => askOrConfirm(`cust-${cust.id}`, () => onDeleteCustomer(cust.id))}
+                          className={`px-3 py-1.5 rounded-full text-xs border cursor-pointer ${confirmDeleteKey === `cust-${cust.id}` ? 'bg-terracotta text-white border-terracotta' : 'bg-card border-line text-muted hover:text-terracotta'
+                            }`}
+                        >
+                          {confirmDeleteKey === `cust-${cust.id}` ? 'Confirm?' : 'Remove'}
+                        </button>
+                      </div>
                     </div>
-                    <textarea
-                      rows={2}
-                      value={noteVal}
-                      onChange={(e) => setNoteDrafts((prev) => ({ ...prev, [cust.id]: e.target.value }))}
-                      placeholder="CRM notes…"
-                      className="w-full rounded-xl bg-cream border border-line px-3 py-2 text-xs"
-                    />
-                    <div className="flex items-center justify-between gap-2">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          onUpdateCustomer(cust.id, {
-                            notes: noteVal,
-                            tags: tagVal.split(',').map((t) => t.trim()).filter(Boolean),
-                          });
-                        }}
-                        className="px-4 py-1.5 rounded-full bg-terracotta text-white text-xs font-medium cursor-pointer"
-                      >
-                        Save notes &amp; tags
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => askOrConfirm(`cust-${cust.id}`, () => onDeleteCustomer(cust.id))}
-                        className={`px-3 py-1.5 rounded-full text-xs border cursor-pointer ${
-                          confirmDeleteKey === `cust-${cust.id}` ? 'bg-terracotta text-white border-terracotta' : 'bg-card border-line text-muted hover:text-terracotta'
-                        }`}
-                      >
-                        {confirmDeleteKey === `cust-${cust.id}` ? 'Confirm?' : 'Remove'}
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
+                  );
+                })}
               {filteredCustomers.length === 0 && (
                 <p className="text-sm text-muted col-span-full">No customers match your filter.</p>
               )}
@@ -1687,74 +1688,74 @@ ${state.seoEntries.filter((s) => !s.noindex).map((s) => `  <url><loc>${s.canonic
                 filteredTickets
                   .slice((ticketsPage - 1) * ticketsPageSize, ticketsPage * ticketsPageSize)
                   .map((tkt) => (
-                  <div key={tkt.id} className="rounded-2xl bg-card border border-line p-5 space-y-3 shadow-[var(--shadow-soft)]">
-                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                      <div>
-                        <span className="font-semibold text-sm text-ink">{tkt.subject}</span>
-                        <span className="block text-muted">{tkt.name} ({tkt.email}){tkt.orderRef ? ` · Ref: ${tkt.orderRef}` : ''} · {tkt.createdAt}</span>
+                    <div key={tkt.id} className="rounded-2xl bg-card border border-line p-5 space-y-3 shadow-[var(--shadow-soft)]">
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                        <div>
+                          <span className="font-semibold text-sm text-ink">{tkt.subject}</span>
+                          <span className="block text-muted">{tkt.name} ({tkt.email}){tkt.orderRef ? ` · Ref: ${tkt.orderRef}` : ''} · {tkt.createdAt}</span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <select
+                            value={tkt.status}
+                            onChange={(e) => onUpdateTicketStatus(tkt.id, e.target.value as SupportTicket['status'])}
+                            className="rounded-full bg-cream border border-line px-3 py-1 text-xs capitalize"
+                          >
+                            <option value="open">Open</option>
+                            <option value="replied">Replied</option>
+                            <option value="resolved">Resolved</option>
+                          </select>
+                          <button
+                            type="button"
+                            onClick={() => askOrConfirm(`tkt-${tkt.id}`, () => onDeleteTicket(tkt.id))}
+                            className="px-2.5 py-1 rounded-full text-xs text-terracotta hover:bg-blush/50 cursor-pointer"
+                          >
+                            {confirmDeleteKey === `tkt-${tkt.id}` ? 'Confirm?' : 'Delete'}
+                          </button>
+                        </div>
                       </div>
-                      <div className="flex items-center gap-2">
-                        <select
-                          value={tkt.status}
-                          onChange={(e) => onUpdateTicketStatus(tkt.id, e.target.value as SupportTicket['status'])}
-                          className="rounded-full bg-cream border border-line px-3 py-1 text-xs capitalize"
-                        >
-                          <option value="open">Open</option>
-                          <option value="replied">Replied</option>
-                          <option value="resolved">Resolved</option>
-                        </select>
+                      <p className="text-sm text-muted">{tkt.message}</p>
+                      {tkt.reply && (
+                        <div className="text-xs text-olive bg-cream rounded-xl p-3">
+                          <strong>Reply:</strong> {tkt.reply}
+                          {tkt.followUpDate && <span className="block text-muted mt-1">Follow-up: {tkt.followUpDate}</span>}
+                        </div>
+                      )}
+                      <div className="flex flex-wrap gap-2">
+                        <input
+                          value={replyDrafts[tkt.id] || ''}
+                          onChange={(e) => setReplyDrafts((p) => ({ ...p, [tkt.id]: e.target.value }))}
+                          placeholder="Write reply…"
+                          className="flex-1 min-w-[180px] rounded-full bg-cream border border-line px-4 py-1.5 text-xs"
+                        />
+                        <input
+                          type="date"
+                          value={followUpDrafts[tkt.id] || tkt.followUpDate || ''}
+                          onChange={(e) => setFollowUpDrafts((p) => ({ ...p, [tkt.id]: e.target.value }))}
+                          className="rounded-full bg-cream border border-line px-3 py-1.5 text-xs"
+                        />
                         <button
                           type="button"
-                          onClick={() => askOrConfirm(`tkt-${tkt.id}`, () => onDeleteTicket(tkt.id))}
-                          className="px-2.5 py-1 rounded-full text-xs text-terracotta hover:bg-blush/50 cursor-pointer"
+                          onClick={async () => {
+                            const v = replyDrafts[tkt.id]?.trim();
+                            if (!v) {
+                              showAppToast('Write a reply message before sending.', {
+                                tone: 'warning',
+                                title: 'Empty reply',
+                              });
+                              return;
+                            }
+                            const ok = await onReplyTicket(tkt.id, v, 'replied', followUpDrafts[tkt.id] || undefined);
+                            if (ok) {
+                              setReplyDrafts((p) => ({ ...p, [tkt.id]: '' }));
+                            }
+                          }}
+                          className="px-4 py-1.5 rounded-full bg-terracotta text-white text-xs cursor-pointer"
                         >
-                          {confirmDeleteKey === `tkt-${tkt.id}` ? 'Confirm?' : 'Delete'}
+                          Send reply
                         </button>
                       </div>
                     </div>
-                    <p className="text-sm text-muted">{tkt.message}</p>
-                    {tkt.reply && (
-                      <div className="text-xs text-olive bg-cream rounded-xl p-3">
-                        <strong>Reply:</strong> {tkt.reply}
-                        {tkt.followUpDate && <span className="block text-muted mt-1">Follow-up: {tkt.followUpDate}</span>}
-                      </div>
-                    )}
-                    <div className="flex flex-wrap gap-2">
-                      <input
-                        value={replyDrafts[tkt.id] || ''}
-                        onChange={(e) => setReplyDrafts((p) => ({ ...p, [tkt.id]: e.target.value }))}
-                        placeholder="Write reply…"
-                        className="flex-1 min-w-[180px] rounded-full bg-cream border border-line px-4 py-1.5 text-xs"
-                      />
-                      <input
-                        type="date"
-                        value={followUpDrafts[tkt.id] || tkt.followUpDate || ''}
-                        onChange={(e) => setFollowUpDrafts((p) => ({ ...p, [tkt.id]: e.target.value }))}
-                        className="rounded-full bg-cream border border-line px-3 py-1.5 text-xs"
-                      />
-                      <button
-                        type="button"
-                        onClick={async () => {
-                          const v = replyDrafts[tkt.id]?.trim();
-                          if (!v) {
-                            showAppToast('Write a reply message before sending.', {
-                              tone: 'warning',
-                              title: 'Empty reply',
-                            });
-                            return;
-                          }
-                          const ok = await onReplyTicket(tkt.id, v, 'replied', followUpDrafts[tkt.id] || undefined);
-                          if (ok) {
-                            setReplyDrafts((p) => ({ ...p, [tkt.id]: '' }));
-                          }
-                        }}
-                        className="px-4 py-1.5 rounded-full bg-terracotta text-white text-xs cursor-pointer"
-                      >
-                        Send reply
-                      </button>
-                    </div>
-                  </div>
-                ))
+                  ))
               )}
               <AdminPagination
                 totalItems={filteredTickets.length}
@@ -1782,21 +1783,21 @@ ${state.seoEntries.filter((s) => !s.noindex).map((s) => `  <url><loc>${s.canonic
                     {filteredLeads
                       .slice((leadsPage - 1) * leadsPageSize, leadsPage * leadsPageSize)
                       .map((l) => (
-                      <tr key={l.id}>
-                        <td className="px-4 py-2.5"><span className="font-medium text-ink">{l.name}</span> <span className="block text-muted">{l.email}</span></td>
-                        <td className="px-4 py-2.5 text-muted">{l.source}{l.unlockedProduct ? ` · ${l.unlockedProduct}` : ''}</td>
-                        <td className="px-4 py-2.5 text-muted tabular-nums">{l.createdAt}</td>
-                        <td className="px-4 py-2.5 text-right">
-                          <button
-                            type="button"
-                            onClick={() => askOrConfirm(`lead-${l.id}`, () => onDeleteLead(l.id))}
-                            className="text-terracotta hover:underline cursor-pointer"
-                          >
-                            {confirmDeleteKey === `lead-${l.id}` ? 'Confirm?' : 'Remove'}
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
+                        <tr key={l.id}>
+                          <td className="px-4 py-2.5"><span className="font-medium text-ink">{l.name}</span> <span className="block text-muted">{l.email}</span></td>
+                          <td className="px-4 py-2.5 text-muted">{l.source}{l.unlockedProduct ? ` · ${l.unlockedProduct}` : ''}</td>
+                          <td className="px-4 py-2.5 text-muted tabular-nums">{l.createdAt}</td>
+                          <td className="px-4 py-2.5 text-right">
+                            <button
+                              type="button"
+                              onClick={() => askOrConfirm(`lead-${l.id}`, () => onDeleteLead(l.id))}
+                              className="text-terracotta hover:underline cursor-pointer"
+                            >
+                              {confirmDeleteKey === `lead-${l.id}` ? 'Confirm?' : 'Remove'}
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
                     {filteredLeads.length === 0 && (
                       <tr><td colSpan={4} className="px-4 py-6 text-center text-muted">No leads yet.</td></tr>
                     )}
@@ -1825,15 +1826,15 @@ ${state.seoEntries.filter((s) => !s.noindex).map((s) => `  <url><loc>${s.canonic
               state.emailLogs
                 .slice((emailsPage - 1) * emailsPageSize, emailsPage * emailsPageSize)
                 .map((eml) => (
-                <div key={eml.id} className="rounded-2xl bg-card border border-line p-4 space-y-1 text-xs shadow-[var(--shadow-soft)]">
-                  <div className="flex justify-between font-medium text-ink">
-                    <span>{eml.subject}</span>
-                    <span className="text-muted tabular-nums">{eml.sentAt}</span>
+                  <div key={eml.id} className="rounded-2xl bg-card border border-line p-4 space-y-1 text-xs shadow-[var(--shadow-soft)]">
+                    <div className="flex justify-between font-medium text-ink">
+                      <span>{eml.subject}</span>
+                      <span className="text-muted tabular-nums">{eml.sentAt}</span>
+                    </div>
+                    <div className="text-terracotta">To: {eml.to} · {eml.category}</div>
+                    <p className="text-muted">{eml.bodyPreview}</p>
                   </div>
-                  <div className="text-terracotta">To: {eml.to} · {eml.category}</div>
-                  <p className="text-muted">{eml.bodyPreview}</p>
-                </div>
-              ))
+                ))
             )}
             <AdminPagination
               totalItems={state.emailLogs.length}
@@ -1865,9 +1866,8 @@ ${state.seoEntries.filter((s) => !s.noindex).map((s) => `  <url><loc>${s.canonic
                   <button
                     type="button"
                     onClick={() => onUpdateSettings({ showAdminFooterLink: !footerAdminVisible })}
-                    className={`px-4 py-1.5 rounded-full text-xs font-medium cursor-pointer transition-colors ${
-                      footerAdminVisible ? 'bg-olive text-white' : 'bg-card border border-line text-muted'
-                    }`}
+                    className={`px-4 py-1.5 rounded-full text-xs font-medium cursor-pointer transition-colors ${footerAdminVisible ? 'bg-olive text-white' : 'bg-card border border-line text-muted'
+                      }`}
                   >
                     {footerAdminVisible ? 'Visible in Footer' : 'Hidden'}
                   </button>
@@ -1892,9 +1892,8 @@ ${state.seoEntries.filter((s) => !s.noindex).map((s) => `  <url><loc>${s.canonic
                   <button
                     type="button"
                     onClick={() => onUpdateSettings({ announcementEnabled: !state.settings.announcementEnabled })}
-                    className={`px-4 py-1.5 rounded-full text-xs font-medium cursor-pointer ${
-                      state.settings.announcementEnabled ? 'bg-terracotta text-white' : 'bg-card border border-line text-muted'
-                    }`}
+                    className={`px-4 py-1.5 rounded-full text-xs font-medium cursor-pointer ${state.settings.announcementEnabled ? 'bg-terracotta text-white' : 'bg-card border border-line text-muted'
+                      }`}
                   >
                     {state.settings.announcementEnabled ? 'Enabled' : 'Hidden'}
                   </button>
@@ -2018,66 +2017,65 @@ ${state.seoEntries.filter((s) => !s.noindex).map((s) => `  <url><loc>${s.canonic
             {state.seoEntries
               .slice((seoPage - 1) * seoPageSize, seoPage * seoPageSize)
               .map((seo) => {
-              const draft = seoDrafts[seo.id] ?? {
-                metaTitle: seo.metaTitle,
-                metaDescription: seo.metaDescription,
-                canonicalUrl: seo.canonicalUrl,
-              };
-              const isDirty =
-                draft.metaTitle !== seo.metaTitle ||
-                draft.metaDescription !== seo.metaDescription ||
-                draft.canonicalUrl !== seo.canonicalUrl;
-              return (
-                <div key={seo.id} className="rounded-2xl bg-card border border-line p-5 space-y-2.5 shadow-[var(--shadow-soft)]">
-                  <div className="flex justify-between items-center text-xs">
-                    <span className="font-semibold text-ink">{seo.pageKey}</span>
-                    <span className={seo.noindex ? 'text-terracotta' : 'text-olive'}>{seo.noindex ? 'noindex, nofollow' : `Schema: ${seo.schemaType}`}</span>
+                const draft = seoDrafts[seo.id] ?? {
+                  metaTitle: seo.metaTitle,
+                  metaDescription: seo.metaDescription,
+                  canonicalUrl: seo.canonicalUrl,
+                };
+                const isDirty =
+                  draft.metaTitle !== seo.metaTitle ||
+                  draft.metaDescription !== seo.metaDescription ||
+                  draft.canonicalUrl !== seo.canonicalUrl;
+                return (
+                  <div key={seo.id} className="rounded-2xl bg-card border border-line p-5 space-y-2.5 shadow-[var(--shadow-soft)]">
+                    <div className="flex justify-between items-center text-xs">
+                      <span className="font-semibold text-ink">{seo.pageKey}</span>
+                      <span className={seo.noindex ? 'text-terracotta' : 'text-olive'}>{seo.noindex ? 'noindex, nofollow' : `Schema: ${seo.schemaType}`}</span>
+                    </div>
+                    <input
+                      value={draft.metaTitle}
+                      onChange={(e) =>
+                        setSeoDrafts((prev) => ({ ...prev, [seo.id]: { ...draft, metaTitle: e.target.value } }))
+                      }
+                      placeholder="Meta title"
+                      className="w-full rounded-xl bg-cream border border-line px-3 py-1.5 text-xs"
+                    />
+                    <textarea
+                      rows={2}
+                      value={draft.metaDescription}
+                      onChange={(e) =>
+                        setSeoDrafts((prev) => ({ ...prev, [seo.id]: { ...draft, metaDescription: e.target.value } }))
+                      }
+                      placeholder="Meta description"
+                      className="w-full rounded-xl bg-cream border border-line px-3 py-1.5 text-xs"
+                    />
+                    <div className="flex items-center justify-end gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (!draft.metaTitle.trim()) {
+                            showAppToast('Enter a meta title before saving SEO settings.', {
+                              tone: 'warning',
+                              title: 'Meta title required',
+                            });
+                            return;
+                          }
+                          onUpdateSeo(
+                            seo.id,
+                            draft.metaTitle.trim(),
+                            draft.metaDescription.trim(),
+                            draft.canonicalUrl.trim()
+                          );
+                        }}
+                        className={`px-4 py-1.5 rounded-full text-xs font-medium cursor-pointer transition-colors ${isDirty ? 'bg-terracotta text-white hover:bg-terracotta-dark' : 'bg-cream border border-line text-ink hover:border-terracotta'
+                          }`}
+                      >
+                        Save metadata
+                      </button>
+                    </div>
                   </div>
-                  <input
-                    value={draft.metaTitle}
-                    onChange={(e) =>
-                      setSeoDrafts((prev) => ({ ...prev, [seo.id]: { ...draft, metaTitle: e.target.value } }))
-                    }
-                    placeholder="Meta title"
-                    className="w-full rounded-xl bg-cream border border-line px-3 py-1.5 text-xs"
-                  />
-                  <textarea
-                    rows={2}
-                    value={draft.metaDescription}
-                    onChange={(e) =>
-                      setSeoDrafts((prev) => ({ ...prev, [seo.id]: { ...draft, metaDescription: e.target.value } }))
-                    }
-                    placeholder="Meta description"
-                    className="w-full rounded-xl bg-cream border border-line px-3 py-1.5 text-xs"
-                  />
-                  <div className="flex items-center justify-end gap-2">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        if (!draft.metaTitle.trim()) {
-                          showAppToast('Enter a meta title before saving SEO settings.', {
-                            tone: 'warning',
-                            title: 'Meta title required',
-                          });
-                          return;
-                        }
-                        onUpdateSeo(
-                          seo.id,
-                          draft.metaTitle.trim(),
-                          draft.metaDescription.trim(),
-                          draft.canonicalUrl.trim()
-                        );
-                      }}
-                      className={`px-4 py-1.5 rounded-full text-xs font-medium cursor-pointer transition-colors ${
-                        isDirty ? 'bg-terracotta text-white hover:bg-terracotta-dark' : 'bg-cream border border-line text-ink hover:border-terracotta'
-                      }`}
-                    >
-                      Save metadata
-                    </button>
-                  </div>
-                </div>
-              );
-            })}
+                );
+              })}
             <AdminPagination
               totalItems={state.seoEntries.length}
               page={seoPage}
@@ -2151,11 +2149,11 @@ ${state.seoEntries.filter((s) => !s.noindex).map((s) => `  <url><loc>${s.canonic
                 state.deletionRequests
                   .slice((deletionsPage - 1) * deletionsPageSize, deletionsPage * deletionsPageSize)
                   .map((d) => (
-                  <div key={d.id} className="rounded-xl bg-cream border border-line p-3 text-xs space-y-1">
-                    <div className="font-medium text-ink">{d.name} ({d.email})</div>
-                    <div className="text-muted">{d.reason} · {d.requestedAt}</div>
-                  </div>
-                ))
+                    <div key={d.id} className="rounded-xl bg-cream border border-line p-3 text-xs space-y-1">
+                      <div className="font-medium text-ink">{d.name} ({d.email})</div>
+                      <div className="text-muted">{d.reason} · {d.requestedAt}</div>
+                    </div>
+                  ))
               )}
               <AdminPagination
                 totalItems={state.deletionRequests.length}
@@ -2187,6 +2185,7 @@ ${state.seoEntries.filter((s) => !s.noindex).map((s) => `  <url><loc>${s.canonic
         {tab === 'blog' && (
           <AdminBlogPanel
             posts={state.posts}
+            products={state.products}
             onCreatePost={onCreatePost}
             onUpdatePost={onUpdatePost}
             onDeletePost={onDeletePost}
@@ -2220,11 +2219,10 @@ ${state.seoEntries.filter((s) => !s.noindex).map((s) => `  <url><loc>${s.canonic
                     role="tab"
                     aria-selected={active}
                     onClick={() => setBlueprintPhaseFilter(p)}
-                    className={`px-3.5 py-1.5 rounded-full text-xs font-medium border transition-colors cursor-pointer ${
-                      active
-                        ? 'bg-terracotta text-white border-terracotta'
-                        : 'bg-card text-muted border-line hover:text-ink'
-                    }`}
+                    className={`px-3.5 py-1.5 rounded-full text-xs font-medium border transition-colors cursor-pointer ${active
+                      ? 'bg-terracotta text-white border-terracotta'
+                      : 'bg-card text-muted border-line hover:text-ink'
+                      }`}
                   >
                     {p === 'all' ? `All (${count})` : `Phase ${p} (${count})`}
                   </button>
@@ -2256,6 +2254,63 @@ ${state.seoEntries.filter((s) => !s.noindex).map((s) => `  <url><loc>${s.canonic
           </div>
         )}
       </main>
+
+      {/* Cute Theme-Based Freebie Confirmation Modal */}
+      {freebieConfirmProduct && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Confirm make product freebie"
+          className="fixed inset-0 z-[130] flex items-center justify-center p-4 bg-ink/45 backdrop-blur-[3px] animate-fade-soft"
+          onClick={() => setFreebieConfirmProduct(null)}
+        >
+          <div
+            className="relative w-full max-w-md rounded-[30px] bg-card border border-line shadow-[0_24px_70px_rgba(61,48,40,0.22)] p-6 sm:p-7 text-center space-y-4 overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="pointer-events-none absolute -top-10 -left-10 w-28 h-28 rounded-full bg-blush/60 blur-2xl" />
+            <div className="pointer-events-none absolute -bottom-10 -right-10 w-28 h-28 rounded-full bg-sage/60 blur-2xl" />
+
+            <div className="relative flex items-end justify-center gap-1">
+              <CuteSticker kind="butterfly" size={30} fluttering className="-rotate-12 mb-3" />
+              <CuteSticker kind="panda" size={72} className="drop-shadow-sm" />
+              <CuteSticker kind="cat" size={30} className="rotate-12 mb-3" />
+            </div>
+
+            <div className="relative space-y-1.5">
+              <p className="font-script text-2xl text-rose leading-none">a sweet little gift</p>
+              <h3 className="font-display text-2xl font-semibold text-ink">Make this a Freebie?</h3>
+            </div>
+
+            <div className="relative rounded-2xl bg-cream/80 border border-dashed border-line p-4 text-xs space-y-1.5 text-left">
+              <div className="font-semibold text-ink text-sm">{freebieConfirmProduct.title}</div>
+              <p className="text-muted leading-relaxed">
+                Its normal price (<strong className="text-ink tabular-nums">₹{freebieConfirmProduct.price}</strong>) stays safely saved and returns automatically whenever you switch Freebie off.
+              </p>
+            </div>
+
+            <div className="relative flex items-center gap-2.5 pt-1">
+              <button
+                type="button"
+                onClick={() => setFreebieConfirmProduct(null)}
+                className="flex-1 py-2.5 rounded-full bg-cream border border-line text-xs font-medium text-ink hover:border-terracotta cursor-pointer"
+              >
+                Keep Paid
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  onUpdateProduct(freebieConfirmProduct.id, { isFree: true });
+                  setFreebieConfirmProduct(null);
+                }}
+                className="flex-1 py-2.5 rounded-full bg-terracotta text-white text-xs font-semibold hover:bg-terracotta-dark transition-colors shadow-sm cursor-pointer"
+              >
+                Yes, make it Free!
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

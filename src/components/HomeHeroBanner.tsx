@@ -1,20 +1,21 @@
-import { useMemo, useState } from 'react';
+import { TouchEvent, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowRight,
-  BookOpen,
-  ChevronDown,
-  Download,
-  Eye,
-  Heart,
-  ShieldCheck,
-  Sparkles,
+  ChevronLeft,
+  ChevronRight,
+  Pause,
+  Play,
 } from 'lucide-react';
-import { HeroBannerSettings, Product, ProductPreviewPage, RouteView } from '../types';
+import {
+  HeroBannerSettings,
+  HeroSlide,
+  HeroStickerKey,
+  Product,
+  RouteView,
+} from '../types';
 import { resolveMediaUrl } from '../utils/apiBase';
-import { getSoftBgForIndex } from '../utils/theme';
-import { StationeryArt } from './StationeryArt';
-import { CuteSticker, CuteStickerKind, WashiTapeStrip } from './CuteStickers';
-import { BookFlipPreviewModal } from './BookFlipPreviewModal';
+import { CuteSticker, WashiTapeStrip } from './CuteStickers';
+import { useDelayedVisible } from './Skeletons';
 
 interface HomeHeroBannerProps {
   banner?: HeroBannerSettings;
@@ -22,7 +23,196 @@ interface HomeHeroBannerProps {
   heroTitle: string;
   heroSubtitle: string;
   tagline: string;
+  loading?: boolean;
   onNavigate: (view: RouteView, extra?: { category?: string; productSlug?: string }) => void;
+}
+
+interface DynamicPolaroidFrameProps {
+  src: string;
+  alt: string;
+  eager?: boolean;
+  highPriority?: boolean;
+  catalogLoading?: boolean;
+  tiltDeg: number;
+  positionClass: string;
+  maxWidthClass: string;
+  maxHeightClass: string;
+  stickerKind: 'bow' | 'sparkle';
+  tapeTone: 'soft-1' | 'soft-3';
+}
+
+/**
+ * Tilted white photo frame that adapts its width & height strictly to the image's natural ratio
+ * within clean max bounds. Shows a cute pastel skeleton + washi tape + sticker when loading or missing.
+ */
+function DynamicPolaroidFrame({
+  src,
+  alt,
+  eager = false,
+  highPriority = false,
+  catalogLoading = false,
+  tiltDeg,
+  positionClass,
+  maxWidthClass,
+  maxHeightClass,
+  stickerKind,
+  tapeTone,
+}: DynamicPolaroidFrameProps) {
+  const [loaded, setLoaded] = useState(false);
+  const [errored, setErrored] = useState(false);
+
+  useEffect(() => {
+    setLoaded(false);
+    setErrored(false);
+  }, [src]);
+
+  const showPlaceholder = catalogLoading || !src || errored || !loaded;
+
+  return (
+    <div
+      className={`absolute ${positionClass} ${maxWidthClass} bg-white p-2.5 sm:p-3 rounded-[16px] border border-border-token/80 shadow-[0_20px_42px_-12px_rgba(61,48,40,0.2)] transition-transform duration-300 hover:scale-[1.03] motion-reduce:transition-none`}
+      style={{ transform: `rotate(${tiltDeg}deg)` }}
+    >
+      {/* Cute washi tape accent holding the polaroid frame */}
+      <WashiTapeStrip
+        pattern={stickerKind === 'bow' ? 'striped' : 'dotted'}
+        tone={tapeTone}
+        className="absolute -top-2.5 left-1/2 -translate-x-1/2 w-16 sm:w-20 rotate-[-2deg] z-20"
+      />
+
+      {/* Tiny corner sticker */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none select-none absolute -bottom-3 -right-3 z-20 drop-shadow-sm"
+      >
+        <CuteSticker kind={stickerKind} size={28} />
+      </div>
+
+      {/* Dynamic aspect-ratio image stage */}
+      <div className="relative rounded-[10px] overflow-hidden bg-background/60 flex items-center justify-center">
+        {src && !errored && (
+          <img
+            src={resolveMediaUrl(src)}
+            alt={alt}
+            loading={eager ? 'eager' : 'lazy'}
+            fetchPriority={highPriority ? 'high' : 'auto'}
+            draggable={false}
+            onLoad={() => setLoaded(true)}
+            onError={() => setErrored(true)}
+            className={`block w-auto h-auto max-w-full ${maxHeightClass} rounded-[10px] transition-opacity duration-300 ${
+              loaded && !catalogLoading ? 'opacity-100' : 'opacity-0 absolute inset-0 m-auto'
+            }`}
+          />
+        )}
+
+        {showPlaceholder && (
+          <div
+            role="status"
+            aria-busy="true"
+            aria-label="Loading featured image"
+            className="w-[180px] sm:w-[220px] h-[220px] sm:h-[260px] rounded-[10px] vishu-skeleton flex flex-col items-center justify-center gap-2.5 p-4"
+          >
+            <span className="sr-only">Loading featured image</span>
+            <CuteSticker kind={stickerKind === 'bow' ? 'bunny' : 'planner'} size={52} className="opacity-85" />
+            <div aria-hidden="true" className="w-20 h-2.5 rounded-full bg-white/75" />
+            <div aria-hidden="true" className="w-14 h-2 rounded-full bg-white/60" />
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+const STICKER_SLOTS: Array<{
+  className: string;
+  size: number;
+  rot: string;
+  mobileShow?: boolean;
+}> = [
+  { className: 'top-6 left-5 sm:top-8 sm:left-8', size: 46, rot: '-10deg', mobileShow: true },
+  { className: 'bottom-10 left-8 hidden sm:block', size: 42, rot: '8deg' },
+  { className: 'top-10 right-[44%] hidden md:block', size: 38, rot: '12deg' },
+  { className: 'bottom-8 right-6 sm:right-10', size: 44, rot: '-8deg', mobileShow: true },
+  { className: 'top-7 right-6 hidden sm:block', size: 36, rot: '14deg' },
+  { className: 'bottom-16 left-[40%] hidden lg:block', size: 34, rot: '-12deg' },
+];
+
+function isSlideActiveNow(slide: HeroSlide): boolean {
+  if (!slide.enabled || slide.status !== 'published') return false;
+  const now = Date.now();
+  if (slide.startAt) {
+    const start = Date.parse(slide.startAt);
+    if (!Number.isNaN(start) && now < start) return false;
+  }
+  if (slide.endAt) {
+    const end = Date.parse(slide.endAt);
+    if (!Number.isNaN(end) && now > end) return false;
+  }
+  return true;
+}
+
+function bgStyleForToken(token?: HeroSlide['backgroundToken']): string {
+  switch (token) {
+    case 'soft-1':
+      return 'var(--theme-soft-1)';
+    case 'soft-2':
+      return 'var(--theme-soft-2)';
+    case 'soft-3':
+      return 'var(--theme-soft-3)';
+    case 'soft-4':
+      return 'var(--theme-soft-4)';
+    case 'surface':
+      return 'var(--theme-surface)';
+    default:
+      return 'var(--theme-background)';
+  }
+}
+
+export function buildDefaultHeroSlide(
+  banner: HeroBannerSettings | undefined,
+  products: Product[],
+  heroTitle: string,
+  heroSubtitle: string,
+  tagline: string
+): HeroSlide {
+  const published = products.filter((p) => p.active && p.publishStatus === 'published');
+  const pinned = (banner?.productIds || [])
+    .map((id) => published.find((p) => p.id === id))
+    .filter((p): p is Product => Boolean(p));
+  const front = pinned[0] || published[0];
+  const back = pinned[1] || published[1] || front;
+
+  const combinedHeadline = [banner?.line1, banner?.line2Accent, banner?.line3]
+    .filter(Boolean)
+    .join(' ')
+    .trim();
+
+  return {
+    id: 'default-slide-1',
+    topic: 'collection',
+    status: 'published',
+    enabled: true,
+    eyebrow: banner?.badgeText || tagline || 'Digital Stationery',
+    headline: combinedHeadline || heroTitle || 'Little paper joys for calmer, lovelier days.',
+    subtitle:
+      banner?.subtitle ||
+      heroSubtitle ||
+      "Cute digital planners, 2027 calendars, kids' learning printables and e-books. Instant PDF download.",
+    ctaLabel: banner?.ctaLabel || 'Shop 2027 Collection',
+    ctaUrl: '/shop',
+    linkedProductId: front?.id,
+    frontImage: {
+      url: front?.imageUrl || '',
+      alt: front?.imageAlt || front?.title || 'Featured Vishu eStore printable',
+    },
+    backImage: {
+      url: back?.imageUrl || '',
+      alt: back?.imageAlt || back?.title || 'Vishu eStore collection preview',
+    },
+    backgroundToken: 'soft-1',
+    textToken: 'text',
+    stickerSet: ['flower', 'sparkle', 'bow', 'bunny', 'pencil', 'sticky-note'],
+  };
 }
 
 export function HomeHeroBanner({
@@ -31,414 +221,268 @@ export function HomeHeroBanner({
   heroTitle,
   heroSubtitle,
   tagline,
+  loading = false,
   onNavigate,
 }: HomeHeroBannerProps) {
-  // Resolve up to 5 admin-chosen products in exact order; fall back cleanly to published products
-  const published = products.filter((p) => p.active && p.publishStatus === 'published' && !p.isFree);
-  const chosenIds = banner?.productIds || [];
-  const chosenProducts = chosenIds
-    .map((id) => products.find((p) => p.id === id))
-    .filter((p): p is Product => Boolean(p))
-    .slice(0, 5);
-  const showcaseProducts = chosenProducts.length > 0 ? chosenProducts : published.slice(0, 5);
+  const showDelayedLoading = useDelayedVisible(loading, 200);
+  const slides = useMemo<HeroSlide[]>(() => {
+    const configured = (banner?.slides || []).filter(isSlideActiveNow);
+    if (configured.length > 0) return configured;
+    return [buildDefaultHeroSlide(banner, products, heroTitle, heroSubtitle, tagline)];
+  }, [banner, products, heroTitle, heroSubtitle, tagline]);
 
-  // Split existing heroTitle cleanly into 3 lines if admin hasn't overridden individual lines
-  const words = (heroTitle || 'Little paper joys for calmer, lovelier days.').trim().split(/\s+/);
-  const defaultLine1 = words.slice(0, 2).join(' ');
-  const defaultLine2 = words.slice(2, Math.max(4, Math.ceil(words.length * 0.65))).join(' ');
-  const defaultLine3 = words.slice(Math.max(4, Math.ceil(words.length * 0.65))).join(' ');
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const [hoverPaused, setHoverPaused] = useState(false);
+  const [hiddenPaused, setHiddenPaused] = useState(false);
+  const touchStartX = useRef<number | null>(null);
 
-  const line1 = banner?.line1 || defaultLine1;
-  const line2 = banner?.line2Accent || defaultLine2;
-  const line3 = banner?.line3 || defaultLine3;
-  const badge = banner?.badgeText || tagline || 'Digital Stationery';
-  const subtitle = banner?.subtitle || heroSubtitle;
-  const ctaLabel = banner?.ctaLabel || 'Shop 2027 Collection';
-  const linkLabel = banner?.linkLabel || 'Explore Kids Learning';
-  const stickerText = banner?.stickerText || '';
+  const safeIndex = activeIndex % Math.max(1, slides.length);
+  const slide = slides[safeIndex];
+  const hasMultiple = slides.length > 1;
 
-  // Interactive Trust Strip state
-  const [activeTrustIdx, setActiveTrustIdx] = useState<number | null>(null);
-  const [hoveredTrustIdx, setHoveredTrustIdx] = useState<number | null>(null);
-  const [trustPopKey, setTrustPopKey] = useState(0);
-  const [butterflyFlutter, setButterflyFlutter] = useState(false);
-  const [previewOpen, setPreviewOpen] = useState(false);
+  // Resolve optional linked product (published only)
+  const linkedProduct = slide?.linkedProductId
+    ? products.find((p) => p.id === slide.linkedProductId && p.active && p.publishStatus === 'published')
+    : undefined;
 
-  const previewProduct = showcaseProducts[0] || products[0];
-  const previewPages: ProductPreviewPage[] = useMemo(() => {
-    if (!previewProduct) return [];
-    if (previewProduct.previewPages && previewProduct.previewPages.length > 0) {
-      return previewProduct.previewPages;
+  const frontUrl = slide?.frontImage?.url || linkedProduct?.imageUrl || '';
+  const frontAlt = slide?.frontImage?.alt || linkedProduct?.imageAlt || linkedProduct?.title || slide?.headline || 'Featured product';
+  const backUrl = slide?.backImage?.url || '';
+  const backAlt = slide?.backImage?.alt || slide?.headline || 'Collection preview';
+
+  // Pause autoplay when tab is hidden
+  useEffect(() => {
+    const onVis = () => setHiddenPaused(document.hidden);
+    document.addEventListener('visibilitychange', onVis);
+    return () => document.removeEventListener('visibilitychange', onVis);
+  }, []);
+
+  // 6s autoplay
+  useEffect(() => {
+    if (!hasMultiple || paused || hoverPaused || hiddenPaused) return;
+    const timer = window.setInterval(() => {
+      setActiveIndex((prev) => (prev + 1) % slides.length);
+    }, 6000);
+    return () => window.clearInterval(timer);
+  }, [hasMultiple, paused, hoverPaused, hiddenPaused, slides.length]);
+
+  const goPrev = () => setActiveIndex((prev) => (prev - 1 + slides.length) % slides.length);
+  const goNext = () => setActiveIndex((prev) => (prev + 1) % slides.length);
+
+  const handleTouchStart = (e: TouchEvent<HTMLElement>) => {
+    touchStartX.current = e.touches[0]?.clientX ?? null;
+  };
+  const handleTouchEnd = (e: TouchEvent<HTMLElement>) => {
+    if (touchStartX.current == null || !hasMultiple) return;
+    const delta = (e.changedTouches[0]?.clientX ?? touchStartX.current) - touchStartX.current;
+    touchStartX.current = null;
+    if (Math.abs(delta) > 48) {
+      if (delta > 0) goPrev();
+      else goNext();
     }
-    return [
-      {
-        label: 'Cover',
-        imageUrl: previewProduct.imageUrl,
-        art: previewProduct.art,
-        caption: previewProduct.subtitle,
-      },
-    ];
-  }, [previewProduct]);
-
-  const trustItems: Array<{
-    key: string;
-    title: string;
-    subtitle: string;
-    detail: string;
-    actionLabel: string;
-    tone: 'soft-1' | 'soft-2' | 'soft-3';
-    sticker: CuteStickerKind;
-    Icon: typeof Download;
-    onAction: () => void;
-  }> = [
-    {
-      key: 'instant',
-      title: 'Instant download',
-      subtitle: 'PDF links open right after payment',
-      detail:
-        'As soon as your order clears, private PDF download links appear in your account orders so you can print on A4/US Letter or import into your tablet.',
-      actionLabel: 'Open My Orders',
-      tone: 'soft-1',
-      sticker: 'panda',
-      Icon: Download,
-      onAction: () => onNavigate('account'),
-    },
-    {
-      key: 'secure',
-      title: 'Secure payment',
-      subtitle: 'Server-verified INR checkout',
-      detail:
-        'Every order total is verified on the server in INR before payment completes, with clean downloadable invoices kept safely with your purchase.',
-      actionLabel: 'Browse Editions',
-      tone: 'soft-2',
-      sticker: 'cat',
-      Icon: ShieldCheck,
-      onAction: () => onNavigate('shop', { category: 'all' }),
-    },
-    {
-      key: 'preview',
-      title: 'Preview before buying',
-      subtitle: 'Inspect watermarked pages first',
-      detail:
-        'Tap any cover across the shop to flip through real sample spreads inside our 3D book-flip reader before adding an edition to your bag.',
-      actionLabel: 'Try Live Preview',
-      tone: 'soft-3',
-      sticker: 'fox',
-      Icon: Eye,
-      onAction: () => {
-        if (previewProduct) setPreviewOpen(true);
-        else onNavigate('shop', { category: 'all' });
-      },
-    },
-  ];
-
-  const triggerButterfly = () => {
-    setButterflyFlutter(false);
-    window.requestAnimationFrame(() => setButterflyFlutter(true));
   };
 
-  const handleTrustClick = (idx: number) => {
-    setActiveTrustIdx((prev) => (prev === idx ? null : idx));
-    setTrustPopKey((k) => k + 1);
-    triggerButterfly();
+  const handleCta = () => {
+    if (linkedProduct) {
+      onNavigate('product', { productSlug: linkedProduct.slug });
+      return;
+    }
+    const raw = (slide?.ctaUrl || '/shop').trim();
+    if (/^https?:\/\//i.test(raw)) {
+      window.open(raw, '_blank', 'noopener,noreferrer');
+      return;
+    }
+    if (raw.startsWith('/product/')) {
+      onNavigate('product', { productSlug: raw.replace('/product/', '') });
+      return;
+    }
+    if (raw.startsWith('/journal')) {
+      onNavigate('journal');
+      return;
+    }
+    if (raw.startsWith('/kids-learning')) {
+      onNavigate('kids-learning');
+      return;
+    }
+    if (raw.startsWith('/freebies')) {
+      onNavigate('freebies');
+      return;
+    }
+    onNavigate('shop', { category: 'all' });
   };
 
-  const butterflyTargetIdx = hoveredTrustIdx ?? activeTrustIdx ?? 2;
-  const activeTrustItem = activeTrustIdx !== null ? trustItems[activeTrustIdx] : null;
+  if (!slide) return null;
+
+  const stickers: HeroStickerKey[] =
+    slide.stickerSet && slide.stickerSet.length > 0
+      ? slide.stickerSet
+      : ['flower', 'sparkle', 'bow', 'bunny'];
+
+  const textColor = slide.textToken === 'primary' ? 'var(--theme-primary)' : 'var(--theme-text)';
 
   return (
-    <section className="max-w-[1440px] mx-auto px-4 sm:px-6 pt-5 sm:pt-7 space-y-5 overflow-x-clip">
-      {/* BANNER STAGE (~450px desktop height, max 1360px content) */}
-      <div
-        className="relative rounded-[28px] border border-border-token overflow-hidden shadow-[var(--shadow-soft)] lg:min-h-[450px] flex items-center"
-        style={{
-          background:
-            'linear-gradient(128deg, var(--theme-soft-1) 0%, var(--theme-background) 48%, var(--theme-soft-2) 100%)',
-        }}
-      >
-        {/* Subtle decorative sparkle layer */}
-        <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
-          <Sparkles className="absolute top-7 left-[31%] w-5 h-5 text-accent/70" strokeWidth={1.6} />
-          <Sparkles className="absolute bottom-10 left-[8%] w-4 h-4 text-primary/40" strokeWidth={1.6} />
-          <Sparkles className="hidden lg:block absolute top-14 right-[18%] w-5 h-5 text-primary/45" strokeWidth={1.6} />
-          <span
-            className="absolute -top-24 -left-24 w-72 h-72 rounded-full blur-3xl opacity-55"
-            style={{ background: 'var(--theme-soft-3)' }}
-          />
-          <span
-            className="absolute -bottom-24 right-8 w-80 h-80 rounded-full blur-3xl opacity-50"
-            style={{ background: 'var(--theme-soft-1)' }}
-          />
-        </div>
-
-        {/* Tilted sticker note top-right (shown only when sticker text exists) */}
-        {stickerText && (
+    <section
+      aria-label="Featured collections"
+      aria-roledescription="carousel"
+      tabIndex={0}
+      onKeyDown={(e) => {
+        if (!hasMultiple) return;
+        if (e.key === 'ArrowLeft') goPrev();
+        if (e.key === 'ArrowRight') goNext();
+      }}
+      onMouseEnter={() => setHoverPaused(true)}
+      onMouseLeave={() => setHoverPaused(false)}
+      onFocus={() => setHoverPaused(true)}
+      onBlur={() => setHoverPaused(false)}
+      onTouchStart={handleTouchStart}
+      onTouchEnd={handleTouchEnd}
+      className="vishu-cursor-scope-banner relative w-full overflow-hidden border-b border-border-token focus-visible:outline-2 focus-visible:outline-primary"
+      style={{
+        background: `radial-gradient(circle at 75% 42%, var(--theme-surface) 0%, ${bgStyleForToken(slide.backgroundToken)} 78%)`,
+      }}
+    >
+      {/* Scattered die-cut sticker decorations (never cover text/buttons) */}
+      {stickers.slice(0, STICKER_SLOTS.length).map((kind, i) => {
+        const slot = STICKER_SLOTS[i];
+        return (
           <div
-            className="hidden sm:flex absolute top-5 right-6 z-20 px-4 py-1.5 rounded-full bg-soft-3 border border-surface text-text text-xs font-semibold shadow-sm rotate-[5deg]"
+            key={`${slide.id}-${kind}-${i}`}
+            aria-hidden="true"
+            className={`pointer-events-none select-none absolute z-0 banner-sticker-float transition-transform duration-300 ${slot.className}`}
+            style={{
+              ['--sticker-rot' as string]: slot.rot,
+              animationDelay: `${i * 0.45}s`,
+            }}
           >
-            {stickerText}
+            <CuteSticker kind={kind} size={slot.size} />
           </div>
-        )}
+        );
+      })}
 
-        <div className="relative z-10 w-full max-w-[1360px] mx-auto px-5 sm:px-8 lg:px-10 py-8 lg:py-10 flex flex-col lg:flex-row items-center gap-8 lg:gap-6">
-          {/* LEFT 30%: Real HTML copy */}
-          <div className="w-full lg:w-[30%] shrink-0 space-y-4 text-center lg:text-left">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-surface/90 border border-border-token text-[11px] font-semibold text-primary shadow-sm">
-              <Sparkles className="w-3 h-3" aria-hidden="true" />
-              <span>{badge}</span>
-            </span>
+      {/* Slide Content */}
+      <div className="relative z-10 max-w-[1360px] mx-auto px-5 sm:px-10 lg:px-16 py-12 sm:py-16 lg:py-0 lg:min-h-[620px] flex items-center">
+        <div
+          key={slide.id}
+          className="w-full grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-6 items-center animate-fade-soft"
+        >
+          {/* Left 55% (centered): eyebrow, large headline (single H1), subtitle, CTA */}
+          <div className="lg:col-span-7 flex flex-col items-center text-center space-y-4 sm:space-y-5 max-w-2xl mx-auto">
+            {slide.eyebrow && (
+              <p className="font-script text-3xl sm:text-4xl text-primary leading-none">
+                {slide.eyebrow}
+              </p>
+            )}
 
-            <h1 className="font-display text-[clamp(2rem,3.1vw,2.85rem)] leading-[1.08] font-semibold text-text tracking-tight">
-              <span className="block">{line1}</span>
-              <span
-                className="block text-primary"
-                style={{ textShadow: '0 0 22px var(--theme-accent)' }}
-              >
-                {line2}
-              </span>
-              {line3 && <span className="block">{line3}</span>}
+            <h1
+              className="font-display text-4xl sm:text-5xl lg:text-[58px] font-semibold leading-[1.08] tracking-tight"
+              style={{ color: textColor }}
+            >
+              {slide.headline}
             </h1>
 
-            <p className="text-sm text-muted leading-relaxed line-clamp-2 max-w-sm mx-auto lg:mx-0">
-              {subtitle}
-            </p>
+            {slide.subtitle && (
+              <p className="text-sm sm:text-base text-muted leading-relaxed max-w-lg">
+                {slide.subtitle}
+              </p>
+            )}
 
-            <div className="flex flex-wrap items-center justify-center lg:justify-start gap-4 pt-1">
+            <div className="pt-2">
               <button
                 type="button"
-                onClick={() => onNavigate('shop', { category: 'all' })}
-                className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-primary text-primary-text text-sm font-medium hover:bg-terracotta-dark transition-colors shadow-sm cursor-pointer"
+                onClick={handleCta}
+                className="inline-flex items-center gap-2.5 px-7 sm:px-9 py-3.5 sm:py-4 rounded-full bg-primary text-primary-text text-sm sm:text-base font-semibold shadow-[0_12px_28px_rgba(61,48,40,0.18)] hover:bg-terracotta-dark hover:-translate-y-0.5 transition-all motion-reduce:transition-none cursor-pointer"
               >
-                <span>{ctaLabel}</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => onNavigate('kids-learning')}
-                className="inline-flex items-center gap-1.5 text-sm font-medium text-text hover:text-primary transition-colors cursor-pointer"
-              >
-                <span>{linkLabel}</span>
-                <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                <span>{slide.ctaLabel || 'Explore now'}</span>
+                <ArrowRight className="w-4 h-4 sm:w-5 sm:h-5" aria-hidden="true" />
               </button>
             </div>
           </div>
 
-          {/* RIGHT 70%: Oval podium + 5 uncropped products on one baseline */}
-          <div className="relative w-full lg:w-[70%] min-w-0 pt-6 pb-4">
-            {/* Soft oval podium behind baseline */}
-            <div
-              className="hidden sm:block pointer-events-none absolute left-1/2 -translate-x-1/2 bottom-1 w-[94%] h-[58px] rounded-[999px] opacity-85"
-              style={{
-                background:
-                  'radial-gradient(ellipse at center, var(--theme-surface) 0%, var(--theme-soft-1) 68%, transparent 100%)',
-                boxShadow: '0 16px 32px -18px rgba(61, 48, 40, 0.25)',
-              }}
-              aria-hidden="true"
-            />
+          {/* Right 45%: two overlapping tilted white photo frames sized dynamically by image aspect ratio */}
+          <div className="lg:col-span-5 flex items-center justify-center">
+            <div className="relative w-full max-w-[380px] sm:max-w-[460px] min-h-[300px] sm:min-h-[380px] lg:min-h-[440px]">
+              {/* Back frame (higher right, tilted +10deg) */}
+              <DynamicPolaroidFrame
+                src={backUrl}
+                alt={backAlt}
+                eager={safeIndex === 0}
+                catalogLoading={showDelayedLoading}
+                tiltDeg={10}
+                positionClass="top-3 right-0 sm:right-2 z-10"
+                maxWidthClass="max-w-[58%] sm:max-w-[230px]"
+                maxHeightClass="max-h-[260px] sm:max-h-[300px]"
+                stickerKind="sparkle"
+                tapeTone="soft-3"
+              />
 
-            {/* Swipeable row on mobile, centred baseline row on desktop */}
-            <div className="relative z-10 flex items-end lg:justify-center gap-3 sm:gap-4 overflow-x-auto lg:overflow-visible snap-x snap-mandatory px-1 pb-2 [scrollbar-width:none]">
-              {showcaseProducts.map((product, idx) => {
-                const labelBg = getSoftBgForIndex(idx);
-                return (
-                  <button
-                    key={product.id}
-                    type="button"
-                    onClick={() => onNavigate('product', { productSlug: product.slug })}
-                    className="group snap-center shrink-0 flex flex-col items-center gap-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary rounded-2xl cursor-pointer transition-transform duration-200 hover:-translate-y-1.5 motion-reduce:transition-none"
-                  >
-                    {/* Product name & small heart above frame in its own pastel pill */}
-                    <span
-                      className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold text-text border border-surface shadow-sm max-w-[148px]"
-                      style={{ backgroundColor: labelBg }}
-                    >
-                      <Heart className="w-2.5 h-2.5 text-primary fill-primary shrink-0" aria-hidden="true" />
-                      <span className="truncate">{product.title}</span>
-                    </span>
-
-                    {/* White thin frame, rounded corners, equal max height, natural aspect ratio */}
-                    <div
-                      className="h-[190px] sm:h-[225px] lg:h-[248px] bg-surface border-[3px] border-surface rounded-[16px] shadow-[var(--shadow-polaroid)] group-hover:shadow-[var(--shadow-hover)] p-1.5 flex items-center justify-center overflow-hidden"
-                      style={{ backgroundColor: labelBg }}
-                    >
-                      {product.imageUrl ? (
-                        <img
-                          src={resolveMediaUrl(product.imageUrl)}
-                          alt={product.imageAlt || product.title}
-                          loading={idx < 3 ? 'eager' : 'lazy'}
-                          draggable={false}
-                          className="h-full w-auto max-w-[156px] sm:max-w-[172px] object-contain rounded-[10px] select-none"
-                        />
-                      ) : (
-                        <div className="w-[132px] h-full flex items-center justify-center">
-                          <StationeryArt variant={product.art} />
-                        </div>
-                      )}
-                    </div>
-                  </button>
-                );
-              })}
+              {/* Front frame (lower left, tilted -9deg) */}
+              <DynamicPolaroidFrame
+                src={frontUrl}
+                alt={frontAlt}
+                eager={safeIndex === 0}
+                highPriority={safeIndex === 0}
+                catalogLoading={showDelayedLoading}
+                tiltDeg={-9}
+                positionClass="bottom-3 left-0 sm:left-2 z-20"
+                maxWidthClass="max-w-[64%] sm:max-w-[260px]"
+                maxHeightClass="max-h-[290px] sm:max-h-[340px]"
+                stickerKind="bow"
+                tapeTone="soft-1"
+              />
             </div>
           </div>
         </div>
       </div>
 
-      {/* TRUST STRIP (interactive Korean stationery stickers: panda, cat, fox, dog & fluttering butterfly) */}
-      <div className="max-w-[1360px] mx-auto pt-4 sm:pt-5">
-        <div className="relative">
-          {/* Cheerful peeking puppy sticker on outer top-left edge */}
+      {/* Round white left/right edge arrows (only when >1 slide) */}
+      {hasMultiple && (
+        <>
           <button
             type="button"
-            onClick={() => handleTrustClick(0)}
-            aria-label="Say hi to our puppy sticker and view instant download info"
-            className="hidden sm:block absolute -top-7 left-5 z-20 cursor-pointer focus-visible:outline-2 focus-visible:outline-primary rounded-full transition-transform duration-200 hover:-translate-y-1 hover:-rotate-6"
+            onClick={goPrev}
+            aria-label="Previous slide"
+            className="hidden sm:flex items-center justify-center absolute left-4 top-1/2 -translate-y-1/2 z-20 w-11 h-11 rounded-full bg-white/95 border border-border-token text-text shadow-md hover:scale-105 transition-transform cursor-pointer"
           >
-            <div key={`dog-${trustPopKey}`} className={activeTrustIdx === 0 ? 'animate-sticker-pop' : ''}>
-              <CuteSticker kind="dog" size={46} />
-            </div>
+            <ChevronLeft className="w-5 h-5" />
           </button>
-
-          {/* Gliding animated butterfly hovering along the top edge (GPU transform only) */}
-          <div
-            className="hidden sm:flex pointer-events-none absolute -top-6 inset-x-0 z-20"
-            aria-hidden="true"
+          <button
+            type="button"
+            onClick={goNext}
+            aria-label="Next slide"
+            className="hidden sm:flex items-center justify-center absolute right-4 top-1/2 -translate-y-1/2 z-20 w-11 h-11 rounded-full bg-white/95 border border-border-token text-text shadow-md hover:scale-105 transition-transform cursor-pointer"
           >
-            <div
-              className="w-1/3 flex justify-end pr-6 transition-transform duration-300 ease-out motion-reduce:transition-none"
-              style={{ transform: `translateX(${butterflyTargetIdx * 100}%)` }}
-            >
-              <CuteSticker
-                key={`bfly-${trustPopKey}-${hoveredTrustIdx ?? 'idle'}`}
-                kind="butterfly"
-                size={42}
-                fluttering={butterflyFlutter}
+            <ChevronRight className="w-5 h-5" />
+          </button>
+        </>
+      )}
+
+      {/* Bottom center dots + pause button (only when >1 slide) */}
+      {hasMultiple && (
+        <div className="relative z-20 pb-5 lg:pb-0 lg:absolute lg:bottom-5 lg:left-1/2 lg:-translate-x-1/2 flex items-center justify-center gap-2.5">
+          <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/80 backdrop-blur border border-border-token shadow-sm">
+            {slides.map((s, idx) => (
+              <button
+                key={s.id}
+                type="button"
+                onClick={() => setActiveIndex(idx)}
+                aria-label={`Go to slide ${idx + 1}`}
+                aria-current={idx === safeIndex ? 'true' : undefined}
+                className={`h-2.5 rounded-full transition-all cursor-pointer ${
+                  idx === safeIndex ? 'w-7 bg-primary' : 'w-2.5 bg-border-token hover:bg-primary/50'
+                }`}
               />
-            </div>
-          </div>
-
-          {/* Mobile fluttering butterfly perched cleanly on top-right corner */}
-          <div className="sm:hidden pointer-events-none absolute -top-5 right-3 z-20" aria-hidden="true">
-            <CuteSticker
-              key={`bfly-mob-${trustPopKey}`}
-              kind="butterfly"
-              size={38}
-              fluttering={butterflyFlutter}
-            />
-          </div>
-
-          {/* Main rounded Trust Strip card */}
-          <div className="relative z-10 rounded-[22px] bg-surface border border-border-token shadow-[var(--shadow-soft)] grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-border-token overflow-hidden">
-            {trustItems.map((item, idx) => {
-              const Icon = item.Icon;
-              const isSelected = activeTrustIdx === idx;
-              const isHovered = hoveredTrustIdx === idx;
-              const shouldPop = isSelected || isHovered;
-              return (
-                <button
-                  key={item.key}
-                  type="button"
-                  onClick={() => handleTrustClick(idx)}
-                  onMouseEnter={() => {
-                    setHoveredTrustIdx(idx);
-                    triggerButterfly();
-                  }}
-                  onMouseLeave={() => setHoveredTrustIdx(null)}
-                  onFocus={() => setHoveredTrustIdx(idx)}
-                  onBlur={() => setHoveredTrustIdx(null)}
-                  aria-expanded={isSelected}
-                  className={`group relative px-4 sm:px-5 py-4 text-left flex items-center gap-3.5 cursor-pointer transition-colors duration-200 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary ${
-                    isSelected ? 'bg-background/90' : 'hover:bg-background/60'
-                  }`}
-                >
-                  {/* Pastel icon circle */}
-                  <span
-                    className={`w-10 h-10 sm:w-11 sm:h-11 rounded-full inline-flex items-center justify-center shrink-0 transition-transform duration-200 ${
-                      isSelected || isHovered ? 'scale-110 -rotate-3' : ''
-                    } ${idx === 0 ? 'text-primary' : 'text-text'}`}
-                    style={{ backgroundColor: `var(--theme-${item.tone})` }}
-                  >
-                    <Icon className="w-[18px] h-[18px]" strokeWidth={1.85} aria-hidden="true" />
-                  </span>
-
-                  {/* Clean readable copy (never overlapped by stickers) */}
-                  <div className="min-w-0 flex-1 pr-1">
-                    <p className="text-sm font-semibold text-text leading-tight flex items-center gap-1.5">
-                      <span className="truncate">{item.title}</span>
-                      {isSelected && (
-                        <Heart className="w-3 h-3 text-primary fill-primary shrink-0" aria-hidden="true" />
-                      )}
-                    </p>
-                    <p className="text-xs text-muted mt-0.5 leading-snug">{item.subtitle}</p>
-                  </div>
-
-                  {/* Interactive die-cut animal sticker safely in its own right-hand slot */}
-                  <div className="shrink-0 flex items-center gap-1">
-                    <span
-                      key={`${item.key}-${isSelected ? trustPopKey : 0}`}
-                      className={`inline-flex transition-transform duration-200 ${
-                        shouldPop ? 'animate-sticker-pop scale-105' : 'group-hover:-translate-y-0.5'
-                      }`}
-                      aria-hidden="true"
-                    >
-                      <CuteSticker kind={item.sticker} size={40} />
-                    </span>
-                    <ChevronDown
-                      className={`w-3.5 h-3.5 text-muted/70 transition-transform duration-200 shrink-0 ${
-                        isSelected ? 'rotate-180 text-primary' : ''
-                      }`}
-                      aria-hidden="true"
-                    />
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-
-          {/* Expandable tactile memo tip when a trust item is tapped/clicked */}
-          {activeTrustItem && (
-            <div
-              key={`trust-drawer-${activeTrustItem.key}`}
-              className="relative mt-3 max-w-3xl mx-auto animate-fade-soft"
+            ))}
+            <button
+              type="button"
+              onClick={() => setPaused((p) => !p)}
+              aria-label={paused ? 'Play slideshow' : 'Pause slideshow'}
+              className="ml-1 w-6 h-6 rounded-full inline-flex items-center justify-center text-muted hover:text-primary cursor-pointer"
             >
-              <WashiTapeStrip
-                pattern="dotted"
-                tone={activeTrustItem.tone}
-                className="w-16 absolute -top-2 left-8 -rotate-[2deg] z-20"
-              />
-              <div className="rounded-[18px] bg-surface border border-dashed border-border-token px-5 py-4 shadow-[var(--shadow-soft)] flex flex-col sm:flex-row sm:items-center gap-3.5 sm:gap-5">
-                <div className="flex items-center gap-3 min-w-0 flex-1">
-                  <CuteSticker kind={activeTrustItem.sticker} size={42} className="shrink-0" />
-                  <p className="text-xs sm:text-[13px] text-text/85 leading-relaxed">
-                    {activeTrustItem.detail}
-                  </p>
-                </div>
-                <div className="flex items-center justify-end gap-2 shrink-0">
-                  <button
-                    type="button"
-                    onClick={activeTrustItem.onAction}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-primary text-primary-text text-xs font-medium hover:bg-terracotta-dark transition-colors cursor-pointer whitespace-nowrap"
-                  >
-                    {activeTrustItem.key === 'preview' ? (
-                      <BookOpen className="w-3.5 h-3.5" aria-hidden="true" />
-                    ) : (
-                      <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
-                    )}
-                    <span>{activeTrustItem.actionLabel}</span>
-                  </button>
-                </div>
-              </div>
-            </div>
-          )}
+              {paused ? <Play className="w-3 h-3" /> : <Pause className="w-3 h-3" />}
+            </button>
+          </div>
         </div>
-      </div>
-
-      {previewProduct && (
-        <BookFlipPreviewModal
-          open={previewOpen}
-          product={previewProduct}
-          pages={previewPages}
-          initialIndex={0}
-          onClose={() => setPreviewOpen(false)}
-        />
       )}
     </section>
   );

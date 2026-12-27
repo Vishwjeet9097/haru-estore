@@ -261,7 +261,7 @@ window.open(`/api/v1/downloads/${token}`, '_blank');
 ```js
 // 1. First-run admin setup (or use /api/v1/auth/admin/login if already configured)
 await haruApi('/api/v1/auth/admin/setup', 'POST', {
-  email: 'admin@harupaper.in',
+  email: 'admin@vishuestore.in',
   password: 'StrongPassword123!'
 });
 

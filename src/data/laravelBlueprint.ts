@@ -806,7 +806,7 @@ GOOGLE_REDIRECT_URI="\${APP_URL}/auth/google/callback"
 
 // 3) config/app.php (add alongside existing keys)
 'demo_mode' => (bool) env('APP_DEMO_MODE', false),
-'demo_bypass_email' => env('DEMO_BYPASS_EMAIL', 'demo@harupaper.in'),
+'demo_bypass_email' => env('DEMO_BYPASS_EMAIL', 'demo@vishuestore.in'),
 
 // 4) config/services.php
 <?php
@@ -1005,7 +1005,7 @@ class GoogleAuthController extends Controller
             'age_confirmed_18_plus.accepted' => 'Please confirm you are 18 years or older before continuing.',
         ]);
 
-        $demoEmail = Str::lower((string) config('app.demo_bypass_email', 'demo@harupaper.in'));
+        $demoEmail = Str::lower((string) config('app.demo_bypass_email', 'demo@vishuestore.in'));
         $user = User::firstOrCreate(
             ['email' => $demoEmail],
             [

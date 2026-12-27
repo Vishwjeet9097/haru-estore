@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { SkeletonImage } from './Skeletons';
 import {
   ArrowLeft,
   ArrowRight,
@@ -24,6 +25,7 @@ import { resolveMediaUrl } from '../utils/apiBase';
 import { formatINR } from '../utils/storage';
 import { showAppToast } from '../utils/toast';
 import { CuteSticker, CuteStickerKind, WashiTapeStrip } from './CuteStickers';
+import { JournalProductAdCard } from './JournalProductAdCard';
 import { StationeryArt } from './StationeryArt';
 import { BookFlipPreviewModal } from './BookFlipPreviewModal';
 
@@ -287,10 +289,11 @@ export function JournalView({
                 className="w-24 absolute -top-2.5 left-1/2 -translate-x-1/2 -rotate-[2deg] z-20"
               />
               <div className="aspect-[16/10] w-full rounded-[14px] overflow-hidden bg-soft-4 flex items-center justify-center">
-                <img
+                <SkeletonImage
                   src={resolveMediaUrl(posts[0]?.imageUrl) || IMG_JOURNAL_BANNER}
-                  alt={posts[0]?.title || 'Haru slow paper living desk scene'}
-                  referrerPolicy="no-referrer"
+                  alt={posts[0]?.title || 'Vishu slow paper living desk scene'}
+                  sticker="planner"
+                  stickerSize={46}
                   className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
                 />
               </div>
@@ -539,19 +542,15 @@ export function JournalView({
                   className="aspect-[16/10] m-3 mb-0 rounded-[16px] overflow-hidden flex items-center justify-center p-2"
                   style={{ backgroundColor: `var(--theme-${tone})` }}
                 >
-                  {post.imageUrl ? (
-                    <img
-                      src={resolveMediaUrl(post.imageUrl)}
-                      alt={post.title}
-                      loading="lazy"
-                      referrerPolicy="no-referrer"
-                      className={`w-full h-full rounded-[12px] transition-transform duration-300 group-hover:scale-[1.03] ${
-                        isCoverArtwork(post.imageUrl) ? 'object-contain' : 'object-cover'
-                      }`}
-                    />
-                  ) : (
-                    <StationeryArt variant={post.art} compact />
-                  )}
+                  <SkeletonImage
+                    src={post.imageUrl ? resolveMediaUrl(post.imageUrl) : undefined}
+                    alt={post.title}
+                    sticker="sticky-note"
+                    stickerSize={40}
+                    className={`w-full h-full rounded-[12px] transition-transform duration-300 group-hover:scale-[1.03] ${
+                      post.imageUrl && isCoverArtwork(post.imageUrl) ? 'object-contain' : 'object-cover'
+                    }`}
+                  />
                 </div>
 
                 {/* Card content */}
@@ -898,8 +897,8 @@ export function ArticleView({
         />
       </div>
 
-      {/* Compact Sticky Reading Toolbar (slim <= 52px so mobile sticky stays airy) */}
-      <div className="sticky top-0 z-40 backdrop-blur-md bg-surface/88 border-b border-border-token/70">
+      {/* Compact Sticky Reading Toolbar (opaque surface so nothing peeks behind it) */}
+      <div className="sticky top-0 z-[45] bg-surface border-b border-border-token shadow-xs">
         <div className="max-w-[1160px] mx-auto px-4 sm:px-6 h-12 sm:h-[52px] flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 sm:gap-3 min-w-0">
             <button
@@ -1089,21 +1088,16 @@ export function ArticleView({
               className="rounded-[24px] bg-surface border border-border-token p-3 sm:p-4 shadow-[var(--shadow-polaroid)]"
             >
               <div
-                className="aspect-[16/9] rounded-[16px] overflow-hidden flex items-center justify-center p-2"
+                className="aspect-[16/10] rounded-[16px] overflow-hidden flex items-center justify-center p-2"
                 style={{ backgroundColor: 'var(--theme-soft-1)' }}
               >
-                {post.imageUrl ? (
-                  <img
-                    src={resolveMediaUrl(post.imageUrl)}
-                    alt={post.title}
-                    referrerPolicy="no-referrer"
-                    className={`w-full h-full rounded-[12px] ${
-                      isCoverArtwork(post.imageUrl) ? 'object-contain' : 'object-cover'
-                    }`}
-                  />
-                ) : (
-                  <StationeryArt variant={post.art} />
-                )}
+                <SkeletonImage
+                  src={post.imageUrl ? resolveMediaUrl(post.imageUrl) : undefined}
+                  alt={post.imageAlt || post.title}
+                  sticker="planner"
+                  stickerSize={48}
+                  className="w-full h-full rounded-[12px] object-contain"
+                />
               </div>
             </div>
           </figure>
@@ -1373,7 +1367,7 @@ export function ArticleView({
                         type="button"
                         onClick={() => {
                           setFocusMode(false);
-                          onNavigate('product', { productSlug: matchingProduct.slug });
+                          onNavigate?.('product', { productSlug: matchingProduct.slug });
                         }}
                         className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-primary text-primary-text text-xs font-medium hover:bg-terracotta-dark transition-colors cursor-pointer"
                       >
@@ -1482,7 +1476,7 @@ export function ArticleView({
 
         {/* Calm Sticky Desktop Reading Companion Rail (hidden in Focus Mode) */}
         {!focusMode && (
-          <aside className="hidden xl:flex xl:col-span-4 flex-col gap-5 sticky top-20">
+          <aside className="hidden xl:flex xl:col-span-4 flex-col gap-4 sticky top-20 max-h-[calc(100vh-5.5rem)] overflow-y-auto pr-0.5">
             {/* Live Progress & Buddy Sticker Card */}
             <div className="relative rounded-[22px] bg-surface border border-dashed border-border-token p-5 space-y-4 shadow-[var(--shadow-soft)]">
               <WashiTapeStrip
@@ -1572,50 +1566,41 @@ export function ArticleView({
               </div>
             </div>
 
-            {/* Quiet Matching Studio Edition Card */}
+            {/* Linked "From our store" Product Ad Card (replaces small "Pairs nicely" card) */}
             {matchingProduct && (
-              <div className="rounded-[22px] bg-surface border border-border-token p-5 space-y-3 shadow-[var(--shadow-soft)]">
-                <p className="text-[11px] font-semibold text-primary">Pairs nicely with this note</p>
-                <div className="flex items-center gap-3.5">
-                  <button
-                    type="button"
-                    onClick={() => setPreviewOpen(true)}
-                    className="w-16 h-20 rounded-[12px] bg-soft-1/70 border border-border-token p-1 shrink-0 cursor-pointer flex items-center justify-center"
-                    aria-label={`Preview ${matchingProduct.title}`}
-                  >
-                    {matchingProduct.imageUrl ? (
-                      <img
-                        src={resolveMediaUrl(matchingProduct.imageUrl)}
-                        alt={matchingProduct.title}
-                        loading="lazy"
-                        referrerPolicy="no-referrer"
-                        className="w-full h-full object-contain rounded-[8px]"
-                      />
-                    ) : (
-                      <StationeryArt variant={matchingProduct.art} compact />
-                    )}
-                  </button>
-                  <div className="min-w-0 space-y-1">
-                    <h3 className="font-display text-sm font-semibold text-text leading-snug line-clamp-2">
-                      {matchingProduct.title}
-                    </h3>
-                    <p className="text-xs font-semibold text-muted tabular-nums">
-                      {formatINR(matchingProduct.salePrice ?? matchingProduct.price)}
-                    </p>
-                    <button
-                      type="button"
-                      onClick={() => setPreviewOpen(true)}
-                      className="text-xs font-semibold text-primary hover:underline cursor-pointer"
-                    >
-                      Flip preview →
-                    </button>
-                  </div>
-                </div>
-              </div>
+              <JournalProductAdCard
+                product={matchingProduct}
+                variant="inline"
+                onAddToCart={() => onNavigate?.('product', { productSlug: matchingProduct.slug })}
+                onBuyNow={() => onNavigate?.('product', { productSlug: matchingProduct.slug })}
+                onPreview={() => setPreviewOpen(true)}
+              />
             )}
           </aside>
         )}
       </div>
+
+      {/* Mobile & Tablet Inline Product Ad Card + Dismissible Bottom Bar after 40% reading */}
+      {matchingProduct && !focusMode && (
+        <div className="xl:hidden mt-8">
+          <JournalProductAdCard
+            product={matchingProduct}
+            variant="inline"
+            onAddToCart={() => onNavigate?.('product', { productSlug: matchingProduct.slug })}
+            onBuyNow={() => onNavigate?.('product', { productSlug: matchingProduct.slug })}
+            onPreview={() => setPreviewOpen(true)}
+          />
+        </div>
+      )}
+      {matchingProduct && !focusMode && progress >= 40 && (
+        <JournalProductAdCard
+          product={matchingProduct}
+          variant="mobile-bar"
+          onAddToCart={() => onNavigate?.('product', { productSlug: matchingProduct.slug })}
+          onBuyNow={() => onNavigate?.('product', { productSlug: matchingProduct.slug })}
+          onPreview={() => setPreviewOpen(true)}
+        />
+      )}
 
       {matchingProduct && (
         <BookFlipPreviewModal

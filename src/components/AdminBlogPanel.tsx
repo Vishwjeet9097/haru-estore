@@ -1,4 +1,5 @@
 import { FormEvent, useEffect, useMemo, useState } from 'react';
+import { AdminTableSkeleton } from './Skeletons';
 import {
   ArrowLeft,
   BookOpen,
@@ -9,16 +10,20 @@ import {
   Search,
   Sparkles,
   Trash2,
+  X,
 } from 'lucide-react';
-import { ArtVariant, JournalPost } from '../types';
+import { CuteSticker } from './CuteStickers';
+import { ArtVariant, JournalPost, Product } from '../types';
 import { resolveMediaUrl } from '../utils/apiBase';
 import { adminListPosts } from '../utils/api';
 import { showAppToast } from '../utils/toast';
+import { AdminAiJournalWriter } from './AdminAiJournalWriter';
 import { AdminFileDropzone } from './AdminFileDropzone';
 import { AdminPagination } from './AdminPagination';
 
 interface AdminBlogPanelProps {
   posts: JournalPost[];
+  products?: Product[];
   onCreatePost: (payload: Omit<JournalPost, 'id' | 'slug'> & { slug?: string }) => Promise<boolean>;
   onUpdatePost: (postId: string, payload: Partial<JournalPost>) => Promise<boolean>;
   onDeletePost: (postId: string) => Promise<boolean>;
@@ -66,13 +71,13 @@ function emptyDraft(): BlogFormDraft {
     category: 'Planning Rituals',
     readTime: '',
     publishedAt: today,
-    author: 'Haru Studio',
+    author: 'Vishu eStore Studio',
     art: 'planner-weekly',
     imageUrl: '',
     bodyText: '',
     metaTitle: '',
     metaDescription: '',
-    published: true,
+    published: false,
     featured: false,
   };
 }
@@ -99,12 +104,14 @@ function postToDraft(p: JournalPost): BlogFormDraft {
 
 export function AdminBlogPanel({
   posts,
+  products = [],
   onCreatePost,
   onUpdatePost,
   onDeletePost,
   onRestorePost,
   onPreviewArticle,
 }: AdminBlogPanelProps) {
+  const [showAiWriter, setShowAiWriter] = useState(false);
   const [mode, setMode] = useState<'list' | 'edit'>('list');
   const [draft, setDraft] = useState<BlogFormDraft>(emptyDraft);
   const [search, setSearch] = useState('');
@@ -182,12 +189,23 @@ export function AdminBlogPanel({
       showAppToast('Enter a post title before saving.', { tone: 'warning', title: 'Title required' });
       return;
     }
+    if (!category) {
+      showAppToast('Select a category before saving.', { tone: 'warning', title: 'Category required' });
+      return;
+    }
     if (!excerpt) {
       showAppToast('Add a short summary excerpt before saving.', { tone: 'warning', title: 'Excerpt required' });
       return;
     }
     if (bodyParagraphs.length === 0) {
       showAppToast('Write at least one paragraph in the article body.', { tone: 'warning', title: 'Body required' });
+      return;
+    }
+    if (draft.published && !draft.imageUrl.trim()) {
+      showAppToast('Upload a 16:10 banner image before publishing (or save as Draft).', {
+        tone: 'warning',
+        title: 'Banner required to publish',
+      });
       return;
     }
 
@@ -200,7 +218,7 @@ export function AdminBlogPanel({
         category: category || 'Planning Rituals',
         readTime: draft.readTime.trim(),
         publishedAt: draft.publishedAt.trim(),
-        author: draft.author.trim() || 'Haru Studio',
+        author: draft.author.trim() || 'Vishu eStore Studio',
         art: draft.art,
         imageUrl: draft.imageUrl.trim() || undefined,
         body: bodyParagraphs,
@@ -246,6 +264,14 @@ export function AdminBlogPanel({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setShowAiWriter((v) => !v)}
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-olive text-white text-xs font-semibold hover:opacity-90 cursor-pointer"
+            >
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>{showAiWriter ? 'Hide AI Writer' : 'Write with AI'}</span>
+            </button>
             <label className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-cream border border-line text-xs cursor-pointer">
               <input
                 type="checkbox"
@@ -270,10 +296,51 @@ export function AdminBlogPanel({
               className="inline-flex items-center gap-1.5 px-5 py-2 rounded-full bg-terracotta text-white text-xs font-semibold hover:bg-terracotta-dark cursor-pointer disabled:opacity-60"
             >
               <Save className="w-3.5 h-3.5" />
-              <span>{saving ? 'Saving…' : draft.id ? 'Save post' : 'Publish post'}</span>
+              <span>{saving ? 'Saving…' : draft.published ? 'Publish post' : 'Save draft'}</span>
             </button>
           </div>
         </div>
+
+        {showAiWriter && (
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Write with AI"
+            className="fixed inset-0 z-[120] flex items-center justify-center p-4 bg-ink/45 backdrop-blur-[3px] animate-fade-soft"
+            onClick={() => setShowAiWriter(false)}
+          >
+            <div
+              className="relative w-full max-w-4xl max-h-[88vh] overflow-y-auto rounded-[28px] bg-[#FFFBF7] border border-line shadow-[0_24px_70px_rgba(61,48,40,0.25)] p-5 sm:p-6 space-y-4"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-center justify-between gap-3 border-b border-line pb-3">
+                <div className="flex items-center gap-3">
+                  <CuteSticker kind="butterfly" size={38} fluttering />
+                  <div>
+                    <h3 className="font-display text-lg font-semibold text-ink">AI Journal Writer</h3>
+                    <p className="text-[11px] text-muted">Generate a grounded draft for review — never auto-publishes.</p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowAiWriter(false)}
+                  aria-label="Close AI Writer"
+                  className="p-2 rounded-full bg-card border border-line text-muted hover:text-ink cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+              <AdminAiJournalWriter
+                products={products}
+                onSaved={() => {
+                  setShowAiWriter(false);
+                  setMode('list');
+                  window.location.reload();
+                }}
+              />
+            </div>
+          </div>
+        )}
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 text-xs">
           <div className="lg:col-span-8 space-y-4">
@@ -311,7 +378,7 @@ export function AdminBlogPanel({
                 <input
                   value={draft.author}
                   onChange={(e) => setDraft((d) => ({ ...d, author: e.target.value }))}
-                  placeholder="Haru Studio"
+                  placeholder="Vishu eStore Studio"
                   className="w-full rounded-xl bg-cream border border-line px-3 py-2 text-xs"
                 />
               </label>
@@ -399,7 +466,7 @@ export function AdminBlogPanel({
                 <input
                   value={draft.metaTitle}
                   onChange={(e) => setDraft((d) => ({ ...d, metaTitle: e.target.value }))}
-                  placeholder="Title | Haru Journal"
+                  placeholder="Title | Vishu eStore Journal"
                   className="w-full rounded-xl bg-card border border-line px-3 py-1.5 text-xs"
                 />
               </label>
@@ -429,19 +496,39 @@ export function AdminBlogPanel({
             Create articles, pick the Home featured journal note, toggle drafts, or restore soft-deleted posts.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() => {
-            setDraft(emptyDraft());
-            setMode('edit');
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-          }}
-          className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-terracotta text-white text-xs font-semibold hover:bg-terracotta-dark cursor-pointer shadow-sm"
-        >
-          <Plus className="w-3.5 h-3.5" />
-          <span>New journal post</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setShowAiWriter((v) => !v)}
+            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-olive text-white text-xs font-semibold hover:opacity-90 cursor-pointer shadow-sm"
+          >
+            <Sparkles className="w-3.5 h-3.5" />
+            <span>{showAiWriter ? 'Hide AI Writer' : 'AI Journal Writer'}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setDraft(emptyDraft());
+              setMode('edit');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-terracotta text-white text-xs font-semibold hover:bg-terracotta-dark cursor-pointer shadow-sm"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            <span>New journal post</span>
+          </button>
+        </div>
       </div>
+
+      {showAiWriter && (
+        <AdminAiJournalWriter
+          products={products}
+          onSaved={() => {
+            setShowAiWriter(false);
+            window.location.reload();
+          }}
+        />
+      )}
 
       <div className="flex flex-wrap items-center gap-2.5">
         <div className="relative flex-1 min-w-[200px]">
@@ -486,9 +573,7 @@ export function AdminBlogPanel({
       </div>
 
       {statusFilter === 'trashed' && loadingTrashed ? (
-        <div className="rounded-2xl bg-card border border-line p-8 text-center text-xs text-muted">
-          Loading soft-deleted posts…
-        </div>
+        <AdminTableSkeleton rows={4} columns={4} label="Loading soft-deleted posts" />
       ) : filteredPosts.length === 0 ? (
         <div className="rounded-2xl bg-card border border-dashed border-line p-10 text-center text-xs text-muted">
           {statusFilter === 'trashed' ? 'No soft-deleted posts in Trash.' : 'No journal posts match your filter.'}

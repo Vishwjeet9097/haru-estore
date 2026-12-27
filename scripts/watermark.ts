@@ -133,7 +133,7 @@ export function burnPremiumHaruWatermark(inputPath: string, outputPath: string, 
     '-font', sansFont,
     '-pointsize', '9',
     '-fill', '#A9543F',
-    '-annotate', '+0+16', '© Haru  ·  Preview  ·  harupaper.in',
+    '-annotate', '+0+16', '© Haru  ·  Preview  ·  vishuestore.in',
 
     '-quality', '76',
     '-strip',

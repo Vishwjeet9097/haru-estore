@@ -71,7 +71,7 @@ function isPlaceholderKey(val: string | undefined): boolean {
 
 const RAZORPAY_KEY_ID = (process.env.RAZORPAY_KEY_ID || '').trim();
 const RAZORPAY_KEY_SECRET = (process.env.RAZORPAY_KEY_SECRET || '').trim();
-const DEMO_BYPASS_EMAIL = (process.env.DEMO_BYPASS_EMAIL || 'demo@harupaper.in').trim().toLowerCase();
+const DEMO_BYPASS_EMAIL = (process.env.DEMO_BYPASS_EMAIL || 'demo@vishuestore.in').trim().toLowerCase();
 const HAS_LIVE_RAZORPAY =
   !DEMO_MODE && !isPlaceholderKey(RAZORPAY_KEY_ID) && !isPlaceholderKey(RAZORPAY_KEY_SECRET);
 const GOOGLE_CLIENT_ID = (process.env.GOOGLE_CLIENT_ID || '').trim();
@@ -335,7 +335,7 @@ async function stampOrderFooter(
   const krFontBytes = fs.readFileSync(path.join(FONT_DIR, 'NanumGothic-Regular.ttf'));
   const font = await pdfDoc.embedFont(krFontBytes, { subset: true });
 
-  const footerText = `© Haru (하루) · harupaper.in · Order ${orderNumber} · Licensed personal copy for ${buyerEmail}`;
+  const footerText = `© Haru (하루) · vishuestore.in · Order ${orderNumber} · Licensed personal copy for ${buyerEmail}`;
   const pages = pdfDoc.getPages();
   pages.forEach((p) => {
     p.drawText(footerText, {
@@ -371,7 +371,7 @@ async function generateOnDemandPaidPdf(
     font: krReg,
     color: rgb(0.66, 0.33, 0.25),
   });
-  page.drawText(`© Haru (하루) · harupaper.in · Order ${orderNumber} · Licensed personal copy for ${buyerEmail}`, {
+  page.drawText(`© Haru (하루) · vishuestore.in · Order ${orderNumber} · Licensed personal copy for ${buyerEmail}`, {
     x: 36,
     y: 13,
     size: 6.5,
@@ -430,15 +430,15 @@ function toPublicProduct(p: Product) {
       ? (p.previewPages || []).filter((pg) => pg.imageUrl?.startsWith('/api/previews/'))
       : serverPreviewCount > 0
         ? Array.from({ length: serverPreviewCount }, (_, idx) => ({
-            label: `Preview ${idx + 1}`,
-            imageUrl: `/api/previews/${encodeURIComponent(p.slug)}/${idx + 1}`,
-            caption: `Watermarked sample page ${idx + 1} of ${p.pages}`,
-          }))
+          label: `Preview ${idx + 1}`,
+          imageUrl: `/api/previews/${encodeURIComponent(p.slug)}/${idx + 1}`,
+          caption: `Watermarked sample page ${idx + 1} of ${p.pages}`,
+        }))
         : (p.previewPages || []).slice(0, 3).map((pg, idx) => ({
-            label: pg.label,
-            art: pg.art,
-            caption: pg.caption || `Sample preview ${idx + 1}`,
-          })),
+          label: pg.label,
+          art: pg.art,
+          caption: pg.caption || `Sample preview ${idx + 1}`,
+        })),
     imageUrl: p.isBundle
       ? p.imageUrl
       : serverPreviewCount > 0
@@ -801,7 +801,7 @@ app.post('/api/auth/admin/setup', (req, res) => {
     return;
   }
   const password = typeof req.body?.password === 'string' ? req.body.password.trim() : '';
-  const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : 'admin@harupaper.in';
+  const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : 'admin@vishuestore.in';
   if (password.length < 8) {
     res.status(400).json({ error: 'Choose an admin password of at least 8 characters.' });
     return;
@@ -821,7 +821,7 @@ app.post('/api/auth/admin/setup', (req, res) => {
 
 app.post('/api/auth/admin/login', (req, res) => {
   const password = typeof req.body?.password === 'string' ? req.body.password : '';
-  const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : 'admin@harupaper.in';
+  const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : 'admin@vishuestore.in';
   const envPass = process.env.ADMIN_PASSCODE || '';
 
   let valid = false;
@@ -2063,11 +2063,11 @@ app.post('/api/admin/ai/suggest-from-pdf', requireAdmin, async (req: AuthedReque
   const lower = `${info.title} ${info.subject} ${info.keywords} ${info.textExcerpt}`.toLowerCase();
   const inferredCategory: Product['category'] =
     /calendar|2027|january|february/.test(lower) ? 'calendars-2027' :
-    /kids|alphabet|trace|phonics|colouring|worksheet|child/.test(lower) ? 'kids-learning' :
-    /planner|habit|daily|weekly|goal/.test(lower) ? 'planners' :
-    /bundle|pack|kit/.test(lower) ? 'bundles' :
-    /sticker/.test(lower) ? 'stickers' :
-    /story|ebook|chapter|book/.test(lower) ? 'ebooks' : 'printables';
+      /kids|alphabet|trace|phonics|colouring|worksheet|child/.test(lower) ? 'kids-learning' :
+        /planner|habit|daily|weekly|goal/.test(lower) ? 'planners' :
+          /bundle|pack|kit/.test(lower) ? 'bundles' :
+            /sticker/.test(lower) ? 'stickers' :
+              /story|ebook|chapter|book/.test(lower) ? 'ebooks' : 'printables';
 
   const inferredAge: Product['ageGroup'] =
     inferredCategory === 'kids-learning' ? (/toddler|3-5|alphabet|trace/.test(lower) ? '3-5' : '6-8') : 'all-ages';
@@ -2332,12 +2332,12 @@ app.patch('/api/admin/settings', requireAdmin, (req: AuthedRequest, res) => {
     const validIds = new Set(store.products.map((p) => p.id));
     const orderedIds: string[] = Array.isArray(hb.productIds)
       ? Array.from(
-          new Set<string>(
-            hb.productIds.filter(
-              (id: unknown): id is string => typeof id === 'string' && validIds.has(id)
-            )
+        new Set<string>(
+          hb.productIds.filter(
+            (id: unknown): id is string => typeof id === 'string' && validIds.has(id)
           )
-        ).slice(0, 5)
+        )
+      ).slice(0, 5)
       : store.settings.heroBanner?.productIds || [];
     const safeStr = (val: unknown, max: number) =>
       typeof val === 'string' ? val.trim().slice(0, max) : undefined;
@@ -2380,19 +2380,19 @@ app.patch('/api/admin/settings', requireAdmin, (req: AuthedRequest, res) => {
     const sl = b.socialLinks;
     const links = Array.isArray(sl.links)
       ? sl.links
-          .filter(
-            (x: unknown): x is { label: string; url: string } =>
-              Boolean(x && typeof x === 'object') &&
-              typeof (x as { label?: unknown }).label === 'string' &&
-              typeof (x as { url?: unknown }).url === 'string' &&
-              /^https?:\/\//i.test((x as { url: string }).url.trim())
-          )
-          .map((x: { label: string; url: string }) => ({
-            label: x.label.trim().slice(0, 40),
-            url: x.url.trim().slice(0, 300),
-          }))
-          .filter((x: { label: string; url: string }) => x.label.length > 0)
-          .slice(0, 8)
+        .filter(
+          (x: unknown): x is { label: string; url: string } =>
+            Boolean(x && typeof x === 'object') &&
+            typeof (x as { label?: unknown }).label === 'string' &&
+            typeof (x as { url?: unknown }).url === 'string' &&
+            /^https?:\/\//i.test((x as { url: string }).url.trim())
+        )
+        .map((x: { label: string; url: string }) => ({
+          label: x.label.trim().slice(0, 40),
+          url: x.url.trim().slice(0, 300),
+        }))
+        .filter((x: { label: string; url: string }) => x.label.length > 0)
+        .slice(0, 8)
       : [];
     store.settings.socialLinks = {
       enabled: Boolean(sl.enabled),

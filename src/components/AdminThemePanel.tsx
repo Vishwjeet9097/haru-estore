@@ -1,4 +1,6 @@
 import { useMemo, useState } from 'react';
+import { AdminCursorPanel } from './AdminCursorPanel';
+import { AdminHeroSlidesPanel } from './AdminHeroSlidesPanel';
 import {
   AlertTriangle,
   ArrowDown,
@@ -217,11 +219,10 @@ export function AdminThemePanel({ settings, products, onPublishSettings }: Admin
         {themeMsg && (
           <div
             role="status"
-            className={`rounded-xl px-4 py-2.5 text-xs font-medium flex items-center gap-2 border ${
-              themeMsg.kind === 'ok'
+            className={`rounded-xl px-4 py-2.5 text-xs font-medium flex items-center gap-2 border ${themeMsg.kind === 'ok'
                 ? 'bg-soft-2/50 border-border-token text-text'
                 : 'bg-soft-1/70 border-primary/40 text-primary'
-            }`}
+              }`}
           >
             {themeMsg.kind === 'ok' ? (
               <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
@@ -241,11 +242,10 @@ export function AdminThemePanel({ settings, products, onPublishSettings }: Admin
                 key={p.id}
                 type="button"
                 onClick={() => handleSelectPreset(p.id)}
-                className={`text-left rounded-2xl p-4 border transition-all cursor-pointer space-y-2.5 ${
-                  active
+                className={`text-left rounded-2xl p-4 border transition-all cursor-pointer space-y-2.5 ${active
                     ? 'border-primary ring-2 ring-primary/20 bg-background'
                     : 'border-border-token bg-surface hover:border-primary/50'
-                }`}
+                  }`}
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-display text-base font-semibold text-text">{p.name}</span>
@@ -318,9 +318,8 @@ export function AdminThemePanel({ settings, products, onPublishSettings }: Admin
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-semibold text-text">WCAG Contrast Gate (≥ 4.5:1)</span>
                 <span
-                  className={`px-2.5 py-0.5 rounded-full text-[10px] font-semibold ${
-                    contrast.allPass ? 'bg-soft-2 text-text' : 'bg-soft-1 text-primary'
-                  }`}
+                  className={`px-2.5 py-0.5 rounded-full text-[10px] font-semibold ${contrast.allPass ? 'bg-soft-2 text-text' : 'bg-soft-1 text-primary'
+                    }`}
                 >
                   {contrast.allPass ? 'All checks pass' : `${contrast.failures.length} failing`}
                 </span>
@@ -329,11 +328,10 @@ export function AdminThemePanel({ settings, products, onPublishSettings }: Admin
                 {contrast.checks.map((c) => (
                   <div
                     key={c.id}
-                    className={`flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg border ${
-                      c.passes
+                    className={`flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg border ${c.passes
                         ? 'bg-surface border-border-token text-text'
                         : 'bg-soft-1/60 border-primary/40 text-primary font-semibold'
-                    }`}
+                      }`}
                   >
                     <span className="truncate">{c.label}</span>
                     <span className="tabular-nums shrink-0">{c.ratio}:1</span>
@@ -436,7 +434,7 @@ export function AdminThemePanel({ settings, products, onPublishSettings }: Admin
                 <input
                   type="text"
                   readOnly
-                  value="hello@harupaper.in"
+                  value="hello@vishuestore.in"
                   className="w-full rounded-lg border px-2.5 py-1.5 text-[11px]"
                   style={{ backgroundColor: draft.background, borderColor: draft.border, color: draft.text }}
                 />
@@ -446,12 +444,25 @@ export function AdminThemePanel({ settings, products, onPublishSettings }: Admin
                 style={{ backgroundColor: draft.sidebar, color: draft.sidebarText }}
               >
                 <span className="text-[10px] uppercase tracking-wider opacity-75">Admin sidebar</span>
-                <span className="text-xs font-semibold">Haru Studio Navigation</span>
+                <span className="text-xs font-semibold">Vishu Studio Navigation</span>
               </div>
             </div>
           </div>
         </div>
       </section>
+
+      {/* 1B. HOME BANNER SLIDES CAROUSEL (New dynamic banner manager) */}
+      <AdminHeroSlidesPanel
+        settings={settings}
+        products={products}
+        onPublishSettings={onPublishSettings}
+      />
+
+      {/* 1C. CUSTOM CURSOR (Appearance > Cursor) */}
+      <AdminCursorPanel
+        settings={settings}
+        onPublishSettings={onPublishSettings}
+      />
 
       {/* 2. HOME BANNER CURATION (Pick up to 5 existing products + order) */}
       <section className="rounded-[24px] bg-surface border border-border-token p-5 sm:p-6 space-y-5 shadow-[var(--shadow-soft)]">
@@ -615,11 +626,10 @@ export function AdminThemePanel({ settings, products, onPublishSettings }: Admin
                   type="button"
                   disabled={disabled}
                   onClick={() => toggleBannerProduct(p.id)}
-                  className={`flex items-center gap-2 p-2 rounded-xl border text-left text-xs cursor-pointer disabled:opacity-45 ${
-                    selected
+                  className={`flex items-center gap-2 p-2 rounded-xl border text-left text-xs cursor-pointer disabled:opacity-45 ${selected
                       ? 'bg-soft-1/70 border-primary text-text font-medium'
                       : 'bg-background border-border-token text-muted hover:text-text'
-                  }`}
+                    }`}
                 >
                   {p.imageUrl && (
                     <img src={resolveMediaUrl(p.imageUrl)} alt="" className="w-7 h-9 object-contain rounded shrink-0" />

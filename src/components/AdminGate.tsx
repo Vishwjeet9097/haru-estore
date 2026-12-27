@@ -3,6 +3,7 @@ import { Eye, EyeOff, Lock, ShieldCheck } from 'lucide-react';
 import { adminLogin, adminSetup, ApiUser, fetchAuthStatus } from '../utils/api';
 import { SiteSettings } from '../types';
 import { BrandLogo } from './BrandLogo';
+import { AdminFormSkeleton, ButtonSpinner } from './Skeletons';
 
 interface AdminGateProps {
   settings: SiteSettings;
@@ -13,7 +14,7 @@ interface AdminGateProps {
 export function AdminGate({ settings, onAuthenticated, onBackToStore }: AdminGateProps) {
   const [loading, setLoading] = useState(true);
   const [adminConfigured, setAdminConfigured] = useState(false);
-  const [email, setEmail] = useState('admin@harupaper.in');
+  const [email, setEmail] = useState('admin@vishuestore.in');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -70,7 +71,7 @@ export function AdminGate({ settings, onAuthenticated, onBackToStore }: AdminGat
         </div>
 
         {loading ? (
-          <p className="text-center text-xs text-muted py-6">Checking server status…</p>
+          <AdminFormSkeleton fields={2} label="Checking server status" />
         ) : (
           <form onSubmit={handleSubmit} className="space-y-3.5">
             <input
@@ -135,9 +136,12 @@ export function AdminGate({ settings, onAuthenticated, onBackToStore }: AdminGat
               disabled={submitting}
               className="w-full py-3 rounded-full bg-terracotta text-white text-sm font-medium hover:bg-terracotta-dark transition-colors disabled:opacity-60 cursor-pointer"
             >
-              {submitting
-                ? 'Verifying…'
-                : adminConfigured
+              {submitting ? (
+                <span className="inline-flex items-center justify-center gap-2">
+                  <ButtonSpinner className="w-4 h-4" />
+                  Verifying…
+                </span>
+              ) : adminConfigured
                 ? 'Sign in to Admin'
                 : 'Save Password & Enter Admin'}
             </button>

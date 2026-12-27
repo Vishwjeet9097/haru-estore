@@ -38,6 +38,7 @@ interface AdminProductsListProps {
   onAddNew: () => void;
   onEdit: (product: Product) => void;
   onDuplicate: (productId: string) => void;
+  onToggleFree?: (product: Product) => void;
   onDelete: (productId: string) => void;
   onBulkAction: (ids: string[], action: 'publish' | 'archive' | 'draft' | 'delete') => void;
   onExportCsv: (rows: Product[]) => void;
@@ -51,6 +52,7 @@ export function AdminProductsList({
   onAddNew,
   onEdit,
   onDuplicate,
+  onToggleFree,
   onDelete,
   onBulkAction,
   onExportCsv,
@@ -359,6 +361,20 @@ export function AdminProductsList({
                   <td className="px-4 py-3 text-xs text-muted tabular-nums whitespace-nowrap">{formatUpdated(p.updatedAt)}</td>
                   <td className="px-4 py-3 text-right whitespace-nowrap">
                     <div className="inline-flex items-center gap-1.5">
+                      {onToggleFree && (
+                        <button
+                          type="button"
+                          onClick={() => onToggleFree(p)}
+                          title={p.isFree ? 'Switch back to paid price' : 'Make this product a freebie'}
+                          className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-medium border cursor-pointer ${
+                            p.isFree
+                              ? 'bg-sage/70 border-olive/40 text-olive'
+                              : 'bg-card border-line text-muted hover:text-ink hover:border-olive/50'
+                          }`}
+                        >
+                          <span>{p.isFree ? 'Free ✓' : 'Make Free'}</span>
+                        </button>
+                      )}
                       <button
                         type="button"
                         onClick={() => onEdit(p)}
@@ -439,6 +455,17 @@ export function AdminProductsList({
               </div>
               <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-line/60">
                 <button type="button" onClick={() => onEdit(p)} className="flex-1 py-1.5 rounded-full bg-terracotta text-white text-xs font-medium cursor-pointer">Edit</button>
+                {onToggleFree && (
+                  <button
+                    type="button"
+                    onClick={() => onToggleFree(p)}
+                    className={`px-3 py-1.5 rounded-full text-xs border cursor-pointer ${
+                      p.isFree ? 'bg-sage/70 border-olive/40 text-olive font-medium' : 'bg-card border-line text-muted'
+                    }`}
+                  >
+                    {p.isFree ? 'Free ✓' : 'Make Free'}
+                  </button>
+                )}
                 <button type="button" onClick={() => onDuplicate(p.id)} className="px-3.5 py-1.5 rounded-full bg-cream border border-line text-xs text-ink cursor-pointer">Duplicate</button>
                 <button
                   type="button"

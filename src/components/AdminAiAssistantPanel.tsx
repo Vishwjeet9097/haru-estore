@@ -1,5 +1,6 @@
 import { FormEvent, useState } from 'react';
 import { Check, Copy, Loader2, Sparkles } from 'lucide-react';
+import { SkeletonFrame, SkeletonText } from './Skeletons';
 import { Product, SupportTicket } from '../types';
 import {
   AiProductCopyResult,
@@ -177,6 +178,12 @@ export function AdminAiAssistantPanel({
             <div className="text-sm font-semibold text-terracotta">Assistant unavailable</div>
             <p className="text-xs text-ink/80 leading-relaxed">{error}</p>
           </div>
+        )}
+
+        {loading && (
+          <SkeletonFrame label="Generating AI suggestion" className="rounded-2xl bg-card border border-line p-6 space-y-4">
+            <SkeletonText lines={5} />
+          </SkeletonFrame>
         )}
 
         {!result && !error && !loading && (

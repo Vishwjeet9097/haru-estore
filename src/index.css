@@ -330,6 +330,97 @@ html {
   }
 }
 
+/* Cute theme-aware pastel skeleton shimmer */
+@keyframes vishuSkeletonShimmer {
+  0% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+.vishu-skeleton {
+  background: linear-gradient(
+    90deg,
+    var(--theme-soft-4) 0%,
+    var(--theme-soft-1) 35%,
+    var(--theme-surface) 50%,
+    var(--theme-soft-1) 65%,
+    var(--theme-soft-4) 100%
+  );
+  background-size: 300% 100%;
+  animation: vishuSkeletonShimmer 1.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vishu-skeleton {
+    animation: none !important;
+    background: var(--theme-soft-4) !important;
+  }
+  .banner-sticker-float {
+    animation: none !important;
+  }
+  .vishu-cursor-bubble {
+    transition: none !important;
+  }
+}
+
+/* Gentle float for home banner decorative stickers */
+@keyframes bannerStickerFloat {
+  0%, 100% {
+    transform: translateY(0) rotate(var(--sticker-rot, 0deg));
+  }
+  50% {
+    transform: translateY(-6px) rotate(calc(var(--sticker-rot, 0deg) + 3deg));
+  }
+}
+
+.banner-sticker-float {
+  animation: bannerStickerFloat 4.6s ease-in-out infinite;
+}
+
+/* Desktop mouse-only custom cursor (never on touch, inputs, admin, or payment modals) */
+@media (hover: hover) and (pointer: fine) {
+  body.vishu-cursor-active {
+    cursor: var(--vishu-cursor-normal, auto);
+  }
+  body.vishu-cursor-active a,
+  body.vishu-cursor-active button,
+  body.vishu-cursor-active [role="button"],
+  body.vishu-cursor-active [role="link"],
+  body.vishu-cursor-active summary,
+  body.vishu-cursor-active label[for] {
+    cursor: var(--vishu-cursor-hover, pointer);
+  }
+  body.vishu-cursor-active input,
+  body.vishu-cursor-active textarea,
+  body.vishu-cursor-active select,
+  body.vishu-cursor-active [contenteditable="true"] {
+    cursor: text !important;
+  }
+
+  .vishu-cursor-scope-banner {
+    cursor: var(--vishu-cursor-normal, auto);
+  }
+  .vishu-cursor-scope-banner a,
+  .vishu-cursor-scope-banner button,
+  .vishu-cursor-scope-banner [role="button"],
+  .vishu-cursor-scope-banner [role="link"] {
+    cursor: var(--vishu-cursor-hover, pointer);
+  }
+
+  .vishu-cursor-bubble {
+    position: fixed;
+    left: 0;
+    top: 0;
+    z-index: 9999;
+    pointer-events: none;
+    will-change: transform, opacity;
+    transition: opacity 150ms ease;
+  }
+}
+
 /* Printable invoice support */
 @media print {
   body * {

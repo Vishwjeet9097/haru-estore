@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { AdminCardListSkeleton } from './Skeletons';
 import {
   AlertCircle,
   CheckCircle2,
@@ -393,9 +394,7 @@ export function AdminProductSuggestionsPanel() {
       <div className="space-y-4">
         <h3 className="font-display text-lg font-semibold text-ink">Saved Research Reports ({reports.length})</h3>
         {loading ? (
-          <div className="rounded-2xl bg-card border border-line p-8 text-center text-xs text-muted">
-            Loading reports…
-          </div>
+          <AdminCardListSkeleton cards={3} label="Loading reports" />
         ) : reports.length === 0 ? (
           <div className="rounded-2xl bg-card border border-dashed border-line p-8 text-center text-xs text-muted">
             No reports yet. Click <strong>Research</strong> above to generate your first demand-signals report.

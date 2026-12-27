@@ -14,7 +14,7 @@ const LEGAL_DOCS: Record<string, { title: string; sections: Array<[string, strin
   terms: {
     title: 'Terms and Conditions',
     sections: [
-      ['Acceptance of Terms', 'By accessing or purchasing from Vishu eStore (harupaper.in), you agree to be bound by these Terms and Conditions, our Privacy Policy, Shipping Policy, and Cancellation and Refunds Policy.'],
+      ['Acceptance of Terms', 'By accessing or purchasing from Vishu eStore (vishuestore.in), you agree to be bound by these Terms and Conditions, our Privacy Policy, Shipping Policy, and Cancellation and Refunds Policy.'],
       ['Eligibility', 'Buyers and registered account holders must be 18 years or older. Parents or legal guardians may purchase family-friendly printable resources for supervised use by children.'],
       ['Products & Pricing', 'All products sold on Vishu eStore are digital downloadable files (PDF / printable stationery). Prices are displayed in Indian Rupees (INR) and are authoritative at checkout. Applicable taxes (such as GST when an invoice is requested) are shown transparently before payment.'],
       ['Payments', 'All online payments are processed securely via Razorpay using UPI, Credit/Debit Cards, Netbanking, or Wallets. We do not store your card details or UPI PIN on our servers.'],
@@ -30,7 +30,7 @@ const LEGAL_DOCS: Record<string, { title: string; sections: Array<[string, strin
       ['Payment Security', 'Payments are handled securely by Razorpay (PCI-DSS compliant). Sensitive payment credentials such as card numbers, CVV, or banking passwords are never stored on Vishu eStore servers.'],
       ['Data Storage & File Protection', 'Purchased digital files are stored outside the public web root and served only through expiring signed download links tied to verified paid orders.'],
       ['Your Rights & Deletion', 'You may request access, correction, or deletion of your account and personal data at any time from your Account page or by emailing support. Essential order/invoice records may be retained as required under Indian tax law.'],
-      ['Contact for Privacy', 'For privacy questions or data requests, email hello@harupaper.in or grievance@harupaper.in.'],
+      ['Contact for Privacy', 'For privacy questions or data requests, email hello@vishuestore.in or grievance@vishuestore.in.'],
     ],
   },
   refund: {
@@ -40,7 +40,7 @@ const LEGAL_DOCS: Record<string, { title: string; sections: Array<[string, strin
       ['Order Cancellation', 'Before payment is completed, you may abandon or cancel checkout at any time with zero charge. If an online payment is debited but fails to verify, any captured amount will be automatically reconciled or refunded.'],
       ['Eligible Refund Cases', 'You are eligible for a full refund or replacement within 7 days of purchase if: (1) you were charged more than once (duplicate payment), (2) a purchased file is corrupted or materially unusable and our team cannot supply a working copy, or (3) your order has not been downloaded at all and you request cancellation within 24 hours.'],
       ['Refund Processing Timeline', 'Approved refunds are initiated within 2 business days back to the original payment method via Razorpay. Depending on your bank or card issuer, funds typically reflect in 5–7 business days.'],
-      ['How to Request a Refund', 'Email hello@harupaper.in with your order number (e.g. HARU-YYYYMMDD-XXXX), registered email address, and the reason for your request.'],
+      ['How to Request a Refund', 'Email hello@vishuestore.in with your order number (e.g. HARU-YYYYMMDD-XXXX), registered email address, and the reason for your request.'],
     ],
   },
   'digital-delivery': {
@@ -49,7 +49,7 @@ const LEGAL_DOCS: Record<string, { title: string; sections: Array<[string, strin
       ['100% Digital Products — No Physical Shipping', 'Vishu eStore sells only digital downloadable files (PDFs, printables, calendars, planners, and e-books). No physical items are shipped by courier, and shipping charges are always ₹0.'],
       ['Delivery Timeline', 'Immediately after successful payment confirmation via Razorpay (typically within seconds), your signed download links appear on the order confirmation screen, inside your Account → Downloads page, and in your order confirmation email.'],
       ['Download Access & Validity', 'Each paid order provides secure signed download links valid for 30 days with up to 5 downloads per file.'],
-      ['Delivery Issues & Link Extensions', 'If you do not receive your order email within 10 minutes (check your spam/promotions folder first) or need a fresh download link after changing devices, contact hello@harupaper.in with your order number and we will restore access promptly.'],
+      ['Delivery Issues & Link Extensions', 'If you do not receive your order email within 10 minutes (check your spam/promotions folder first) or need a fresh download link after changing devices, contact hello@vishuestore.in with your order number and we will restore access promptly.'],
     ],
   },
   licence: {
@@ -74,13 +74,13 @@ const LEGAL_DOCS: Record<string, { title: string; sections: Array<[string, strin
   copyright: {
     title: 'Copyright Complaints',
     sections: [
-      ['Original Artwork Notice', 'All Haru designs and layouts are protected copyright works. To report suspected infringement, email grievance@harupaper.in with URLs and ownership details.'],
+      ['Original Artwork Notice', 'All Haru designs and layouts are protected copyright works. To report suspected infringement, email grievance@vishuestore.in with URLs and ownership details.'],
     ],
   },
   grievance: {
     title: 'Grievance Contact (India)',
     sections: [
-      ['Grievance Officer', 'Haru Digital Stationery Studio · grievance@harupaper.in · Response acknowledgement within 48 hours and resolution target within 15 days.'],
+      ['Grievance Officer', 'Haru Digital Stationery Studio · grievance@vishuestore.in · Response acknowledgement within 48 hours and resolution target within 15 days.'],
     ],
   },
   'childrens-privacy': {

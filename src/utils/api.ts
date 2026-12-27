@@ -1232,3 +1232,72 @@ export async function adminDeleteProductIdeaReport(uuid: string) {
     method: 'DELETE',
   });
 }
+
+// ---------- AI Journal Writer & Analytics ----------
+
+export interface JournalTopicIdea {
+  title: string;
+  angle: string;
+  whoFor: string;
+  targetKeyword: string;
+  searchVolume: number | null;
+  source: string;
+  checkedAt: string;
+  duplicateWarning: boolean;
+}
+
+export async function adminSuggestJournalTopics(payload: {
+  category: 'calendar' | 'planner' | 'e-book' | 'printable' | 'kids-learning';
+  country?: string;
+  productId?: string;
+}) {
+  return apiFetch<{ topics: JournalTopicIdea[]; checkedAt: string; country: string; category: string }>(
+    '/api/v1/admin/journal-ai/topics',
+    { method: 'POST', body: JSON.stringify(payload) }
+  );
+}
+
+export async function adminGenerateJournalDraft(payload: {
+  topic: string;
+  category: 'calendar' | 'planner' | 'e-book' | 'printable' | 'kids-learning';
+  country?: string;
+  productId?: string;
+  targetKeyword?: string;
+}) {
+  return apiFetch<{ draft: Record<string, any> }>('/api/v1/admin/journal-ai/generate', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function adminRegenerateJournalField(payload: {
+  field: 'title' | 'excerpt' | 'metaTitle' | 'metaDescription' | 'coverSuggestion' | 'imageAlt' | 'faqs';
+  title: string;
+  category?: string;
+  excerpt?: string;
+}) {
+  return apiFetch<{ field: string; value: any }>('/api/v1/admin/journal-ai/regenerate-field', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function adminListJournalVersions(postId: string) {
+  return apiFetch<{ versions: Array<{ id: number; note: string; createdAt: string; snapshot: JournalPost }> }>(
+    `/api/v1/admin/posts/${encodeURIComponent(postId)}/versions`
+  );
+}
+
+export async function adminRestoreJournalVersion(postId: string, versionId: number) {
+  return apiFetch<{ post: JournalPost }>(
+    `/api/v1/admin/posts/${encodeURIComponent(postId)}/versions/${versionId}/restore`,
+    { method: 'POST' }
+  );
+}
+
+export async function trackJournalEvent(slug: string, event: 'view' | 'read_complete' | 'ad_click') {
+  return apiFetch<{ ok: boolean }>(`/api/v1/blog/${encodeURIComponent(slug)}/event`, {
+    method: 'POST',
+    body: JSON.stringify({ event }),
+  }).catch(() => ({ ok: false }));
+}

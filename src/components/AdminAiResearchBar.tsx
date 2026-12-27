@@ -19,9 +19,10 @@ import {
   adminRetryAiJob,
   adminStartPdfSuggestJob,
 } from '../utils/api';
+import { CuteSticker } from './CuteStickers';
 import { showAppToast } from '../utils/toast';
 
-const JOB_STORAGE_KEY = 'haru_active_pdf_job_v1';
+const JOB_STORAGE_KEY = 'vishu_active_pdf_job_v1';
 
 interface AdminAiResearchBarProps {
   pdfFilename?: string;
@@ -175,8 +176,35 @@ export function AdminAiResearchBar({
       </div>
 
       {openOptions && (
-        <div className="rounded-2xl bg-[#FFF8F1] border border-olive/30 p-4 space-y-3 text-xs">
-          <div className="flex flex-wrap gap-3">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="AI Research Options"
+          className="fixed inset-0 z-[120] flex items-center justify-center p-4 bg-ink/45 backdrop-blur-[3px] animate-fade-soft"
+          onClick={() => setOpenOptions(false)}
+        >
+          <div
+            className="relative w-full max-w-2xl max-h-[85vh] overflow-y-auto rounded-[28px] bg-[#FFFBF7] border border-line shadow-[0_24px_70px_rgba(61,48,40,0.22)] p-6 space-y-4 text-xs"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3 border-b border-line pb-3">
+              <div className="flex items-center gap-3">
+                <CuteSticker kind="panda" size={44} />
+                <div>
+                  <h3 className="font-display text-lg font-semibold text-ink">AI Research Options</h3>
+                  <p className="text-[11px] text-muted">Pick target country/language and optional comparable prices.</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setOpenOptions(false)}
+                aria-label="Close research options"
+                className="p-2 rounded-full bg-card border border-line text-muted hover:text-ink cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="flex flex-wrap gap-3">
             <label className="space-y-1 flex-1 min-w-[160px]">
               <span className="text-muted">Target country</span>
               <select
@@ -281,6 +309,25 @@ export function AdminAiResearchBar({
               </div>
             ))}
           </div>
+          <div className="flex justify-end gap-2 pt-3 border-t border-line">
+            <button
+              type="button"
+              onClick={() => setOpenOptions(false)}
+              className="px-4 py-2 rounded-full bg-cream border border-line text-xs font-medium text-ink cursor-pointer"
+            >
+              Done
+            </button>
+            <button
+              type="button"
+              disabled={starting || isRunning}
+              onClick={() => void handleStart()}
+              className="inline-flex items-center gap-1.5 px-5 py-2 rounded-full bg-olive text-white text-xs font-semibold hover:opacity-90 cursor-pointer disabled:opacity-60"
+            >
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>Run AI Suggest</span>
+            </button>
+          </div>
+        </div>
         </div>
       )}
 

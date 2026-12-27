@@ -4,6 +4,7 @@ import { AdminTrashItem, TrashEntityType } from '../types';
 import { adminFetchTrash } from '../utils/api';
 import { showAppToast } from '../utils/toast';
 import { AdminPagination } from './AdminPagination';
+import { AdminTableSkeleton } from './Skeletons';
 
 interface AdminTrashPanelProps {
   onRestoreItem: (type: TrashEntityType, id: string) => Promise<boolean>;
@@ -90,9 +91,7 @@ export function AdminTrashPanel({ onRestoreItem }: AdminTrashPanelProps) {
       </div>
 
       {loading ? (
-        <div className="rounded-2xl bg-card border border-line p-10 text-center text-xs text-muted">
-          Loading soft-deleted records…
-        </div>
+        <AdminTableSkeleton rows={4} columns={4} label="Loading soft-deleted records" />
       ) : items.length === 0 ? (
         <div className="rounded-2xl bg-card border border-dashed border-line p-10 text-center text-xs text-muted">
           No soft-deleted records in this category.

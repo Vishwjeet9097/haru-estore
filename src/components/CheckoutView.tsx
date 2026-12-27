@@ -16,6 +16,7 @@ import { AppState, DownloadGrant, Order, PaymentMethod } from '../types';
 import { createServerOrder, fetchPaymentConfig, resendVerificationEmail, validateCouponCode, verifyServerPayment } from '../utils/api';
 import { formatINR, formatShortDate } from '../utils/storage';
 import { showAppToast } from '../utils/toast';
+import { ButtonSpinner } from './Skeletons';
 import { BrandLogo } from './BrandLogo';
 import { CuteSticker } from './CuteStickers';
 
@@ -512,9 +513,12 @@ export function CheckoutView({
                 onClick={() => void handleResendVerification()}
                 className="px-4 py-1.5 rounded-full bg-terracotta text-white font-medium hover:bg-terracotta-dark cursor-pointer disabled:opacity-60"
               >
-                {resendingVerify
-                  ? 'Sending…'
-                  : resendCooldown > 0
+                {resendingVerify ? (
+                  <span className="inline-flex items-center gap-1.5">
+                    <ButtonSpinner className="w-3.5 h-3.5" />
+                    Sending…
+                  </span>
+                ) : resendCooldown > 0
                   ? `Resend in ${resendCooldown}s`
                   : 'Resend verification email'}
               </button>
@@ -532,7 +536,12 @@ export function CheckoutView({
             disabled={creatingOrder || needsEmailVerification}
             className="w-full py-3.5 rounded-full bg-terracotta text-white text-sm font-medium hover:bg-terracotta-dark transition-colors shadow-sm cursor-pointer disabled:opacity-60"
           >
-            {creatingOrder ? 'Creating secure order…' : `Continue to pay ${formatINR(total)}`}
+            {creatingOrder ? (
+              <span className="inline-flex items-center justify-center gap-2">
+                <ButtonSpinner className="w-4 h-4" />
+                Creating secure order…
+              </span>
+            ) : `Continue to pay ${formatINR(total)}`}
           </button>
 
           <div className="flex items-center justify-center gap-1.5 text-xs text-muted">
@@ -555,7 +564,7 @@ export function CheckoutView({
         >
           <div className="w-full max-w-sm rounded-[28px] bg-card border border-line p-8 text-center space-y-4 shadow-2xl animate-fade-soft">
             <div className="relative mx-auto w-20 h-20 flex items-center justify-center">
-              <span className="absolute inset-0 rounded-full border-4 border-blush border-t-terracotta animate-spin" />
+              <span className="absolute inset-0 rounded-full border-4 border-blush border-t-terracotta animate-spin motion-reduce:animate-none" />
               <CuteSticker kind={processingMode === 'verifying' ? 'bear' : 'cat'} size={50} />
             </div>
             <div className="space-y-1.5">
