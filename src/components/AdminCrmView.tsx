@@ -909,7 +909,7 @@ ${state.seoEntries.filter((s) => !s.noindex).map((s) => `  <url><loc>${s.canonic
               )}
 
               {searchOpen && globalSearch.trim().length > 0 && (
-                <div className="absolute right-0 mt-2 w-[min(92vw,420px)] max-h-[65vh] overflow-y-auto rounded-2xl bg-card border border-line shadow-[0_18px_50px_rgba(61,48,40,0.18)] z-50 p-2 space-y-2">
+                <div className="fixed inset-x-3 top-[195px] sm:inset-x-auto sm:top-full sm:absolute sm:right-0 sm:mt-2 sm:w-[420px] max-h-[60vh] sm:max-h-[65vh] overflow-y-auto rounded-2xl bg-card border border-line shadow-[0_18px_50px_rgba(61,48,40,0.22)] z-[90] p-2 space-y-2">
                   {totalSearchHits === 0 ? (
                     <div className="px-3 py-6 text-center text-xs text-muted">
                       No results for &ldquo;{globalSearch.trim()}&rdquo; across products, orders, coupons, customers, blog, or emails.

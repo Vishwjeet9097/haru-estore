@@ -226,17 +226,15 @@ export function AdminSidebar({
 
   const renderBrandHeader = (isExpanded: boolean, showPin: boolean, onClose?: () => void) => (
     <div
-      className={`shrink-0 flex items-center pt-5 pb-4 border-b border-cream/10 ${
-        isExpanded ? 'justify-between px-4' : 'justify-center px-2'
-      }`}
+      className={`shrink-0 flex items-center pt-5 pb-4 border-b border-cream/10 ${isExpanded ? 'justify-between px-4' : 'justify-center px-2'
+        }`}
     >
       <button
         type="button"
         onClick={() => handleSelect('dashboard')}
         aria-label={`${brandName} Analytics Home`}
-        className={`inline-flex items-center gap-2.5 min-w-0 cursor-pointer rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cream ${
-          isExpanded ? '' : 'justify-center'
-        }`}
+        className={`inline-flex items-center gap-2.5 min-w-0 cursor-pointer rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cream ${isExpanded ? '' : 'justify-center'
+          }`}
       >
         {isExpanded ? (
           <span className="flex flex-col items-start min-w-0">
@@ -245,9 +243,9 @@ export function AdminSidebar({
               alt={`${brandName} ${koreanName}`}
               className="h-12 w-auto max-w-[172px] object-contain select-none"
             />
-            <span className="pl-0.5 text-[10px] font-medium uppercase tracking-[0.16em] text-sidebar-text/60">
+            {/* <span className="pl-0.5 text-[10px] font-medium uppercase tracking-[0.16em] text-sidebar-text/60">
               Admin Studio
-            </span>
+            </span> */}
           </span>
         ) : (
           <img
@@ -264,9 +262,8 @@ export function AdminSidebar({
           onClick={togglePin}
           aria-pressed={pinned}
           aria-label={pinned ? 'Unpin sidebar' : 'Pin sidebar open'}
-          className={`w-8 h-8 rounded-full inline-flex items-center justify-center transition-colors motion-reduce:transition-none cursor-pointer shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cream ${
-            pinned ? 'bg-cream text-ink' : 'text-cream/65 hover:text-cream hover:bg-white/10'
-          }`}
+          className={`w-8 h-8 rounded-full inline-flex items-center justify-center transition-colors motion-reduce:transition-none cursor-pointer shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cream ${pinned ? 'bg-cream text-ink' : 'text-cream/65 hover:text-cream hover:bg-white/10'
+            }`}
         >
           {pinned ? (
             <Pin className="w-4 h-4" strokeWidth={1.9} aria-hidden="true" />
@@ -314,15 +311,13 @@ export function AdminSidebar({
                 onClick={() => handleSelect(item.id, item.scrollTo)}
                 aria-label={srLabel}
                 aria-current={active ? 'page' : undefined}
-                className={`relative flex items-center rounded-full transition-colors duration-150 motion-reduce:transition-none cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cream ${
-                  isExpanded ? 'w-full gap-3 px-3.5 py-2.5 justify-start' : 'w-12 h-12 mx-auto justify-center'
-                } ${
-                  active
+                className={`relative flex items-center rounded-full transition-colors duration-150 motion-reduce:transition-none cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cream ${isExpanded ? 'w-full gap-3 px-3.5 py-2.5 justify-start' : 'w-12 h-12 mx-auto justify-center'
+                  } ${active
                     ? 'bg-cream text-ink shadow-sm'
                     : item.accent === 'rose'
-                    ? 'text-rose hover:text-cream hover:bg-white/10'
-                    : 'text-cream/75 hover:text-cream hover:bg-white/10'
-                }`}
+                      ? 'text-rose hover:text-cream hover:bg-white/10'
+                      : 'text-cream/75 hover:text-cream hover:bg-white/10'
+                  }`}
               >
                 <Icon className="w-[18px] h-[18px] shrink-0" strokeWidth={1.85} aria-hidden="true" />
                 {isExpanded ? (
@@ -332,9 +327,8 @@ export function AdminSidebar({
                     </span>
                     {showBadge && (
                       <span
-                        className={`px-2 py-0.5 rounded-full text-[10px] font-semibold leading-none whitespace-nowrap ${
-                          active ? 'bg-ink text-cream' : 'bg-cream/15 text-cream'
-                        }`}
+                        className={`px-2 py-0.5 rounded-full text-[10px] font-semibold leading-none whitespace-nowrap ${active ? 'bg-ink text-cream' : 'bg-cream/15 text-cream'
+                          }`}
                       >
                         {item.badge}
                       </span>
@@ -344,9 +338,8 @@ export function AdminSidebar({
                   showBadge && (
                     <span
                       aria-hidden="true"
-                      className={`absolute top-2 right-2 w-2 h-2 rounded-full ${
-                        active ? 'bg-terracotta' : 'bg-rose'
-                      }`}
+                      className={`absolute top-2 right-2 w-2 h-2 rounded-full ${active ? 'bg-terracotta' : 'bg-rose'
+                        }`}
                     />
                   )
                 )}
@@ -380,9 +373,8 @@ export function AdminSidebar({
           type="button"
           onClick={onExitAdmin}
           aria-label="Back to Store"
-          className={`inline-flex items-center justify-center gap-2 rounded-full bg-white/10 text-cream/85 hover:text-cream hover:bg-white/15 transition-colors motion-reduce:transition-none cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cream ${
-            isExpanded ? 'flex-1 px-3 py-2 text-xs font-medium whitespace-nowrap' : 'w-10 h-10'
-          }`}
+          className={`inline-flex items-center justify-center gap-2 rounded-full bg-white/10 text-cream/85 hover:text-cream hover:bg-white/15 transition-colors motion-reduce:transition-none cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cream ${isExpanded ? 'flex-1 px-3 py-2 text-xs font-medium whitespace-nowrap' : 'w-10 h-10'
+            }`}
         >
           <Store className="w-4 h-4 shrink-0" strokeWidth={1.85} aria-hidden="true" />
           {isExpanded && <span>Store</span>}
@@ -393,9 +385,8 @@ export function AdminSidebar({
             type="button"
             onClick={onLogout}
             aria-label="Log out"
-            className={`inline-flex items-center justify-center gap-2 rounded-full bg-terracotta/90 text-white hover:bg-terracotta transition-colors motion-reduce:transition-none cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cream ${
-              isExpanded ? 'flex-1 px-3 py-2 text-xs font-medium whitespace-nowrap' : 'w-10 h-10'
-            }`}
+            className={`inline-flex items-center justify-center gap-2 rounded-full bg-terracotta/90 text-white hover:bg-terracotta transition-colors motion-reduce:transition-none cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cream ${isExpanded ? 'flex-1 px-3 py-2 text-xs font-medium whitespace-nowrap' : 'w-10 h-10'
+              }`}
           >
             <LogOut className="w-4 h-4 shrink-0" strokeWidth={1.85} aria-hidden="true" />
             {isExpanded && <span>Log out</span>}
@@ -409,9 +400,8 @@ export function AdminSidebar({
     <>
       {/* Desktop expand-on-hover / keyboard focus / pinnable sidebar */}
       <div
-        className={`hidden lg:block shrink-0 sticky top-5 self-start h-[calc(100vh-2.5rem)] z-40 transition-[width] duration-[250ms] ease-out motion-reduce:transition-none ${
-          pinned ? 'w-[260px]' : 'w-[90px]'
-        }`}
+        className={`hidden lg:block shrink-0 sticky top-5 self-start h-[calc(100vh-2.5rem)] z-40 transition-[width] duration-[250ms] ease-out motion-reduce:transition-none ${pinned ? 'w-[260px]' : 'w-[90px]'
+          }`}
       >
         <aside
           onMouseEnter={handleMouseEnter}
@@ -419,13 +409,11 @@ export function AdminSidebar({
           onFocusCapture={handleFocusCapture}
           onBlurCapture={handleBlurCapture}
           aria-label="Admin sidebar"
-          className={`absolute left-0 top-0 h-full rounded-[28px] bg-sidebar text-sidebar-text flex flex-col overflow-hidden transition-[width,box-shadow] duration-[250ms] ease-out motion-reduce:transition-none ${
-            expanded ? 'w-[260px]' : 'w-[90px]'
-          } ${
-            expanded && !pinned
+          className={`absolute left-0 top-0 h-full rounded-[28px] bg-sidebar text-sidebar-text flex flex-col overflow-hidden transition-[width,box-shadow] duration-[250ms] ease-out motion-reduce:transition-none ${expanded ? 'w-[260px]' : 'w-[90px]'
+            } ${expanded && !pinned
               ? 'shadow-[0_24px_60px_-14px_rgba(61,48,40,0.55)] ring-1 ring-sidebar-text/15'
               : 'shadow-[0_18px_40px_-14px_rgba(61,48,40,0.4)]'
-          }`}
+            }`}
         >
           {renderBrandHeader(expanded, true)}
           <nav aria-label="Admin navigation" className="flex-1 min-h-0 flex flex-col">
@@ -472,9 +460,8 @@ export function AdminSidebar({
 
       {/* Mobile / touch slide-in drawer */}
       <div
-        className={`lg:hidden fixed inset-0 z-50 transition-opacity duration-200 motion-reduce:transition-none ${
-          mobileOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
-        }`}
+        className={`lg:hidden fixed inset-0 z-50 transition-opacity duration-200 motion-reduce:transition-none ${mobileOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
+          }`}
         aria-hidden={!mobileOpen}
       >
         <div
@@ -487,9 +474,8 @@ export function AdminSidebar({
           role="dialog"
           aria-modal="true"
           aria-label="Admin navigation menu"
-          className={`absolute inset-y-0 left-0 w-[280px] max-w-[85vw] bg-sidebar text-sidebar-text flex flex-col rounded-r-[28px] shadow-2xl overflow-hidden transition-transform duration-[250ms] ease-out motion-reduce:transition-none ${
-            mobileOpen ? 'translate-x-0' : '-translate-x-full'
-          }`}
+          className={`absolute inset-y-0 left-0 w-[280px] max-w-[85vw] bg-sidebar text-sidebar-text flex flex-col rounded-r-[28px] shadow-2xl overflow-hidden transition-transform duration-[250ms] ease-out motion-reduce:transition-none ${mobileOpen ? 'translate-x-0' : '-translate-x-full'
+            }`}
         >
           {renderBrandHeader(true, false, () => setMobileOpen(false))}
           <nav aria-label="Mobile admin navigation" className="flex-1 min-h-0 flex flex-col">
