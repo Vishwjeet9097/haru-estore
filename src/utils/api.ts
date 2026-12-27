@@ -118,6 +118,31 @@ async function ensureCsrfCookie(): Promise<void> {
   csrfFetched = true;
 }
 
+/**
+ * Converts raw browser network/fetch errors into warm, human-friendly messages
+ * across both Storefront and Admin.
+ */
+export function formatFriendlyError(err: unknown, status?: number): string {
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    return "You seem to be offline right now. Check your internet connection and try again.";
+  }
+  const msg = err instanceof Error ? err.message : typeof err === 'string' ? err : '';
+  if (
+    /NetworkError when attempting to fetch resource|Failed to fetch|Load failed|Network request failed|ERR_NETWORK/i.test(
+      msg
+    )
+  ) {
+    return "We couldn't reach Vishu eStore right now. Please check your internet connection and try again in a moment.";
+  }
+  if (/AbortError|timed out|timeout/i.test(msg)) {
+    return 'That took a little too long to respond. Please try again.';
+  }
+  if (status && status >= 500 && !msg) {
+    return 'Our studio desk hit a tiny hiccup. Please try again in a moment.';
+  }
+  return msg || 'Something went wrong. Please try again.';
+}
+
 async function apiFetch<T>(url: string, init: RequestInit = {}): Promise<T> {
   const method = (init.method || 'GET').toUpperCase();
   if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(method)) {
@@ -156,12 +181,17 @@ async function apiFetch<T>(url: string, init: RequestInit = {}): Promise<T> {
     headers.set('Content-Type', 'application/json');
   }
 
-  const res = await fetch(resolveBackendUrl(url), {
-    ...init,
-    body: bodyToSend,
-    headers,
-    credentials: shareCookies ? 'include' : 'omit',
-  });
+  let res: Response;
+  try {
+    res = await fetch(resolveBackendUrl(url), {
+      ...init,
+      body: bodyToSend,
+      headers,
+      credentials: shareCookies ? 'include' : 'omit',
+    });
+  } catch (err) {
+    throw new Error(formatFriendlyError(err));
+  }
   let data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
 
   if (session && data && typeof data.encryptedResponse === 'object' && data.encryptedResponse !== null) {
@@ -172,7 +202,8 @@ async function apiFetch<T>(url: string, init: RequestInit = {}): Promise<T> {
   }
 
   if (!res.ok) {
-    throw new Error((data && (data.error as string)) || (data && (data.message as string)) || `Request failed (${res.status})`);
+    const serverMsg = (data && (data.error as string)) || (data && (data.message as string)) || '';
+    throw new Error(formatFriendlyError(serverMsg || `Something went wrong (${res.status})`, res.status));
   }
   return data as T;
 }
@@ -1306,6 +1337,8 @@ export interface InboxMessageSummary {
   uid: number;
   fromName: string;
   fromEmail: string;
+  replyToName?: string;
+  replyToEmail?: string;
   subject: string;
   date: string;
   messageId?: string;
@@ -1332,12 +1365,33 @@ export async function adminFetchInboxMessage(uid: number) {
 
 export async function adminSendSupportEmail(payload: {
   to: string;
+  cc?: string;
   subject: string;
   body: string;
   inReplyTo?: string;
+  attachments?: File[];
 }) {
+  if (payload.attachments && payload.attachments.length > 0) {
+    const fd = new FormData();
+    fd.append('to', payload.to);
+    if (payload.cc) fd.append('cc', payload.cc);
+    fd.append('subject', payload.subject);
+    fd.append('body', payload.body);
+    if (payload.inReplyTo) fd.append('inReplyTo', payload.inReplyTo);
+    payload.attachments.forEach((file) => fd.append('attachments[]', file));
+    return apiFetch<{ ok: boolean; message: string }>('/api/v1/admin/inbox/send', {
+      method: 'POST',
+      body: fd,
+    });
+  }
   return apiFetch<{ ok: boolean; message: string }>('/api/v1/admin/inbox/send', {
     method: 'POST',
-    body: JSON.stringify(payload),
+    body: JSON.stringify({
+      to: payload.to,
+      cc: payload.cc || undefined,
+      subject: payload.subject,
+      body: payload.body,
+      inReplyTo: payload.inReplyTo || undefined,
+    }),
   });
 }

@@ -140,12 +140,29 @@ function routeToPath(view: RouteView, extra?: { productSlug?: string; postSlug?:
   return `/${view}`;
 }
 
+function normalizeStoreEmail(value: string | undefined): string {
+  const email = (value || '').trim();
+  if (
+    !email ||
+    /^(hello|grievance)@(harupaper|vishuestore)\.in$/i.test(email) ||
+    /^(hello|grievance)@vishuestore\.com$/i.test(email)
+  ) {
+    return 'support@vishuestore.com';
+  }
+  return email;
+}
+
 export default function App() {
   const [state, setState] = useState<AppState>(() => {
     const loaded = loadAppState();
     // Auth sessions & paid orders are strictly server-verified (never trusted from localStorage).
     return {
       ...loaded,
+      settings: {
+        ...loaded.settings,
+        supportEmail: normalizeStoreEmail(loaded.settings?.supportEmail),
+        grievanceEmail: normalizeStoreEmail(loaded.settings?.grievanceEmail),
+      },
       account: null,
       orders: [],
     };
@@ -186,7 +203,12 @@ export default function App() {
           posts: posts?.length ? posts : prev.posts,
           faqs: faqs?.length ? faqs : prev.faqs,
           coupons: coupons?.length ? coupons : prev.coupons,
-          settings: { ...prev.settings, ...settings },
+          settings: {
+            ...prev.settings,
+            ...settings,
+            supportEmail: normalizeStoreEmail(settings?.supportEmail ?? prev.settings.supportEmail),
+            grievanceEmail: normalizeStoreEmail(settings?.grievanceEmail ?? prev.settings.grievanceEmail),
+          },
           uiConfig: uiConfig ?? prev.uiConfig,
           menus: menus ?? prev.menus,
         }));
@@ -640,7 +662,12 @@ export default function App() {
               setState((prev) => ({
                 ...prev,
                 products,
-                settings: { ...prev.settings, ...settings },
+                settings: {
+            ...prev.settings,
+            ...settings,
+            supportEmail: normalizeStoreEmail(settings?.supportEmail ?? prev.settings.supportEmail),
+            grievanceEmail: normalizeStoreEmail(settings?.grievanceEmail ?? prev.settings.grievanceEmail),
+          },
               }));
             } catch {
               // Keep current state
@@ -671,7 +698,12 @@ export default function App() {
             const { settings } = await adminUpdateSettings(updates as Partial<SiteSettings>);
             setState((prev) => ({
               ...prev,
-              settings: { ...prev.settings, ...settings },
+              settings: {
+            ...prev.settings,
+            ...settings,
+            supportEmail: normalizeStoreEmail(settings?.supportEmail ?? prev.settings.supportEmail),
+            grievanceEmail: normalizeStoreEmail(settings?.grievanceEmail ?? prev.settings.grievanceEmail),
+          },
             }));
             applyThemeToDocument(settings.theme);
             showToast('Settings saved.');

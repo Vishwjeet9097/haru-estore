@@ -2467,13 +2467,13 @@ export function createLaravelPreviewRouter(rootDir: string): Router {
   const LEGAL_DOCS: Record<string, { title: string; sections: Array<[string, string]> }> = {
     terms: { title: 'Terms of Service', sections: [['18+ Eligibility', 'Buyers and account holders must be 18 years or older. Minors may view family-friendly previews only with parent or guardian supervision.'], ['Digital Purchases', 'Prices shown in INR are authoritative from the store database at checkout. Payment triggers signed expiring downloads.']] },
     privacy: { title: 'Privacy Policy', sections: [['Data We Collect', 'Name, email, order records, optional GST details, and explicit 18+ newsletter consent. We do not sell personal data.'], ['Security', 'Files sit outside the public directory. Access is gated by expiring signed tokens and download limits.']] },
-    refund: { title: 'Refund and Cancellation Policy', sections: [['Instant Digital Products', 'Completed digital downloads are normally non-refundable.'], ['Eligible Refunds', 'Corrupted files, duplicate charges, or undownloaded orders qualify for a refund request within 7 days via hello@vishuestore.in.']] },
+    refund: { title: 'Refund and Cancellation Policy', sections: [['Instant Digital Products', 'Completed digital downloads are normally non-refundable.'], ['Eligible Refunds', 'Corrupted files, duplicate charges, or undownloaded orders qualify for a refund request within 7 days via support@vishuestore.com.']] },
     'digital-delivery': { title: 'Digital Delivery Policy', sections: [['Signed Expiring Links', 'Every paid order generates signed links valid for 30 days with up to 5 downloads per file.'], ['Link Extensions', 'Lost a file after changing laptops? Contact support with your order number for a fresh link.']] },
     licence: { title: 'Licence and Usage Policy', sections: [['Personal Use', 'Print at home or annotate on your personal tablet. No sharing, reselling, or uploading source PDFs/PNGs.'], ['Family & Classroom Print', 'Up to 30 printed copies inside one household or single school classroom.']] },
     cookies: { title: 'Cookie Policy', sections: [['Essential Only', 'We use essential session/local storage for your cart, wishlist, and account login—zero third-party advertising trackers.']] },
     disclaimer: { title: 'Disclaimer', sections: [['Educational & Stationery Content', 'Kids’ learning sheets and planners are supportive creative resources and do not replace formal educational, medical, or psychological advice.']] },
-    copyright: { title: 'Copyright Complaints', sections: [['Original Artwork Notice', 'All Haru designs and layouts are protected copyright works. To report suspected infringement, email grievance@vishuestore.in with URLs and ownership details.']] },
-    grievance: { title: 'Grievance Contact (India)', sections: [['Grievance Officer', 'Haru Digital Stationery Studio · grievance@vishuestore.in · Response acknowledgement within 48 hours and resolution target within 15 days.']] },
+    copyright: { title: 'Copyright Complaints', sections: [['Original Artwork Notice', 'All Vishu eStore designs and layouts are protected copyright works. To report suspected infringement, email support@vishuestore.com with URLs and ownership details.']] },
+    grievance: { title: 'Grievance Contact (India)', sections: [['Grievance Officer', 'Vishu eStore · support@vishuestore.com · Response acknowledgement within 48 hours and resolution target within 15 days.']] },
     'childrens-privacy': { title: 'Children’s Privacy Statement', sections: [['Zero Child Accounts & Tracking', 'Haru never creates accounts for children under 18, never collects personal details from minors, and runs no behavioural profiling on visitors.']] },
   };
   Object.entries(LEGAL_DOCS).forEach(([slug, doc]) => {
@@ -2745,7 +2745,7 @@ export function createLaravelPreviewRouter(rootDir: string): Router {
         <div class="shrink-0 border-t border-cream/10 p-3 space-y-2">
           <div class="flex items-center gap-3 px-2 py-1.5">
             <span class="w-10 h-10 rounded-full bg-blush text-ink font-semibold text-sm inline-flex items-center justify-center border-2 border-cream/25 shrink-0">H</span>
-            <div class="haru-adm-label hidden min-w-0"><div class="text-xs font-semibold text-cream truncate">Haru Owner</div><div class="text-[11px] text-cream/60 truncate">hello@vishuestore.in</div></div>
+            <div class="haru-adm-label hidden min-w-0"><div class="text-xs font-semibold text-cream truncate">Vishu Owner</div><div class="text-[11px] text-cream/60 truncate">support@vishuestore.com</div></div>
           </div>
           <div class="flex gap-2">
             <a href="${base}/" class="flex-1 inline-flex items-center justify-center gap-2 px-3 py-2 rounded-full bg-white/10 text-cream/85 hover:text-cream hover:bg-white/15 text-xs font-medium whitespace-nowrap">${ICONS.store}<span class="haru-adm-label hidden">Store</span></a>

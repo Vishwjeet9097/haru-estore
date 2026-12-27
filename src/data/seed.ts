@@ -1362,19 +1362,19 @@ export const INITIAL_STATE: AppState = {
     { id: 'faq-4', category: 'Licences & Safety', question: 'Are reviews verified?', answer: 'Yes. Only verified buyers may submit one review per purchased item, subject to Admin moderation. No fake reviews are ever published.' },
   ],
   seoEntries: [
-    { id: 'seo-home', pageKey: 'Home', slug: '/', metaTitle: 'Haru — Little things for lovely days.', metaDescription: 'Digital stationery store for India: 2027 calendars, planners, e-books & kids’ learning.', canonicalUrl: 'https://vishuestore.in/', ogImage: '/assets/brand/haru-logo-horizontal.png', schemaType: 'Organization' },
-    { id: 'seo-kids', pageKey: 'Kids Learning', slug: '/kids-learning', metaTitle: 'Kids Learning Printables (Ages 3–17) | Vishu eStore', metaDescription: 'Parent-guided Hangul colouring, reading, maths & habit printables.', canonicalUrl: 'https://vishuestore.in/kids-learning', ogImage: IMG_HANGUL_COVER, schemaType: 'BreadcrumbList' },
-    { id: 'seo-cal', pageKey: '2027 Pastel Bunny Calendar', slug: '/products/pastel-bunny-2027-desk-calendar', metaTitle: '2027 Pastel Bunny Desk Calendar PDF | Vishu eStore', metaDescription: '13-page watercolor 2027 printable calendar in A4 and US Letter.', canonicalUrl: 'https://vishuestore.in/products/pastel-bunny-2027-desk-calendar', ogImage: IMG_BUNNY_CAL_2027, schemaType: 'Product' },
-    { id: 'seo-cart', pageKey: 'Cart / Checkout / Account / Admin', slug: '/checkout', metaTitle: 'Checkout | Haru', metaDescription: 'Protected transactional route.', canonicalUrl: 'https://vishuestore.in/checkout', ogImage: '/assets/brand/haru-icon.png', schemaType: 'BreadcrumbList', noindex: true },
+    { id: 'seo-home', pageKey: 'Home', slug: '/', metaTitle: 'Vishu eStore | Digital Planners, 2027 Calendars & Printables', metaDescription: "Cute digital planners, 2027 calendars, kids' learning printables and e-books. Instant PDF download from Vishu eStore.", canonicalUrl: 'https://vishuestore.com/', ogImage: '/vishu-share-1200x630.jpg', schemaType: 'Organization' },
+    { id: 'seo-kids', pageKey: 'Kids Learning', slug: '/kids-learning', metaTitle: 'Kids Learning Printables (Ages 3–17) | Vishu eStore', metaDescription: 'Parent-guided Hangul colouring, reading, maths & habit printables.', canonicalUrl: 'https://vishuestore.com/kids-learning', ogImage: IMG_HANGUL_COVER, schemaType: 'BreadcrumbList' },
+    { id: 'seo-cal', pageKey: '2027 Pastel Bunny Calendar', slug: '/products/pastel-bunny-2027-desk-calendar', metaTitle: '2027 Pastel Bunny Desk Calendar PDF | Vishu eStore', metaDescription: '13-page watercolor 2027 printable calendar in A4 and US Letter.', canonicalUrl: 'https://vishuestore.com/products/pastel-bunny-2027-desk-calendar', ogImage: IMG_BUNNY_CAL_2027, schemaType: 'Product' },
+    { id: 'seo-cart', pageKey: 'Cart / Checkout / Account / Admin', slug: '/checkout', metaTitle: 'Checkout | Vishu eStore', metaDescription: 'Protected transactional route.', canonicalUrl: 'https://vishuestore.com/checkout', ogImage: '/icon-512.png', schemaType: 'BreadcrumbList', noindex: true },
   ],
   redirects: [
     { id: 'red-1', fromPath: '/2026-calendars', toPath: '/shop?category=calendars-2027', statusCode: 301 },
     { id: 'red-2', fromPath: '/kids', toPath: '/kids-learning', statusCode: 301 },
   ],
   staff: [
-    { id: 'st-1', name: 'Shivani Sharma', email: 'owner@vishuestore.in', role: 'Owner', permissions: 'Full store, billing, refunds, branding & staff roles' },
-    { id: 'st-2', name: 'Aarav Patel', email: 'support@vishuestore.in', role: 'Support Specialist', permissions: 'Orders (read), download resets, tickets, review moderation' },
-    { id: 'st-3', name: 'Tara Iyer', email: 'studio@vishuestore.in', role: 'Content Editor', permissions: 'Products, Kids Learning, blog, legal drafts & SEO' },
+    { id: 'st-1', name: 'Shivani Sharma', email: 'support@vishuestore.com', role: 'Owner', permissions: 'Full store, billing, refunds, branding & staff roles' },
+    { id: 'st-2', name: 'Aarav Patel', email: 'support@vishuestore.com', role: 'Support Specialist', permissions: 'Orders (read), download resets, tickets, review moderation' },
+    { id: 'st-3', name: 'Tara Iyer', email: 'support@vishuestore.com', role: 'Content Editor', permissions: 'Products, Kids Learning, blog, legal drafts & SEO' },
   ],
   activityLog: [
     { id: 'act-1', actor: 'System', action: 'Order HR-1042 verified via PaymentGateway (UPI)', timestamp: '20 Dec 2026, 09:15' },

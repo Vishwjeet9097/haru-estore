@@ -234,20 +234,31 @@ export function SectionErrorState({
   onRetry?: () => void;
   className?: string;
 }) {
+  const friendly =
+    /NetworkError when attempting to fetch resource|Failed to fetch|Load failed/i.test(message)
+      ? "We couldn't reach Vishu eStore right now. Please check your internet connection and tap Retry."
+      : message;
+
   return (
     <div
       role="alert"
-      className={`rounded-[20px] bg-surface border border-border-token p-6 text-center space-y-3 shadow-[var(--shadow-soft)] ${className}`}
+      className={`rounded-[24px] bg-soft-1/45 border border-dashed border-primary/35 p-7 text-center space-y-3 shadow-[var(--shadow-soft)] ${className}`}
     >
-      <p className="text-sm text-primary font-medium">{message}</p>
+      <div className="flex justify-center">
+        <CuteSticker kind="bear" size={50} />
+      </div>
+      <div className="space-y-1 max-w-md mx-auto">
+        <p className="font-display text-lg font-semibold text-text">Oops, a tiny connection hiccup</p>
+        <p className="text-xs sm:text-sm text-muted leading-relaxed">{friendly}</p>
+      </div>
       {onRetry && (
         <button
           type="button"
           onClick={onRetry}
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-primary text-primary-text text-xs font-semibold hover:bg-terracotta-dark transition-colors cursor-pointer"
+          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-primary text-primary-text text-xs font-semibold hover:bg-terracotta-dark transition-colors cursor-pointer shadow-sm"
         >
           <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
-          Retry
+          Try again
         </button>
       )}
     </div>

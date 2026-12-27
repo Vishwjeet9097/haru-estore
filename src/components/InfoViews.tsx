@@ -28,7 +28,7 @@ const LEGAL_DOCS: Record<string, { title: string; sections: Array<[string, strin
   terms: {
     title: 'Terms and Conditions',
     sections: [
-      ['Acceptance of Terms', 'By accessing or purchasing from Vishu eStore (vishuestore.in), you agree to be bound by these Terms and Conditions, our Privacy Policy, Shipping Policy, and Cancellation and Refunds Policy.'],
+      ['Acceptance of Terms', 'By accessing or purchasing from Vishu eStore (vishuestore.com), you agree to be bound by these Terms and Conditions, our Privacy Policy, Shipping Policy, and Cancellation and Refunds Policy.'],
       ['Eligibility', 'Buyers and registered account holders must be 18 years or older. Parents or legal guardians may purchase family-friendly printable resources for supervised use by children.'],
       ['Products & Pricing', 'All products sold on Vishu eStore are digital downloadable files (PDF / printable stationery). Prices are displayed in Indian Rupees (INR) and are authoritative at checkout. Applicable taxes (such as GST when an invoice is requested) are shown transparently before payment.'],
       ['Payments', 'All online payments are processed securely via Razorpay using UPI, Credit/Debit Cards, Netbanking, or Wallets. We do not store your card details or UPI PIN on our servers.'],
