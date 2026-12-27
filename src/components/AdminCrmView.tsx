@@ -1,5 +1,6 @@
 import { FormEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { AdminInboxPanel } from './AdminInboxPanel';
+import { AdminPaymentModeToggle } from './AdminPaymentModeToggle';
 import {
   Bell,
   BookOpenCheck,
@@ -959,6 +960,8 @@ ${state.seoEntries.filter((s) => !s.noindex).map((s) => `  <url><loc>${s.canonic
                 <span className="absolute top-2 right-2 w-2 h-2 rounded-full bg-terracotta" aria-hidden="true" />
               )}
             </button>
+
+            <AdminPaymentModeToggle />
 
             {/* Primary CTA */}
             <button

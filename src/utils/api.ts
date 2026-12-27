@@ -1395,3 +1395,22 @@ export async function adminSendSupportEmail(payload: {
     }),
   });
 }
+
+export async function adminFetchPaymentMode() {
+  return apiFetch<{ mode: 'test' | 'live'; testConfigured: boolean; liveConfigured: boolean }>(
+    '/api/v1/admin/payment-mode'
+  );
+}
+
+export async function adminSwitchPaymentMode(mode: 'test' | 'live') {
+  return apiFetch<{
+    ok: boolean;
+    mode: 'test' | 'live';
+    testConfigured: boolean;
+    liveConfigured: boolean;
+    message: string;
+  }>('/api/v1/admin/payment-mode', {
+    method: 'POST',
+    body: JSON.stringify({ mode }),
+  });
+}
