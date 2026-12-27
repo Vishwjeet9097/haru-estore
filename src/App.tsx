@@ -324,8 +324,16 @@ export default function App() {
       }
     }
     if (extra?.postSlug) setActivePostSlug(extra.postSlug);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' as ScrollBehavior });
   };
+
+  // Always start every page/product/article/category at the top (covers clicks + back/forward)
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' as ScrollBehavior });
+    document.documentElement.scrollTop = 0;
+    document.body.scrollTop = 0;
+  }, [route, activeProductSlug, activePostSlug, activeCategory]);
 
   const handleAddToCart = (productId: string) => {
     const product = state.products.find((p) => p.id === productId);

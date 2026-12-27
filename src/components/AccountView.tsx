@@ -502,31 +502,9 @@ export function AccountView({
                     try {
                       oauthHandledRef.current = false;
                       const { url } = await fetchGoogleAuthUrl(true);
-                      try {
-                        const redirectUri = new URL(url).searchParams.get('redirect_uri');
-                        if (redirectUri) {
-                          callbackOriginRef.current = new URL(redirectUri).origin;
-                        }
-                      } catch {
-                        // Ignore URL parse issues
-                      }
-                      const popup = window.open(url, 'haru_google_oauth', 'width=560,height=680');
-                      if (!popup) {
-                        setAuthBusy(false);
-                        setAuthError('Please allow popups for this site to continue with Google Sign-In.');
-                        return;
-                      }
-                      popupRef.current = popup;
-                      stopOAuthPolling();
-                      pollTimerRef.current = window.setInterval(() => {
-                        if (!popup.closed) return;
-                        stopOAuthPolling();
-                        popupRef.current = null;
-                        window.setTimeout(() => {
-                          if (oauthHandledRef.current) return;
-                          void hydrateOAuthSession().finally(() => setAuthBusy(false));
-                        }, 150);
-                      }, 500);
+                      // Same-tab full redirect (never blocked by Safari / mobile / private popup blockers)
+                      window.location.assign(url);
+                      return;
                     } catch (err) {
                       setAuthBusy(false);
                       setAuthError(err instanceof Error ? err.message : 'Google sign-in is currently unavailable.');
@@ -752,53 +730,70 @@ export function AccountView({
   );
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-10 space-y-8 animate-fade-soft">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-line pb-6">
-        <div className="flex items-center gap-3.5">
-          <div className="hidden sm:block shrink-0" aria-hidden="true">
-            <CuteSticker kind="dog" size={50} />
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-6 sm:pt-10 pb-12 space-y-5 sm:space-y-7 animate-fade-soft">
+      {/* Compact, organized Account Header Card */}
+      <div className="rounded-[24px] bg-surface border border-border-token p-4 sm:p-6 shadow-[var(--shadow-soft)] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex items-center gap-3.5 min-w-0">
+          <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-soft-1 border border-border-token flex items-center justify-center shrink-0">
+            <CuteSticker kind="dog" size={38} />
           </div>
-          <div>
-            <p className="text-xs text-terracotta font-medium">
-              Customer dashboard (18+ verified{state.account.authProvider === 'google_demo' || state.account.authProvider === 'google' ? ' · Google' : ''})
-            </p>
-            <h1 className="font-display text-3xl sm:text-4xl font-semibold text-ink">Hello, {state.account.name}</h1>
-            <p className="text-sm text-muted">{state.account.email}</p>
+          <div className="min-w-0 space-y-0.5">
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-soft-2/70 text-[10px] font-semibold text-text">
+              <ShieldCheck className="w-3 h-3 text-olive" />
+              <span>
+                Verified member
+                {state.account.authProvider === 'google_demo' || state.account.authProvider === 'google'
+                  ? ' · Google'
+                  : ''}
+              </span>
+            </div>
+            <h1 className="font-display text-2xl sm:text-3xl font-semibold text-ink truncate leading-tight">
+              Hello, {state.account.name}
+            </h1>
+            <p className="text-xs sm:text-sm text-muted truncate">{state.account.email}</p>
           </div>
         </div>
-        <div className="flex items-center gap-3">
-          <button type="button" onClick={onLogout} className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-cream border border-line text-xs font-medium text-muted hover:text-terracotta cursor-pointer">
-            <LogOut className="w-3.5 h-3.5" />
-            <span>Sign out</span>
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={onLogout}
+          className="self-start sm:self-center inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-background border border-border-token text-xs font-medium text-muted hover:text-primary hover:border-primary transition-colors cursor-pointer shrink-0"
+        >
+          <LogOut className="w-3.5 h-3.5" />
+          <span>Sign out</span>
+        </button>
       </div>
 
-      <div className="flex flex-wrap gap-1.5 p-1 bg-[#EFE7E0] rounded-full w-fit">
-        {[
-          { id: 'downloads', label: 'Downloads', icon: Download },
-          { id: 'orders', label: 'Orders & Invoices', icon: FileText },
-          { id: 'wishlist', label: `Wishlist (${wishProducts.length})`, icon: Heart },
-          { id: 'reviews', label: `My Reviews (${myReviews.length})`, icon: Star },
-          { id: 'profile', label: 'Profile', icon: User },
-          { id: 'security', label: 'Password & Delete', icon: KeyRound },
-          { id: 'support', label: 'Tickets', icon: MessageSquare },
-        ].map((t) => {
-          const Icon = t.icon;
-          return (
-            <button
-              key={t.id}
-              type="button"
-              onClick={() => setTab(t.id as typeof tab)}
-              className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-medium transition-colors cursor-pointer ${
-                tab === t.id ? 'bg-card text-ink shadow-sm' : 'text-muted hover:text-ink'
-              }`}
-            >
-              <Icon className="w-3.5 h-3.5" />
-              <span>{t.label}</span>
-            </button>
-          );
-        })}
+      {/* Sleek single-line scrollable tabs on mobile, segmented bar on desktop */}
+      <div className="overflow-x-auto no-scrollbar -mx-4 px-4 sm:mx-0 sm:px-0">
+        <div className="inline-flex flex-nowrap sm:flex-wrap items-center gap-1.5 p-1.5 bg-soft-4 border border-border-token/70 rounded-2xl min-w-max sm:min-w-0">
+          {[
+            { id: 'downloads', label: 'Downloads', icon: Download },
+            { id: 'orders', label: 'Orders', icon: FileText },
+            { id: 'wishlist', label: `Wishlist (${wishProducts.length})`, icon: Heart },
+            { id: 'reviews', label: `Reviews (${myReviews.length})`, icon: Star },
+            { id: 'profile', label: 'Profile', icon: User },
+            { id: 'security', label: 'Security', icon: KeyRound },
+            { id: 'support', label: 'Tickets', icon: MessageSquare },
+          ].map((t) => {
+            const Icon = t.icon;
+            const active = tab === t.id;
+            return (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => setTab(t.id as typeof tab)}
+                className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 transition-all cursor-pointer ${
+                  active
+                    ? 'bg-primary text-primary-text shadow-sm'
+                    : 'text-muted hover:text-text hover:bg-surface/70'
+                }`}
+              >
+                <Icon className="w-3.5 h-3.5" />
+                <span>{t.label}</span>
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {tab === 'downloads' && (
@@ -834,8 +829,9 @@ export function AccountView({
       )}
 
       {tab === 'orders' && (
-        <div className="rounded-[24px] bg-card border border-line overflow-x-auto shadow-[var(--shadow-soft)]">
-          <table className="w-full text-sm min-w-[600px]">
+        <div className="rounded-[24px] bg-card border border-line overflow-hidden shadow-[var(--shadow-soft)]">
+          <div className="overflow-x-auto pb-1.5">
+            <table className="w-full text-sm min-w-[600px]">
             <thead className="border-b border-line text-xs text-muted text-left bg-cream/60">
               <tr>
                 <th className="px-5 py-3.5 font-medium">Order #</th>
@@ -859,6 +855,7 @@ export function AccountView({
               ))}
             </tbody>
           </table>
+          </div>
         </div>
       )}
 

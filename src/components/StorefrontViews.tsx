@@ -679,79 +679,95 @@ export function KidsLearningView({
         </div>
       </div>
 
-      {/* Filters */}
-      <div className="rounded-[24px] bg-card border border-line p-5 sm:p-6 space-y-4 shadow-[var(--shadow-soft)]">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs font-medium text-muted mr-1">Age group:</span>
-          {(['all', '3-5', '6-8', '9-12', '13-17'] as const).map((a) => (
-            <button
-              key={a}
-              type="button"
-              onClick={() => setAge(a)}
-              className={`px-3.5 py-1.5 rounded-full text-xs font-medium border transition-colors cursor-pointer ${
-                age === a
-                  ? 'bg-terracotta text-white border-terracotta'
-                  : 'bg-cream text-ink border-line hover:border-terracotta'
-              }`}
-            >
-              {a === 'all' ? 'All ages' : `Ages ${a}`}
-            </button>
-          ))}
+      {/* Filters — sleek single-line scrollable rows on mobile */}
+      <div className="rounded-[24px] bg-surface border border-border-token p-4 sm:p-6 space-y-4 shadow-[var(--shadow-soft)]">
+        <div className="space-y-2">
+          <div className="text-[11px] font-semibold uppercase tracking-wider text-muted px-0.5">
+            Age group
+          </div>
+          <div className="overflow-x-auto no-scrollbar -mx-4 px-4 sm:mx-0 sm:px-0">
+            <div className="inline-flex flex-nowrap sm:flex-wrap items-center gap-2 min-w-max sm:min-w-0">
+              {(['all', '3-5', '6-8', '9-12', '13-17'] as const).map((a) => (
+                <button
+                  key={a}
+                  type="button"
+                  onClick={() => setAge(a)}
+                  className={`px-3.5 py-2 rounded-full text-xs font-semibold border whitespace-nowrap shrink-0 transition-all cursor-pointer ${
+                    age === a
+                      ? 'bg-primary text-primary-text border-primary shadow-sm'
+                      : 'bg-background text-text border-border-token hover:border-primary'
+                  }`}
+                >
+                  {a === 'all' ? 'All ages' : `Ages ${a}`}
+                </button>
+              ))}
+            </div>
+          </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs font-medium text-muted mr-1">Skill:</span>
-          <button
-            type="button"
-            onClick={() => setSkill('all')}
-            className={`px-3 py-1.5 rounded-full text-xs font-medium border cursor-pointer ${
-              skill === 'all' ? 'bg-olive text-white border-olive' : 'bg-cream text-muted border-line hover:text-ink'
-            }`}
-          >
-            All skills
-          </button>
-          {KIDS_SKILLS.map((sk) => (
-            <button
-              key={sk.id}
-              type="button"
-              onClick={() => setSkill(sk.id)}
-              className={`px-3 py-1.5 rounded-full text-xs font-medium border cursor-pointer ${
-                skill === sk.id
-                  ? 'bg-olive text-white border-olive'
-                  : 'bg-cream text-muted border-line hover:text-ink'
-              }`}
-            >
-              {sk.label}
-            </button>
-          ))}
+        <div className="space-y-2">
+          <div className="text-[11px] font-semibold uppercase tracking-wider text-muted px-0.5">
+            Skill
+          </div>
+          <div className="overflow-x-auto no-scrollbar -mx-4 px-4 sm:mx-0 sm:px-0">
+            <div className="inline-flex flex-nowrap sm:flex-wrap items-center gap-2 min-w-max sm:min-w-0">
+              <button
+                type="button"
+                onClick={() => setSkill('all')}
+                className={`px-3.5 py-2 rounded-full text-xs font-semibold border whitespace-nowrap shrink-0 transition-all cursor-pointer ${
+                  skill === 'all'
+                    ? 'bg-olive text-white border-olive shadow-sm'
+                    : 'bg-background text-muted border-border-token hover:text-text'
+                }`}
+              >
+                All skills
+              </button>
+              {KIDS_SKILLS.map((sk) => (
+                <button
+                  key={sk.id}
+                  type="button"
+                  onClick={() => setSkill(sk.id)}
+                  className={`px-3.5 py-2 rounded-full text-xs font-semibold border whitespace-nowrap shrink-0 transition-all cursor-pointer ${
+                    skill === sk.id
+                      ? 'bg-olive text-white border-olive shadow-sm'
+                      : 'bg-background text-muted border-border-token hover:text-text'
+                  }`}
+                >
+                  {sk.label}
+                </button>
+              ))}
+            </div>
+          </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3 pt-2 border-t border-line">
-          <select
-            aria-label="Filter by language"
-            value={language}
-            onChange={(e) => setLanguage(e.target.value)}
-            className="rounded-full bg-cream border border-line px-4 py-2 text-xs text-ink"
-          >
-            <option value="all">All languages</option>
-            {languages.map((lang) => (
-              <option key={lang} value={lang}>{lang}</option>
-            ))}
-          </select>
+        <div className="pt-3 border-t border-border-token/70 flex flex-col sm:flex-row sm:items-center gap-3">
+          <div className="grid grid-cols-2 gap-2.5 sm:flex sm:items-center sm:gap-3">
+            <select
+              aria-label="Filter by language"
+              value={language}
+              onChange={(e) => setLanguage(e.target.value)}
+              className="w-full sm:w-auto rounded-xl bg-background border border-border-token px-3.5 py-2.5 text-xs font-medium text-text focus:outline-none focus:border-primary"
+            >
+              <option value="all">All languages</option>
+              {languages.map((lang) => (
+                <option key={lang} value={lang}>{lang}</option>
+              ))}
+            </select>
 
-          <select
-            aria-label="Filter by format"
-            value={formatFilter}
-            onChange={(e) => setFormatFilter(e.target.value)}
-            className="rounded-full bg-cream border border-line px-4 py-2 text-xs text-ink"
-          >
-            <option value="all">All formats</option>
-            <option value="pdf">PDF</option>
-            <option value="epub">EPUB</option>
-            <option value="zip">ZIP</option>
-          </select>
+            <select
+              aria-label="Filter by format"
+              value={formatFilter}
+              onChange={(e) => setFormatFilter(e.target.value)}
+              className="w-full sm:w-auto rounded-xl bg-background border border-border-token px-3.5 py-2.5 text-xs font-medium text-text focus:outline-none focus:border-primary"
+            >
+              <option value="all">All formats</option>
+              <option value="pdf">PDF</option>
+              <option value="epub">EPUB</option>
+              <option value="zip">ZIP</option>
+            </select>
+          </div>
 
-          <span className="text-xs text-muted ml-auto tabular-nums">
+          <span className="inline-flex self-start sm:self-center sm:ml-auto items-center px-3 py-1 rounded-full bg-soft-1/70 text-[11px] font-semibold text-primary tabular-nums">
             Showing {filtered.length} learning {filtered.length === 1 ? 'pack' : 'packs'}
           </span>
         </div>
@@ -882,32 +898,36 @@ export function ShopView({
         );
       })()}
 
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-        <div className="flex flex-wrap items-center gap-1.5 p-1 bg-[#EFE7E0] rounded-full w-fit">
-          {[{ slug: 'all', label: 'All' }, ...CATEGORIES.map((c) => ({ slug: c.slug, label: c.name }))].map((tab) => (
-            <button
-              key={tab.slug}
-              type="button"
-              onClick={() =>
-                tab.slug === 'kids-learning'
-                  ? onNavigate('kids-learning')
-                  : onNavigate('shop', { category: tab.slug })
-              }
-              className={`px-3.5 py-1.5 rounded-full text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                activeCategory === tab.slug ? 'bg-card text-ink shadow-sm' : 'text-muted hover:text-ink'
-              }`}
-            >
-              {tab.label}
-            </button>
-          ))}
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3.5">
+        <div className="overflow-x-auto no-scrollbar -mx-4 px-4 sm:mx-0 sm:px-0">
+          <div className="inline-flex flex-nowrap sm:flex-wrap items-center gap-1.5 p-1.5 bg-soft-4 border border-border-token/70 rounded-2xl min-w-max sm:min-w-0">
+            {[{ slug: 'all', label: 'All' }, ...CATEGORIES.map((c) => ({ slug: c.slug, label: c.name }))].map((tab) => (
+              <button
+                key={tab.slug}
+                type="button"
+                onClick={() =>
+                  tab.slug === 'kids-learning'
+                    ? onNavigate('kids-learning')
+                    : onNavigate('shop', { category: tab.slug })
+                }
+                className={`px-3.5 py-2 rounded-xl text-xs font-semibold transition-all whitespace-nowrap shrink-0 cursor-pointer ${
+                  activeCategory === tab.slug
+                    ? 'bg-primary text-primary-text shadow-sm'
+                    : 'text-muted hover:text-text hover:bg-surface/70'
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3 text-sm">
+        <div className="grid grid-cols-2 gap-2.5 sm:flex sm:items-center sm:gap-3 text-sm shrink-0">
           <select
             aria-label="Filter by price"
             value={priceCap}
             onChange={(e) => setPriceCap(e.target.value as typeof priceCap)}
-            className="rounded-full bg-card border border-line px-4 py-2 text-xs font-medium text-ink"
+            className="w-full sm:w-auto rounded-xl bg-surface border border-border-token px-3.5 py-2.5 text-xs font-medium text-text focus:outline-none focus:border-primary"
           >
             <option value="all">Any price</option>
             <option value="under-250">Under ₹250</option>
@@ -918,7 +938,7 @@ export function ShopView({
             aria-label="Sort products"
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
-            className="rounded-full bg-card border border-line px-4 py-2 text-xs font-medium text-ink"
+            className="w-full sm:w-auto rounded-xl bg-surface border border-border-token px-3.5 py-2.5 text-xs font-medium text-text focus:outline-none focus:border-primary"
           >
             <option value="featured">Sort: Featured</option>
             <option value="newest">Sort: Newest</option>

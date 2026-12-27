@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Heart, Menu, Search, ShoppingBag, User, X } from 'lucide-react';
+import { Heart, Menu, Search, ShoppingCart, User, X } from 'lucide-react';
 import { NavigationMenusConfig, NavMenuItem, RouteView, SiteSettings } from '../types';
 import { DEFAULT_NAVIGATION_MENUS } from '../data/uiDefaults';
 import { BrandLogo } from './BrandLogo';
@@ -153,7 +153,7 @@ export function Header({
               onClick={onOpenCart}
               className="inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-2 min-h-[38px] rounded-full bg-terracotta text-white text-xs sm:text-sm font-medium hover:bg-terracotta-dark transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-sm"
             >
-              <ShoppingBag className="w-4 h-4" />
+              <ShoppingCart className="w-4 h-4" />
               <span className="hidden sm:inline">Cart</span>
               <span className="tabular-nums">({cartCount})</span>
             </button>
