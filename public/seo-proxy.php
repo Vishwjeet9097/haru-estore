@@ -14,7 +14,7 @@ $SITE_ORIGIN = 'https://vishuestore.com';
 $API_ORIGIN = 'https://backend.vishuestore.com';
 $SITE_NAME = 'Vishu eStore';
 $HOME_TITLE = 'Vishu eStore | Digital Planners, 2027 Calendars & Printables';
-$HOME_DESC = "Cute digital planners, 2027 calendars, kids' learning printables and e-books. Instant PDF download from Vishu eStore.";
+$HOME_DESC = "Shop cute digital planners, 2027 calendars, kids' printables and e-books from Vishu eStore. Instant PDF downloads for home and tablet.";
 $DEFAULT_SHARE_IMAGE = $SITE_ORIGIN . '/vishu-share-1200x630.jpg';
 $DEFAULT_SHARE_ALT = 'Vishu eStore — Little things for lovely days.';
 $CACHE_TTL = 300; // 5 minutes
@@ -29,6 +29,69 @@ parse_str($queryString, $query);
 // Strip trailing slash except root
 if ($path !== '/' && str_ends_with($path, '/')) {
     $path = rtrim($path, '/');
+}
+
+// Always serve fresh live sitemap.xml from backend (tries dynamic API route first so static files can never shadow it)
+if ($path === '/sitemap.xml') {
+    $candidates = [
+        $API_ORIGIN . '/api/v1/sitemap.xml?t=' . time(),
+        $API_ORIGIN . '/sitemap.xml?t=' . time(),
+    ];
+    $xml = '';
+
+    foreach ($candidates as $sitemapUrl) {
+        if (function_exists('curl_init')) {
+            $ch = curl_init($sitemapUrl);
+            curl_setopt_array($ch, [
+                CURLOPT_RETURNTRANSFER => true,
+                CURLOPT_FOLLOWLOCATION => true,
+                CURLOPT_TIMEOUT => 6,
+                CURLOPT_CONNECTTIMEOUT => 3,
+                CURLOPT_HTTPHEADER => ['Accept: application/xml, text/xml', 'Cache-Control: no-cache'],
+                CURLOPT_USERAGENT => 'VishuSeoProxy/1.0',
+            ]);
+            $result = curl_exec($ch);
+            $code = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+            curl_close($ch);
+            if ($code === 200 && is_string($result) && str_contains($result, '<urlset')) {
+                $xml = $result;
+                break;
+            }
+        } else {
+            $ctx = stream_context_create([
+                'http' => [
+                    'timeout' => 6,
+                    'ignore_errors' => true,
+                    'header' => "Accept: application/xml, text/xml\r\nCache-Control: no-cache\r\nUser-Agent: VishuSeoProxy/1.0\r\n",
+                ],
+            ]);
+            $result = @file_get_contents($sitemapUrl, false, $ctx);
+            if (is_string($result) && str_contains($result, '<urlset')) {
+                $xml = $result;
+                break;
+            }
+        }
+    }
+
+    if ($xml === '') {
+        $fallbackFile = __DIR__ . '/sitemap.xml';
+        if (is_file($fallbackFile)) {
+            $xml = (string) file_get_contents($fallbackFile);
+        }
+    }
+
+    if ($xml !== '') {
+        http_response_code(200);
+        header('Content-Type: application/xml; charset=UTF-8');
+        header('Cache-Control: no-cache, must-revalidate');
+        echo $xml;
+        exit;
+    }
+
+    http_response_code(404);
+    header('Content-Type: text/plain; charset=UTF-8');
+    echo 'Sitemap unavailable';
+    exit;
 }
 
 function h(string $value): string
@@ -166,7 +229,7 @@ $ogImage = $DEFAULT_SHARE_IMAGE;
 $ogImageWidth = '1200';
 $ogImageHeight = '630';
 $ogImageAlt = $DEFAULT_SHARE_ALT;
-$robots = $isNoIndex ? 'noindex, nofollow' : 'index, follow';
+$robots = $isNoIndex ? 'noindex, nofollow' : 'index, follow, max-image-preview:large';
 $schemas = [];
 
 if ($path === '/') {
@@ -181,6 +244,7 @@ if ($path === '/') {
         '@context' => 'https://schema.org',
         '@type' => 'WebSite',
         'name' => $SITE_NAME,
+        'alternateName' => 'VishuEStore',
         'url' => $SITE_ORIGIN . '/',
         'potentialAction' => [
             '@type' => 'SearchAction',
@@ -212,14 +276,48 @@ if ($path === '/') {
         }
 
         $price = $p['effectivePrice'] ?? (!empty($p['isFreeNow']) ? 0 : ($p['salePrice'] ?? ($p['price'] ?? 0)));
+        $galleryUrls = is_array($p['galleryUrls'] ?? null) ? $p['galleryUrls'] : [];
+        $imageObjects = [];
+        $seenImgs = [];
+        $allImgUrls = array_filter(array_merge([$p['imageUrl'] ?? ''], $galleryUrls));
+        foreach ($allImgUrls as $idx => $rawImg) {
+            $abs = absUrl((string) $rawImg, $SITE_ORIGIN);
+            if (isset($seenImgs[$abs])) {
+                continue;
+            }
+            $seenImgs[$abs] = true;
+            $imageObjects[] = [
+                '@type' => 'ImageObject',
+                'contentURL' => $abs,
+                'thumbnail' => $abs,
+                'author' => $SITE_NAME,
+                'description' => $idx === 0
+                    ? $ogImageAlt
+                    : $pTitle . ' — inside preview page ' . $idx . ' | ' . $SITE_NAME,
+            ];
+        }
+        if (empty($imageObjects)) {
+            $imageObjects[] = [
+                '@type' => 'ImageObject',
+                'contentURL' => $ogImage,
+                'thumbnail' => $ogImage,
+                'author' => $SITE_NAME,
+                'description' => $ogImageAlt,
+            ];
+        }
+
         $productSchema = [
             '@context' => 'https://schema.org',
             '@type' => 'Product',
             'name' => $pTitle,
             'description' => $description,
-            'image' => [$ogImage],
+            'image' => $imageObjects,
             'sku' => (string) ($p['id'] ?? $m[1]),
-            'brand' => ['@type' => 'Brand', 'name' => $SITE_NAME],
+            'brand' => [
+                '@type' => 'Brand',
+                'name' => $SITE_NAME,
+                'logo' => $SITE_ORIGIN . '/icon-512.png',
+            ],
             'category' => (string) ($p['category'] ?? 'Digital Download'),
             'url' => $canonical,
             'offers' => [
@@ -228,6 +326,22 @@ if ($path === '/') {
                 'priceCurrency' => 'INR',
                 'price' => (string) $price,
                 'availability' => 'https://schema.org/InStock',
+                'shippingDetails' => [
+                    '@type' => 'OfferShippingDetails',
+                    'shippingRate' => [
+                        '@type' => 'MonetaryAmount',
+                        'value' => 0,
+                        'currency' => 'INR',
+                    ],
+                ],
+                'hasMerchantReturnPolicy' => [
+                    '@type' => 'MerchantReturnPolicy',
+                    'applicableCountry' => ['IN', 'US', 'CA', 'DE'],
+                    'returnPolicyCategory' => 'https://schema.org/MerchantReturnFiniteReturnWindow',
+                    'merchantReturnDays' => 7,
+                    'returnMethod' => 'https://schema.org/ReturnByMail',
+                    'returnFees' => 'https://schema.org/FreeReturn',
+                ],
             ],
         ];
 
@@ -242,6 +356,22 @@ if ($path === '/') {
                 'ratingValue' => number_format($sum / count($approvedReviews), 2, '.', ''),
                 'reviewCount' => (string) count($approvedReviews),
             ];
+            $productSchema['review'] = array_map(
+                static fn ($r) => [
+                    '@type' => 'Review',
+                    'reviewRating' => [
+                        '@type' => 'Rating',
+                        'ratingValue' => (string) ($r['rating'] ?? 5),
+                        'bestRating' => '5',
+                    ],
+                    'author' => [
+                        '@type' => 'Person',
+                        'name' => (string) ($r['author'] ?? 'Verified Buyer'),
+                    ],
+                    'reviewBody' => mb_substr(strip_tags((string) ($r['comment'] ?? '')), 0, 500),
+                ],
+                array_slice($approvedReviews, 0, 10)
+            );
         }
 
         $schemas[] = $productSchema;
@@ -252,6 +382,36 @@ if ($path === '/') {
                 ['@type' => 'ListItem', 'position' => 1, 'name' => 'Home', 'item' => $SITE_ORIGIN . '/'],
                 ['@type' => 'ListItem', 'position' => 2, 'name' => 'Shop', 'item' => $SITE_ORIGIN . '/shop'],
                 ['@type' => 'ListItem', 'position' => 3, 'name' => $pTitle, 'item' => $canonical],
+            ],
+        ];
+        $schemas[] = [
+            '@context' => 'https://schema.org',
+            '@type' => 'FAQPage',
+            'mainEntity' => [
+                [
+                    '@type' => 'Question',
+                    'name' => "How do I receive {$pTitle}?",
+                    'acceptedAnswer' => [
+                        '@type' => 'Answer',
+                        'text' => 'This is a 100% digital download. Immediately after payment confirmation, your signed PDF download links appear on the confirmation screen, in Account > Downloads, and in your order email with zero shipping charges.',
+                    ],
+                ],
+                [
+                    '@type' => 'Question',
+                    'name' => 'Can I print or use this on a tablet?',
+                    'acceptedAnswer' => [
+                        '@type' => 'Answer',
+                        'text' => 'Yes. All Vishu eStore PDFs are designed for easy home printing and digital annotation on tablets (iPad/GoodNotes, Android, and PDF readers).',
+                    ],
+                ],
+                [
+                    '@type' => 'Question',
+                    'name' => 'Can I resell or share the files I purchase?',
+                    'acceptedAnswer' => [
+                        '@type' => 'Answer',
+                        'text' => 'No. Digital files from Vishu eStore are for personal, family, or single-classroom use only and may not be resold, redistributed, or uploaded publicly.',
+                    ],
+                ],
             ],
         ];
     }
@@ -321,6 +481,11 @@ if ($path === '/') {
         '/privacy' => ['Privacy Policy', 'How Vishu eStore collects, uses and protects your personal information.'],
         '/digital-delivery' => ['Shipping & Digital Delivery Policy', 'All Vishu eStore products are delivered instantly as digital PDF downloads after payment.'],
         '/refund' => ['Cancellation and Refunds Policy', 'Cancellation, refund and duplicate-charge policy for digital downloads at Vishu eStore.'],
+        '/licence' => ['Licence and Usage Policy', 'Personal, family and single-classroom usage rights for Vishu eStore digital downloads.'],
+        '/category/planners' => ['Digital Planners', 'Cute printable and tablet-ready digital planners from Vishu eStore. Instant PDF downloads for GoodNotes, Android tablets, and A4 or US Letter home printing.'],
+        '/category/calendars-2027' => ['2027 Calendars', 'Pastel printable 2027 desk calendars, wall posters, and academic calendars from Vishu eStore. Instant PDF download for home and office planning.'],
+        '/category/kids-learning' => ['Kids Printables', "Screen-free alphabet tracing, math fun, good habits, and colouring printables for kids. Instant PDF downloads designed for parents and teachers."],
+        '/category/ebooks' => ['E-books', 'Cozy digital e-books, calm study guides, and illustrated colouring books from Vishu eStore. Instant PDF downloads for tablet and print.'],
     ];
 
     if (isset($staticMeta[$path])) {

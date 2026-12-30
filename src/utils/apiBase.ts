@@ -1,4 +1,15 @@
-const RAW_BASE = (import.meta.env.VITE_API_BASE_URL || '').trim().replace(/\/+$/, '');
+function normalizeApiBase(raw: string): string {
+  const trimmed = raw.trim().replace(/\/+$/, '');
+  if (!trimmed) return '';
+  if (/^https?:\/\//i.test(trimmed)) return trimmed;
+  // Auto-prepend scheme if omitted in .env so fetches never become relative to localhost:3000
+  if (/^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?(\/|$)/i.test(trimmed)) {
+    return `http://${trimmed}`;
+  }
+  return `https://${trimmed}`;
+}
+
+const RAW_BASE = normalizeApiBase(import.meta.env.VITE_API_BASE_URL || '');
 
 /**
  * Backend origin prepended to API, Sanctum, and storage requests in both dev and

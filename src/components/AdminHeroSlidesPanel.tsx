@@ -518,7 +518,7 @@ export function AdminHeroSlidesPanel({
                   <div key={slot} className="rounded-2xl bg-background border border-border-token p-3 space-y-2">
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-[11px] font-semibold text-text capitalize">
-                        {slot} tilted frame
+                        {slot} tilted frame (1080 × 1350 px)
                       </span>
                       <label className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface border border-border-token text-[11px] font-semibold cursor-pointer hover:border-primary">
                         <Upload className="w-3 h-3" />

@@ -444,7 +444,15 @@ export interface ActivityEntry {
   timestamp: string;
 }
 
-export type ThemePresetId = 'haru-default' | 'lavender-dream' | 'cute-neutrals' | 'custom';
+export type ThemePresetId =
+  | 'haru-default'
+  | 'lavender-dream'
+  | 'cute-neutrals'
+  | 'seoul-matcha'
+  | 'sakura-milk'
+  | 'kyoto-yuzu'
+  | 'busan-sky'
+  | 'custom';
 
 export interface ThemeTokens {
   // 13 semantic theme tokens (+ optional 4th soft pastel for Cute Neutrals)

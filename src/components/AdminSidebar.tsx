@@ -11,12 +11,11 @@ import {
   Menu,
   MessageSquareWarning,
   Package,
+  Palette,
   Pin,
   PinOff,
   Settings,
-  Shield,
   ShoppingCart,
-  Sparkles,
   Store,
   Ticket,
   Trash2,
@@ -37,6 +36,7 @@ export type AdminSidebarTab =
   | 'support'
   | 'emails'
   | 'branding'
+  | 'theme'
   | 'seo'
   | 'staff'
   | 'trash'
@@ -130,24 +130,24 @@ export function AdminSidebar({
     {
       heading: 'System',
       items: [
+        { key: 'theme', id: 'theme', label: 'Theme & Appearance', icon: Palette },
         { key: 'ui-menus', id: 'ui-menus', label: 'UI & Menus', icon: LayoutTemplate },
-        { key: 'emails', id: 'emails', label: 'Email Log', icon: Mail, badge: emailLogsCount },
         { key: 'seo', id: 'seo', label: 'SEO & Redirects', icon: Globe },
-        { key: 'staff', id: 'staff', label: 'Staff & Deletions', icon: Shield },
+        { key: 'emails', id: 'emails', label: 'Email Log', icon: Mail, badge: emailLogsCount },
+        { key: 'branding', id: 'branding', label: 'Store Settings', icon: Settings },
         { key: 'trash', id: 'trash', label: 'Trash & Restore', icon: Trash2 },
-        { key: 'branding', id: 'branding', label: 'Settings & Theme', icon: Settings },
       ],
     },
-    {
-      heading: 'Tools',
-      items: [
-        { key: 'suggestions', id: 'suggestions', label: 'Product Suggestions', icon: Sparkles, accent: 'rose' },
-        { key: 'assistant', id: 'assistant', label: 'AI Assistant', icon: Sparkles, accent: 'rose' },
-        ...(showLaravelFiles
-          ? [{ key: 'blueprint', id: 'blueprint' as AdminSidebarTab, label: 'Laravel Files', icon: Code2, accent: 'rose' as const }]
-          : []),
-      ],
-    },
+    ...(showLaravelFiles
+      ? [
+          {
+            heading: 'Tools',
+            items: [
+              { key: 'blueprint', id: 'blueprint' as AdminSidebarTab, label: 'Laravel Files', icon: Code2, accent: 'rose' as const },
+            ],
+          },
+        ]
+      : []),
   ];
 
   const clearCollapseTimer = () => {

@@ -58,6 +58,7 @@ import {
   fetchCurrentUser,
   fetchMyOrders,
   fetchPublicCatalog,
+  recordPageViewHit,
   reportProductReview,
   requestAccountDeletion,
   submitProductReview,
@@ -66,6 +67,7 @@ import {
   unlockFreebieApi,
   updateAccountProfile,
 } from './utils/api';
+import { initGa4WithConsentDefault } from './utils/analytics';
 import { Header } from './components/Header';
 import { Footer } from './components/Footer';
 import { HaruLoader } from './components/HaruLoader';
@@ -95,14 +97,24 @@ const AdminGate = lazy(() =>
 import { AmbientPaperBuddies } from './components/AmbientPaperBuddies';
 import { SearchModal } from './components/SearchModal';
 
-function detectInitialState(): { route: RouteView; productSlug: string | null; postSlug: string | null } {
+function detectInitialState(): {
+  route: RouteView;
+  category: string;
+  productSlug: string | null;
+  postSlug: string | null;
+} {
   if (typeof window === 'undefined') {
-    return { route: 'home', productSlug: null, postSlug: null };
+    return { route: 'home', category: 'all', productSlug: null, postSlug: null };
   }
   const p = window.location.pathname;
-  if (p.startsWith('/admin') || p.startsWith('/dashboard')) return { route: 'admin', productSlug: null, postSlug: null };
-  if (p.startsWith('/product/')) return { route: 'product', productSlug: p.slice('/product/'.length), postSlug: null };
-  if (p.startsWith('/journal/')) return { route: 'article', productSlug: null, postSlug: p.slice('/journal/'.length) };
+  if (p.startsWith('/admin') || p.startsWith('/dashboard')) return { route: 'admin', category: 'all', productSlug: null, postSlug: null };
+  if (p.startsWith('/product/')) return { route: 'product', category: 'all', productSlug: p.slice('/product/'.length), postSlug: null };
+  if (p.startsWith('/journal/')) return { route: 'article', category: 'all', productSlug: null, postSlug: p.slice('/journal/'.length) };
+  if (p.startsWith('/category/')) {
+    const slug = p.slice('/category/'.length).replace(/\/+$/, '');
+    if (slug === 'kids-learning') return { route: 'kids-learning', category: 'kids-learning', productSlug: null, postSlug: null };
+    return { route: 'shop', category: slug || 'all', productSlug: null, postSlug: null };
+  }
   const map: Record<string, RouteView> = {
     '/': 'home',
     '/shop': 'shop',
@@ -129,7 +141,7 @@ function detectInitialState(): { route: RouteView; productSlug: string | null; p
     '/grievance': 'grievance',
     '/childrens-privacy': 'childrens-privacy',
   };
-  return { route: map[p] || 'home', productSlug: null, postSlug: null };
+  return { route: map[p] || 'home', category: 'all', productSlug: null, postSlug: null };
 }
 
 function routeToPath(view: RouteView, extra?: { productSlug?: string; postSlug?: string }): string {
@@ -170,7 +182,7 @@ export default function App() {
   const initial = detectInitialState();
   const [route, setRoute] = useState<RouteView>(initial.route);
   const [adminUser, setAdminUser] = useState<ApiUser | null>(null);
-  const [activeCategory, setActiveCategory] = useState<string>('all');
+  const [activeCategory, setActiveCategory] = useState<string>(initial.category);
   const [activeProductSlug, setActiveProductSlug] = useState<string | null>(initial.productSlug);
   const [activePostSlug, setActivePostSlug] = useState<string | null>(initial.postSlug);
   const [cartOpen, setCartOpen] = useState(false);
@@ -181,6 +193,10 @@ export default function App() {
   const [toast, setToast] = useState<ToastPayload | null>(null);
   const [authRestoring, setAuthRestoring] = useState(true);
   const [catalogLoading, setCatalogLoading] = useState(true);
+
+  useEffect(() => {
+    initGa4WithConsentDefault();
+  }, []);
 
   useEffect(() => subscribeToast(setToast), []);
 
@@ -333,6 +349,38 @@ export default function App() {
     window.scrollTo({ top: 0, left: 0, behavior: 'instant' as ScrollBehavior });
     document.documentElement.scrollTop = 0;
     document.body.scrollTop = 0;
+
+    // Lightweight anonymous page-view & real LCP hit (skips admin/private routes, zero IP/cookies)
+    if (route === 'admin' || route === 'account' || route === 'checkout') return;
+    const pageType: 'home' | 'product' | 'journal' | 'shop' | 'other' =
+      route === 'home'
+        ? 'home'
+        : route === 'product'
+        ? 'product'
+        : route === 'article' || route === 'journal'
+        ? 'journal'
+        : route === 'shop'
+        ? 'shop'
+        : 'other';
+    const slug = route === 'product' ? activeProductSlug : route === 'article' ? activePostSlug : null;
+
+    let lcpMs: number | null = null;
+    try {
+      const entries = performance.getEntriesByType?.('largest-contentful-paint') || [];
+      const last = entries[entries.length - 1];
+      if (last && typeof last.startTime === 'number' && last.startTime > 0) {
+        lcpMs = Math.round(last.startTime);
+      }
+    } catch {
+      // Ignore unsupported Performance API
+    }
+
+    recordPageViewHit({
+      path: window.location.pathname || '/',
+      pageType,
+      slug,
+      lcpMs,
+    });
   }, [route, activeProductSlug, activePostSlug, activeCategory]);
 
   const handleAddToCart = (productId: string) => {

@@ -46,7 +46,10 @@
     # Route home page through seo-proxy.php for complete first-HTML SEO/OG tags
     RewriteRule ^$ /seo-proxy.php [L]
 
-    # Serve existing files & directories directly (sitemap.xml, robots.txt, assets, icons)
+    # Always serve fresh dynamic sitemap.xml from backend via seo-proxy.php
+    RewriteRule ^sitemap\.xml$ /seo-proxy.php [L]
+
+    # Serve existing files & directories directly (robots.txt, assets, icons)
     RewriteCond %{REQUEST_FILENAME} -f [OR]
     RewriteCond %{REQUEST_FILENAME} -d
     RewriteRule ^ - [L]

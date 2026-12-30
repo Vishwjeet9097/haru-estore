@@ -263,9 +263,10 @@ export function BookFlipPreviewModal({
             type="button"
             onClick={onClose}
             aria-label="Close preview"
-            className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full bg-surface text-text hover:bg-soft-1 text-xs font-semibold transition-colors cursor-pointer shadow-sm"
+            style={{ color: '#3D3028', backgroundColor: '#FFFFFF' }}
+            className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full border border-line/80 hover:bg-soft-1 text-xs font-semibold transition-colors cursor-pointer shadow-sm shrink-0"
           >
-            <X className="w-3.5 h-3.5" aria-hidden="true" />
+            <X className="w-4 h-4 shrink-0" strokeWidth={2.4} aria-hidden="true" />
             <span className="hidden sm:inline">Close</span>
           </button>
         </div>

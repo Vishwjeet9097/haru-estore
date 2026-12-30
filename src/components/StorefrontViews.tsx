@@ -998,12 +998,52 @@ export function ProductDetailView({
   'state' | 'onNavigate' | 'onAddToCart' | 'onOpenCart' | 'onToggleWishlist' | 'onAddReview' | 'onReportReview'
 > & { productSlug: string | null }) {
   const product = state.products.find((p) => p.slug === productSlug) || state.products[0];
-  const pages: ProductPreviewPage[] =
-    product?.previewPages && product.previewPages.length > 0
-      ? product.previewPages
-      : product
-        ? [{ label: 'Cover', imageUrl: product.imageUrl, art: product.art, caption: product.subtitle }]
-        : [];
+  const pages: ProductPreviewPage[] = useMemo(() => {
+    if (!product) return [];
+    const seen = new Set<string>();
+    const list: ProductPreviewPage[] = [];
+    const pushPage = (page: ProductPreviewPage) => {
+      const key = (page.imageUrl || '').trim();
+      if (key && seen.has(key)) return;
+      if (key) seen.add(key);
+      list.push(page);
+    };
+
+    // 1. Existing explicit previewPages
+    if (product.previewPages && product.previewPages.length > 0) {
+      product.previewPages.forEach(pushPage);
+    } else if (product.imageUrl) {
+      pushPage({
+        label: 'Cover',
+        imageUrl: product.imageUrl,
+        art: product.art,
+        caption: product.subtitle || `${product.title} — Cover preview`,
+      });
+    }
+
+    // 2. Always append any uploaded Gallery Images (so all 3 inside-page previews render in UI & modal!)
+    if (product.galleryUrls && product.galleryUrls.length > 0) {
+      product.galleryUrls.forEach((url, idx) => {
+        if (!url || !url.trim()) return;
+        pushPage({
+          label: `Page ${idx + 1}`,
+          imageUrl: url,
+          art: product.art,
+          caption: `${product.title} — Inside preview ${idx + 1}`,
+        });
+      });
+    }
+
+    if (list.length === 0) {
+      list.push({
+        label: 'Cover',
+        imageUrl: product.imageUrl,
+        art: product.art,
+        caption: product.subtitle,
+      });
+    }
+    return list;
+  }, [product]);
 
   const [galleryMode, setGalleryMode] = useState<'banner' | 'cover' | 'pages' | 'tablet'>('banner');
   const [pageIndex, setPageIndex] = useState(0);

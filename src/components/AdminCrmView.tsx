@@ -1,6 +1,8 @@
 import { FormEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { AdminInboxPanel } from './AdminInboxPanel';
 import { AdminPaymentModeToggle } from './AdminPaymentModeToggle';
+import { AdminSeoMetricsPanel } from './AdminSeoMetricsPanel';
+import { AdminStoreChatBubble } from './AdminStoreChatBubble';
 import {
   Bell,
   BookOpenCheck,
@@ -35,6 +37,7 @@ import {
 import { LARAVEL_PHASES } from '../data/laravelBlueprint';
 import { formatINR, formatShortDate } from '../utils/storage';
 import { exportCsv } from '../utils/csv';
+import { adminRegenerateSitemap } from '../utils/api';
 import { showAppToast } from '../utils/toast';
 import { AdminAnalyticsPanel } from './AdminAnalyticsPanel';
 import { AdminAiAssistantPanel } from './AdminAiAssistantPanel';
@@ -62,6 +65,7 @@ type AdminTab =
   | 'support'
   | 'emails'
   | 'branding'
+  | 'theme'
   | 'seo'
   | 'staff'
   | 'trash'
@@ -259,6 +263,9 @@ export function AdminCrmView({
   const [emailsPageSize, setEmailsPageSize] = useState(10);
   const [seoPage, setSeoPage] = useState(1);
   const [seoPageSize, setSeoPageSize] = useState(10);
+  const [regeneratingSitemap, setRegeneratingSitemap] = useState(false);
+  const [customSitemapXml, setCustomSitemapXml] = useState<string | null>(null);
+  const [sitemapLastRefreshed, setSitemapLastRefreshed] = useState<string>('');
   const [deletionsPage, setDeletionsPage] = useState(1);
   const [deletionsPageSize, setDeletionsPageSize] = useState(10);
 
@@ -280,6 +287,7 @@ export function AdminCrmView({
 
   // CRM state
   const [crmSearch, setCrmSearch] = useState('');
+  const [selectedTicketId, setSelectedTicketId] = useState<string | null>(null);
   const [crmSegmentFilter, setCrmSegmentFilter] = useState<string>('all');
   const [newCustName, setNewCustName] = useState('');
   const [newCustEmail, setNewCustEmail] = useState('');
@@ -625,7 +633,8 @@ export function AdminCrmView({
     crm: 'Customers CRM',
     support: 'Leads & Tickets',
     emails: 'Email Log',
-    branding: 'Settings & Theme',
+    branding: 'Store Settings',
+    theme: 'Theme & Appearance',
     suggestions: 'Product Suggestions',
     seo: 'SEO & Redirects',
     staff: 'Staff & Deletions',
@@ -650,10 +659,47 @@ export function AdminCrmView({
 
   const alertsCount = openTicketsCount + pendingReviewsCount;
 
-  const sitemapPreview = `<?xml version="1.0" encoding="UTF-8"?>
+  const baseDomain = (() => {
+    const first = state.seoEntries.find((s) => s.canonicalUrl)?.canonicalUrl || '';
+    try {
+      return first ? new URL(first).origin : 'https://vishuestore.com';
+    } catch {
+      return 'https://vishuestore.com';
+    }
+  })();
+  const publishedProductsForSitemap = state.products.filter(
+    (p) => p.active && p.publishStatus === 'published'
+  );
+  const publishedPostsForSitemap = state.posts.filter((p) => p.published !== false);
+
+  const sitemapPreview =
+    customSitemapXml ||
+    `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${state.seoEntries.filter((s) => !s.noindex).map((s) => `  <url><loc>${s.canonicalUrl}</loc></url>`).join('\n')}
+${publishedProductsForSitemap.map((p) => `  <url><loc>${baseDomain}/product/${p.slug}</loc></url>`).join('\n')}
+${publishedPostsForSitemap.map((p) => `  <url><loc>${baseDomain}/journal/${p.slug}</loc></url>`).join('\n')}
 </urlset>`;
+
+  const handleRegenerateSitemap = async () => {
+    setRegeneratingSitemap(true);
+    try {
+      const res = await adminRegenerateSitemap();
+      setCustomSitemapXml(res.xml);
+      setSitemapLastRefreshed(new Date(res.updatedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
+      showAppToast(
+        `sitemap.xml updated (${res.productCount} products, ${res.postCount} blog posts).`,
+        { tone: 'success', title: 'Sitemap regenerated' }
+      );
+    } catch (err) {
+      showAppToast(
+        err instanceof Error ? err.message : 'Could not regenerate sitemap.xml.',
+        { tone: 'error', title: 'Regeneration failed' }
+      );
+    } finally {
+      setRegeneratingSitemap(false);
+    }
+  };
 
   const footerAdminVisible = state.settings.showAdminFooterLink !== false;
 
@@ -684,11 +730,9 @@ ${state.seoEntries.filter((s) => !s.noindex).map((s) => `  <url><loc>${s.canonic
       { label: 'Email Log', keywords: 'email mail log verification smtp', run: () => navigateRail('emails') },
       { label: 'UI & Menus', keywords: 'ui menus header footer banner navigation', run: () => navigateRail('ui-menus') },
       { label: 'SEO & Redirects', keywords: 'seo redirects sitemap meta', run: () => navigateRail('seo') },
-      { label: 'Staff & Deletions', keywords: 'staff deletions gdpr roles', run: () => navigateRail('staff') },
       { label: 'Trash & Restore', keywords: 'trash restore deleted soft delete', run: () => navigateRail('trash') },
-      { label: 'Settings & Theme', keywords: 'settings theme branding colors logo', run: () => navigateRail('branding') },
-      { label: 'Product Suggestions', keywords: 'product suggestions ideas seo research demand signals', run: () => navigateRail('suggestions') },
-      { label: 'AI Assistant', keywords: 'ai assistant copywriter generate', run: () => navigateRail('assistant') },
+      { label: 'Theme & Appearance', keywords: 'theme colors banner cursor appearance logo', run: () => navigateRail('theme') },
+      { label: 'Store Settings', keywords: 'settings branding email support store', run: () => navigateRail('branding') },
     ];
 
     const navHits = navTargets
@@ -982,25 +1026,28 @@ ${state.seoEntries.filter((s) => !s.noindex).map((s) => `  <url><loc>${s.canonic
 
         {/* STORE DASHBOARD */}
         {tab === 'dashboard' && (
-          <AdminAnalyticsPanel
-            orders={state.orders}
-            products={state.products}
-            searchQuery={globalSearch}
-            onQuickAction={(action) => {
-              if (action === 'upload-pdf') {
-                setTab('products');
-                setActiveCoupons(false);
-                setEditorTarget({ mode: 'new' });
-                window.scrollTo({ top: 0, behavior: 'smooth' });
-              }
-              else if (action === 'create-coupon') navigateRail('products', 'admin-coupons-section');
-              else if (action === 'edit-banner') setTab('branding');
-              else if (action === 'reply-reviews') setTab('reviews');
-              else if (action === 'view-orders') setTab('orders');
-              else if (action === 'open-ai') setTab('assistant');
-            }}
-            onViewOrder={onViewInvoice}
-          />
+          <div className="space-y-8">
+            <AdminAnalyticsPanel
+              orders={state.orders}
+              products={state.products}
+              searchQuery={globalSearch}
+              onQuickAction={(action) => {
+                if (action === 'upload-pdf') {
+                  setTab('products');
+                  setActiveCoupons(false);
+                  setEditorTarget({ mode: 'new' });
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }
+                else if (action === 'create-coupon') navigateRail('products', 'admin-coupons-section');
+                else if (action === 'edit-banner') setTab('branding');
+                else if (action === 'reply-reviews') setTab('reviews');
+                else if (action === 'view-orders') setTab('orders');
+                else if (action === 'open-ai') setTab('assistant');
+              }}
+              onViewOrder={onViewInvoice}
+            />
+            <AdminSeoMetricsPanel posts={state.posts} />
+          </div>
         )}
 
         {/* AI EDITORIAL & SUPPORT ASSISTANT */}
@@ -1684,83 +1731,139 @@ ${state.seoEntries.filter((s) => !s.noindex).map((s) => `  <url><loc>${s.canonic
               </button>
             </div>
 
-            <div className="space-y-4">
-              <h2 className="font-display text-lg font-semibold text-ink">Support tickets ({filteredTickets.length})</h2>
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <h2 className="font-display text-lg font-semibold text-ink">Support tickets ({filteredTickets.length})</h2>
+              </div>
               {filteredTickets.length === 0 ? (
                 <div className="rounded-2xl bg-card border border-line p-6 text-sm text-muted">No support tickets match your filter.</div>
-              ) : (
-                filteredTickets
-                  .slice((ticketsPage - 1) * ticketsPageSize, ticketsPage * ticketsPageSize)
-                  .map((tkt) => (
-                    <div key={tkt.id} className="rounded-2xl bg-card border border-line p-5 space-y-3 shadow-[var(--shadow-soft)]">
-                      <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                        <div>
-                          <span className="font-semibold text-sm text-ink">{tkt.subject}</span>
-                          <span className="block text-muted">{tkt.name} ({tkt.email}){tkt.orderRef ? ` · Ref: ${tkt.orderRef}` : ''} · {tkt.createdAt}</span>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <select
-                            value={tkt.status}
-                            onChange={(e) => onUpdateTicketStatus(tkt.id, e.target.value as SupportTicket['status'])}
-                            className="rounded-full bg-cream border border-line px-3 py-1 text-xs capitalize"
-                          >
-                            <option value="open">Open</option>
-                            <option value="replied">Replied</option>
-                            <option value="resolved">Resolved</option>
-                          </select>
+              ) : (() => {
+                const pageSlice = filteredTickets.slice((ticketsPage - 1) * ticketsPageSize, ticketsPage * ticketsPageSize);
+                const activeTicket =
+                  filteredTickets.find((t) => t.id === selectedTicketId) || pageSlice[0] || filteredTickets[0];
+                const statusBadge = (s: SupportTicket['status']) =>
+                  s === 'open'
+                    ? 'bg-blush text-terracotta'
+                    : s === 'resolved'
+                    ? 'bg-sage/60 text-olive'
+                    : 'bg-[#F6E3B8]/70 text-[#7A5616]';
+                return (
+                  <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+                    {/* Left compact ticket list */}
+                    <div className="lg:col-span-5 rounded-2xl bg-card border border-line overflow-hidden shadow-[var(--shadow-soft)] divide-y divide-line/70">
+                      {pageSlice.map((tkt) => {
+                        const isSelected = activeTicket?.id === tkt.id;
+                        return (
                           <button
+                            key={tkt.id}
                             type="button"
-                            onClick={() => askOrConfirm(`tkt-${tkt.id}`, () => onDeleteTicket(tkt.id))}
-                            className="px-2.5 py-1 rounded-full text-xs text-terracotta hover:bg-blush/50 cursor-pointer"
+                            onClick={() => setSelectedTicketId(tkt.id)}
+                            className={`w-full text-left px-4 py-3 transition-colors cursor-pointer space-y-1 ${
+                              isSelected ? 'bg-blush/45' : 'hover:bg-cream/60'
+                            }`}
                           >
-                            {confirmDeleteKey === `tkt-${tkt.id}` ? 'Confirm?' : 'Delete'}
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="font-semibold text-xs text-ink truncate">{tkt.subject}</span>
+                              <span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold capitalize shrink-0 ${statusBadge(tkt.status)}`}>
+                                {tkt.status}
+                              </span>
+                            </div>
+                            <div className="flex items-center justify-between gap-2 text-[11px] text-muted">
+                              <span className="truncate">{tkt.name} · {tkt.email}</span>
+                              <span className="shrink-0 tabular-nums">{tkt.createdAt}</span>
+                            </div>
+                            <p className="text-[11px] text-muted/90 truncate">{tkt.message}</p>
                           </button>
-                        </div>
-                      </div>
-                      <p className="text-sm text-muted">{tkt.message}</p>
-                      {tkt.reply && (
-                        <div className="text-xs text-olive bg-cream rounded-xl p-3">
-                          <strong>Reply:</strong> {tkt.reply}
-                          {tkt.followUpDate && <span className="block text-muted mt-1">Follow-up: {tkt.followUpDate}</span>}
-                        </div>
-                      )}
-                      <div className="flex flex-wrap gap-2">
-                        <input
-                          value={replyDrafts[tkt.id] || ''}
-                          onChange={(e) => setReplyDrafts((p) => ({ ...p, [tkt.id]: e.target.value }))}
-                          placeholder="Write reply…"
-                          className="flex-1 min-w-[180px] rounded-full bg-cream border border-line px-4 py-1.5 text-xs"
-                        />
-                        <input
-                          type="date"
-                          value={followUpDrafts[tkt.id] || tkt.followUpDate || ''}
-                          onChange={(e) => setFollowUpDrafts((p) => ({ ...p, [tkt.id]: e.target.value }))}
-                          className="rounded-full bg-cream border border-line px-3 py-1.5 text-xs"
-                        />
-                        <button
-                          type="button"
-                          onClick={async () => {
-                            const v = replyDrafts[tkt.id]?.trim();
-                            if (!v) {
-                              showAppToast('Write a reply message before sending.', {
-                                tone: 'warning',
-                                title: 'Empty reply',
-                              });
-                              return;
-                            }
-                            const ok = await onReplyTicket(tkt.id, v, 'replied', followUpDrafts[tkt.id] || undefined);
-                            if (ok) {
-                              setReplyDrafts((p) => ({ ...p, [tkt.id]: '' }));
-                            }
-                          }}
-                          className="px-4 py-1.5 rounded-full bg-terracotta text-white text-xs cursor-pointer"
-                        >
-                          Send reply
-                        </button>
-                      </div>
+                        );
+                      })}
                     </div>
-                  ))
-              )}
+
+                    {/* Right selected ticket detail & reply */}
+                    {activeTicket && (
+                      <div className="lg:col-span-7 rounded-2xl bg-card border border-line p-5 space-y-4 shadow-[var(--shadow-soft)]">
+                        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-line pb-3">
+                          <div className="min-w-0 space-y-0.5">
+                            <h3 className="font-display text-lg font-semibold text-ink">{activeTicket.subject}</h3>
+                            <p className="text-xs text-muted">
+                              <strong className="text-ink">{activeTicket.name}</strong> ({activeTicket.email})
+                              {activeTicket.orderRef ? ` · Ref: ${activeTicket.orderRef}` : ''} · {activeTicket.createdAt}
+                            </p>
+                          </div>
+                          <div className="flex items-center gap-2 shrink-0">
+                            <select
+                              value={activeTicket.status}
+                              onChange={(e) => onUpdateTicketStatus(activeTicket.id, e.target.value as SupportTicket['status'])}
+                              className="rounded-full bg-cream border border-line px-3 py-1 text-xs capitalize"
+                            >
+                              <option value="open">Open</option>
+                              <option value="replied">Replied</option>
+                              <option value="resolved">Resolved</option>
+                            </select>
+                            <button
+                              type="button"
+                              onClick={() => askOrConfirm(`tkt-${activeTicket.id}`, () => onDeleteTicket(activeTicket.id))}
+                              className="px-2.5 py-1 rounded-full text-xs text-terracotta hover:bg-blush/50 cursor-pointer"
+                            >
+                              {confirmDeleteKey === `tkt-${activeTicket.id}` ? 'Confirm?' : 'Delete'}
+                            </button>
+                          </div>
+                        </div>
+
+                        <div className="rounded-xl bg-cream/60 border border-line/70 p-4 text-sm text-ink whitespace-pre-wrap leading-relaxed">
+                          {activeTicket.message}
+                        </div>
+
+                        {activeTicket.reply && (
+                          <div className="text-xs text-olive bg-sage/25 border border-olive/20 rounded-xl p-3 space-y-1">
+                            <div><strong>Previous reply:</strong> {activeTicket.reply}</div>
+                            {activeTicket.followUpDate && (
+                              <span className="block text-muted">Follow-up: {activeTicket.followUpDate}</span>
+                            )}
+                          </div>
+                        )}
+
+                        <div className="space-y-2.5 pt-1">
+                          <textarea
+                            rows={3}
+                            value={replyDrafts[activeTicket.id] || ''}
+                            onChange={(e) => setReplyDrafts((p) => ({ ...p, [activeTicket.id]: e.target.value }))}
+                            placeholder={`Write a reply to ${activeTicket.name}…`}
+                            className="w-full rounded-xl bg-cream border border-line px-4 py-2.5 text-xs text-ink focus:outline-none focus:border-terracotta"
+                          />
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <input
+                              type="date"
+                              value={followUpDrafts[activeTicket.id] || activeTicket.followUpDate || ''}
+                              onChange={(e) => setFollowUpDrafts((p) => ({ ...p, [activeTicket.id]: e.target.value }))}
+                              className="rounded-full bg-cream border border-line px-3 py-1.5 text-xs"
+                            />
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                const v = replyDrafts[activeTicket.id]?.trim();
+                                if (!v) {
+                                  showAppToast('Write a reply message before sending.', {
+                                    tone: 'warning',
+                                    title: 'Empty reply',
+                                  });
+                                  return;
+                                }
+                                const ok = await onReplyTicket(activeTicket.id, v, 'replied', followUpDrafts[activeTicket.id] || undefined);
+                                if (ok) {
+                                  setReplyDrafts((p) => ({ ...p, [activeTicket.id]: '' }));
+                                }
+                              }}
+                              className="px-5 py-2 rounded-full bg-terracotta text-white text-xs font-semibold hover:bg-terracotta-dark cursor-pointer"
+                            >
+                              Send reply
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
               <AdminPagination
                 totalItems={filteredTickets.length}
                 page={ticketsPage}
@@ -1773,8 +1876,9 @@ ${state.seoEntries.filter((s) => !s.noindex).map((s) => `  <url><loc>${s.canonic
 
             <div className="space-y-3">
               <h2 className="font-display text-lg font-semibold text-ink">Newsletter &amp; freebie leads ({filteredLeads.length})</h2>
-              <div className="rounded-2xl bg-card border border-line overflow-x-auto">
-                <table className="w-full text-xs min-w-[600px]">
+              <div className="rounded-2xl bg-card border border-line overflow-hidden">
+                <div className="overflow-x-auto pb-1.5">
+                  <table className="w-full text-xs min-w-[600px]">
                   <thead className="bg-cream/60 border-b border-line text-muted text-left">
                     <tr>
                       <th className="px-4 py-2.5 font-medium">Name / Email</th>
@@ -1807,6 +1911,7 @@ ${state.seoEntries.filter((s) => !s.noindex).map((s) => `  <url><loc>${s.canonic
                     )}
                   </tbody>
                 </table>
+                </div>
               </div>
               <AdminPagination
                 totalItems={filteredLeads.length}
@@ -2008,15 +2113,16 @@ ${state.seoEntries.filter((s) => !s.noindex).map((s) => `  <url><loc>${s.canonic
                 </button>
               </div>
             </div>
-
-            <div className="lg:col-span-12">
-              <AdminThemePanel
-                settings={state.settings}
-                products={state.products}
-                onPublishSettings={onPublishSettingsAsync}
-              />
-            </div>
           </div>
+        )}
+
+        {/* THEME & APPEARANCE (Separate dedicated section) */}
+        {tab === 'theme' && (
+          <AdminThemePanel
+            settings={state.settings}
+            products={state.products}
+            onPublishSettings={onPublishSettingsAsync}
+          />
         )}
 
         {/* SEO */}
@@ -2129,9 +2235,27 @@ ${state.seoEntries.filter((s) => !s.noindex).map((s) => `  <url><loc>${s.canonic
                   <button type="submit" className="px-4 py-1.5 rounded-full bg-terracotta text-white text-xs cursor-pointer">Add</button>
                 </form>
               </div>
-              <div className="rounded-2xl bg-card border border-line p-5 space-y-2">
-                <div className="flex justify-between items-center"><h3 className="font-display text-lg">sitemap.xml</h3><FileCode2 className="w-4 h-4 text-muted" /></div>
-                <pre className="text-[11px] bg-cream border border-line rounded-xl p-3 overflow-x-auto">{sitemapPreview}</pre>
+              <div className="rounded-2xl bg-card border border-line p-5 space-y-3">
+                <div className="flex flex-wrap justify-between items-center gap-2">
+                  <div className="flex items-center gap-2">
+                    <FileCode2 className="w-4 h-4 text-muted" />
+                    <h3 className="font-display text-lg">sitemap.xml</h3>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={regeneratingSitemap}
+                    onClick={() => void handleRegenerateSitemap()}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-terracotta text-white text-xs font-medium hover:bg-terracotta-dark transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+                  >
+                    <RefreshCw className={`w-3.5 h-3.5 ${regeneratingSitemap ? 'animate-spin' : ''}`} />
+                    <span>{regeneratingSitemap ? 'Regenerating…' : 'Regenerate sitemap'}</span>
+                  </button>
+                </div>
+                <p className="text-[11px] text-muted">
+                  Includes {publishedProductsForSitemap.length} product{publishedProductsForSitemap.length === 1 ? '' : 's'} &amp; {publishedPostsForSitemap.length} blog post{publishedPostsForSitemap.length === 1 ? '' : 's'} alongside static pages.
+                  {sitemapLastRefreshed ? ` · Last regenerated at ${sitemapLastRefreshed}` : ''}
+                </p>
+                <pre className="text-[11px] bg-cream border border-line rounded-xl p-3 overflow-x-auto max-h-64">{sitemapPreview}</pre>
               </div>
             </div>
           </div>
@@ -2319,6 +2443,9 @@ ${state.seoEntries.filter((s) => !s.noindex).map((s) => `  <url><loc>${s.canonic
           </div>
         </div>
       )}
+
+      {/* Floating Vishu Brand Logo Store Assistant Bubble */}
+      <AdminStoreChatBubble state={state} />
     </div>
   );
 }

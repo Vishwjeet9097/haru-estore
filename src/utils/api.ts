@@ -1414,3 +1414,77 @@ export async function adminSwitchPaymentMode(mode: 'test' | 'live') {
     body: JSON.stringify({ mode }),
   });
 }
+
+export interface SeoPerformanceSummary {
+  tableReady: boolean;
+  days: number;
+  totalViews: number;
+  todayViews: number;
+  productViews: number;
+  avgLcpMs: number | null;
+  devices: { mobile: number; tablet: number; desktop: number };
+  dailyTrend: Array<{ date: string; views: number }>;
+  topProducts: Array<{
+    slug: string;
+    title: string;
+    views: number;
+    seoScore: number;
+    galleryCount: number;
+    missing: string[];
+  }>;
+  topPosts?: Array<{
+    slug: string;
+    title: string;
+    views: number;
+    seoScore: number;
+    missing: string[];
+  }>;
+  topReferrers: Array<{ source: string; views: number }>;
+  seoAudit: {
+    totalProducts: number;
+    withMetaTitle: number;
+    withMetaDesc: number;
+    withCoverImage: number;
+    withGallery: number;
+    withAltText: number;
+    totalPosts: number;
+  };
+}
+
+export function recordPageViewHit(payload: {
+  path: string;
+  pageType: 'home' | 'product' | 'journal' | 'shop' | 'other';
+  slug?: string | null;
+  lcpMs?: number | null;
+}) {
+  if (typeof window === 'undefined') return;
+  const w = window.innerWidth;
+  const device: 'mobile' | 'tablet' | 'desktop' = w < 640 ? 'mobile' : w < 1024 ? 'tablet' : 'desktop';
+  void apiFetch('/api/v1/metrics/hit', {
+    method: 'POST',
+    body: JSON.stringify({
+      path: payload.path,
+      pageType: payload.pageType,
+      slug: payload.slug || undefined,
+      referrer: document.referrer || undefined,
+      device,
+      lcpMs: payload.lcpMs || undefined,
+    }),
+  }).catch(() => {});
+}
+
+export async function adminFetchSeoPerformance(days = 30) {
+  return apiFetch<SeoPerformanceSummary>(`/api/v1/admin/metrics/seo-performance?days=${days}`);
+}
+
+export async function adminRegenerateSitemap() {
+  return apiFetch<{
+    ok: boolean;
+    xml: string;
+    productCount: number;
+    postCount: number;
+    updatedAt: string;
+  }>('/api/v1/admin/sitemap/regenerate', {
+    method: 'POST',
+  });
+}

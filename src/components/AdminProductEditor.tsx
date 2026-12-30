@@ -671,12 +671,12 @@ export function AdminProductEditor({
           />
 
           <AdminFileDropzone
-            label="Portrait Banner (4:5)"
+            label="Portrait Banner (1080 × 1350 px)"
             kind="image"
             slot="banner"
             maxMb={15}
             aspectClass="aspect-[4/5]"
-            helperText="Optional custom product banner · PNG/JPG/WebP"
+            helperText="Recommended: 1080 × 1350 px (4:5) · PNG/JPG/WebP"
             currentUrl={draft.portraitBannerUrl}
             onUploaded={(asset) => {
               update('portraitBannerUrl', asset.url);
@@ -692,13 +692,13 @@ export function AdminProductEditor({
           />
 
           <AdminFileDropzone
-            label="Cover Image (4:5)"
+            label="Cover Image (1080 × 1350 px)"
             kind="image"
             slot="cover"
             required
             maxMb={15}
             aspectClass="aspect-[4/5]"
-            helperText="Uncropped product card cover · PNG/JPG/WebP"
+            helperText="Recommended: 1080 × 1350 px (4:5) · PNG/JPG/WebP"
             currentUrl={draft.imageUrl}
             onUploaded={(asset) => {
               update('imageUrl', asset.url);
@@ -742,12 +742,12 @@ export function AdminProductEditor({
             ))}
             {draft.galleryUrls.length < 3 && (
               <AdminFileDropzone
-                label={`Add Gallery Image ${draft.galleryUrls.length + 1}`}
+                label={`Add Gallery Image ${draft.galleryUrls.length + 1} (1080 × 1350 px)`}
                 kind="image"
                 slot="gallery"
                 maxMb={15}
                 aspectClass="aspect-[4/5]"
-                helperText="PNG, JPG, or WebP"
+                helperText="Recommended: 1080 × 1350 px (4:5) or 1600 × 1200 px (4:3) · PNG/JPG/WebP"
                 onUploaded={handleGalleryUpload}
               />
             )}
@@ -981,7 +981,7 @@ export function AdminProductEditor({
                 maxLength={160}
                 value={draft.metaTitle}
                 onChange={(e) => update('metaTitle', e.target.value)}
-                placeholder={`${draft.title || 'Product Title'} | Haru eStore`}
+                placeholder={`${draft.title || 'Product Title'} | Vishu eStore`}
                 className="w-full rounded-xl bg-cream border border-line px-3.5 py-2.5 text-sm text-ink"
               />
             </label>
@@ -1014,17 +1014,57 @@ export function AdminProductEditor({
             </label>
           </div>
 
-          <div className="lg:col-span-5">
-            <div className="rounded-2xl bg-cream border border-line p-4 space-y-1.5 h-full">
+          <div className="lg:col-span-5 space-y-3">
+            <div className="rounded-2xl bg-cream border border-line p-4 space-y-1.5">
               <div className="text-[10px] font-semibold uppercase tracking-wider text-muted">Search Result Preview</div>
-              <div className="text-[11px] text-olive truncate">haruestore.in › products › {draft.slug || 'product-slug'}</div>
+              <div className="text-[11px] text-olive truncate">vishuestore.com › product › {draft.slug || 'product-slug'}</div>
               <div className="text-base font-semibold text-[#1a0dab] leading-snug line-clamp-2">
-                {draft.metaTitle || (draft.title ? `${draft.title} | Haru eStore` : 'Product title appears here')}
+                {draft.metaTitle || (draft.title ? `${draft.title} | Vishu eStore` : 'Product title appears here')}
               </div>
               <p className="text-xs text-muted line-clamp-3 leading-relaxed">
                 {draft.metaDescription || draft.shortDescription || 'Write a short meta description so shoppers know what is inside your digital edition.'}
               </p>
             </div>
+
+            {/* Live Internal SEO Checklist Score (not a Google score) */}
+            {(() => {
+              const checks: Array<{ ok: boolean; pts: number; fix: string }> = [
+                { ok: draft.title.trim().length >= 10, pts: 15, fix: 'Add a clear product title (10+ characters)' },
+                { ok: /^[a-z0-9-]+$/.test(draft.slug.trim()) && draft.slug.trim().length >= 3, pts: 10, fix: 'Use a clean lowercase URL slug' },
+                { ok: draft.metaTitle.trim().length >= 30 && draft.metaTitle.trim().length <= 65, pts: 15, fix: 'Write a meta title (30–65 characters)' },
+                { ok: draft.metaDescription.trim().length >= 100 && draft.metaDescription.trim().length <= 165, pts: 15, fix: 'Write a meta description (100–165 characters)' },
+                { ok: (draft.imageUrl || '').trim().length > 0, pts: 15, fix: 'Upload a cover image' },
+                { ok: (draft.imageAlt || '').trim().length >= 6, pts: 10, fix: 'Add descriptive cover image alt text' },
+                { ok: (draft.galleryUrls || []).filter(Boolean).length >= 2, pts: 10, fix: 'Upload at least 2 inside-page preview images' },
+                { ok: Number(draft.price) > 0, pts: 10, fix: 'Set a valid price' },
+              ];
+              const score = checks.reduce((sum, c) => sum + (c.ok ? c.pts : 0), 0);
+              const missing = checks.filter((c) => !c.ok);
+              return (
+                <div className="rounded-2xl bg-cream border border-line p-4 space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[10px] font-semibold uppercase tracking-wider text-muted">
+                      Internal SEO Checklist Score (not a Google score)
+                    </span>
+                    <span className={`px-2 py-0.5 rounded-full text-[11px] font-semibold tabular-nums ${score >= 85 ? 'bg-sage/60 text-olive' : 'bg-blush text-terracotta'}`}>
+                      {score}/100
+                    </span>
+                  </div>
+                  <div className="w-full h-1.5 rounded-full bg-line/70 overflow-hidden">
+                    <div className="h-full rounded-full bg-terracotta transition-all" style={{ width: `${score}%` }} />
+                  </div>
+                  {missing.length > 0 ? (
+                    <ul className="space-y-1 text-[11px] text-muted pt-0.5">
+                      {missing.slice(0, 4).map((m) => (
+                        <li key={m.fix}>• {m.fix}</li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="text-[11px] text-olive font-medium">All internal SEO checklist items look complete!</p>
+                  )}
+                </div>
+              );
+            })()}
           </div>
         </div>
       </section>

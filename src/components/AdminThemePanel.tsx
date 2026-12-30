@@ -7,9 +7,14 @@ import {
   ArrowUp,
   Check,
   CheckCircle2,
+  Image as ImageIcon,
+  LayoutGrid,
   Lock,
+  MousePointerClick,
+  Palette,
   Plus,
   RotateCcw,
+  SlidersHorizontal,
   Sparkles,
   Trash2,
 } from 'lucide-react';
@@ -56,10 +61,21 @@ interface AdminThemePanelProps {
   onPublishSettings: (payload: Partial<SiteSettings> & { resetThemeToDefault?: boolean }) => Promise<void>;
 }
 
+type ThemeSubTab = 'theme' | 'banner' | 'cursor' | 'sections';
+
+const APPEARANCE_TABS: Array<{ id: ThemeSubTab; label: string; icon: typeof Palette }> = [
+  { id: 'theme', label: 'Theme & Colors', icon: Palette },
+  { id: 'banner', label: 'Home Banner', icon: ImageIcon },
+  { id: 'cursor', label: 'Custom Cursor', icon: MousePointerClick },
+  { id: 'sections', label: 'Storefront Sections', icon: LayoutGrid },
+];
+
 export function AdminThemePanel({ settings, products, onPublishSettings }: AdminThemePanelProps) {
+  const [activeSubTab, setActiveSubTab] = useState<ThemeSubTab>('theme');
   const initialSem = useMemo(() => normalizeSemanticTheme(settings.theme), [settings.theme]);
   const [preset, setPreset] = useState<ThemePresetId>(settings.activeThemePreset || 'haru-default');
   const [draft, setDraft] = useState<SemanticTheme>(initialSem);
+  const [showCustomColors, setShowCustomColors] = useState<boolean>(settings.activeThemePreset === 'custom');
   const [savingTheme, setSavingTheme] = useState(false);
   const [themeMsg, setThemeMsg] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
 
@@ -185,7 +201,31 @@ export function AdminThemePanel({ settings, products, onPublishSettings }: Admin
 
   return (
     <div className="space-y-6">
+      {/* Sub-navigation pill bar */}
+      <div className="flex flex-wrap items-center gap-2 rounded-2xl bg-surface border border-border-token p-2 shadow-[var(--shadow-soft)]">
+        {APPEARANCE_TABS.map((t) => {
+          const Icon = t.icon;
+          const active = activeSubTab === t.id;
+          return (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => setActiveSubTab(t.id)}
+              className={`inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
+                active
+                  ? 'bg-primary text-primary-text shadow-xs'
+                  : 'text-muted hover:text-text hover:bg-background'
+              }`}
+            >
+              <Icon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              <span>{t.label}</span>
+            </button>
+          );
+        })}
+      </div>
+
       {/* 1. THEME PRESETS + PICKERS + CONTRAST GATE + LIVE PREVIEW */}
+      {activeSubTab === 'theme' && (
       <section className="rounded-[24px] bg-surface border border-border-token p-5 sm:p-6 space-y-6 shadow-[var(--shadow-soft)]">
         <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border-token pb-4">
           <div>
@@ -195,6 +235,18 @@ export function AdminThemePanel({ settings, products, onPublishSettings }: Admin
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setShowCustomColors((v) => !v)}
+              className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-full border text-xs font-medium cursor-pointer transition-colors ${
+                showCustomColors
+                  ? 'bg-soft-1 border-primary text-text'
+                  : 'bg-background border-border-token text-text hover:border-primary'
+              }`}
+            >
+              <SlidersHorizontal className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>{showCustomColors ? 'Hide custom colors' : 'Custom theme'}</span>
+            </button>
             <button
               type="button"
               disabled={savingTheme}
@@ -280,8 +332,9 @@ export function AdminThemePanel({ settings, products, onPublishSettings }: Admin
           })}
         </div>
 
-        {/* Colour pickers + Live Preview */}
+        {/* Colour pickers (hidden behind Custom theme CTA) + Live Preview */}
         <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+          {showCustomColors && (
           <div className="xl:col-span-6 space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               {TOKEN_FIELDS.map((f) => (
@@ -340,10 +393,11 @@ export function AdminThemePanel({ settings, products, onPublishSettings }: Admin
               </div>
             </div>
           </div>
+          )}
 
           {/* LIVE PREVIEW (uses draft tokens locally so changes preview before Publish) */}
           <div
-            className="xl:col-span-6 rounded-2xl border p-4 space-y-4 overflow-hidden"
+            className={`${showCustomColors ? 'xl:col-span-6' : 'xl:col-span-12'} rounded-2xl border p-4 space-y-4 overflow-hidden`}
             style={{
               backgroundColor: draft.background,
               borderColor: draft.border,
@@ -449,18 +503,43 @@ export function AdminThemePanel({ settings, products, onPublishSettings }: Admin
             </div>
           </div>
         </div>
+        {/* WCAG Contrast Gate shown cleanly below preview when custom colors are collapsed */}
+        {!showCustomColors && (
+          <div className="rounded-2xl bg-background border border-border-token p-4 space-y-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-semibold text-text">WCAG Contrast Gate (≥ 4.5:1)</span>
+              <span
+                className={`px-2.5 py-0.5 rounded-full text-[10px] font-semibold ${contrast.allPass ? 'bg-soft-2 text-text' : 'bg-soft-1 text-primary'
+                  }`}
+              >
+                {contrast.allPass ? 'All checks pass' : `${contrast.failures.length} failing`}
+              </span>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-1.5 text-[11px]">
+              {contrast.checks.map((c) => (
+                <div
+                  key={c.id}
+                  className={`flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg border ${c.passes
+                      ? 'bg-surface border-border-token text-text'
+                      : 'bg-soft-1/60 border-primary/40 text-primary font-semibold'
+                    }`}
+                >
+                  <span className="truncate">{c.label}</span>
+                  <span className="tabular-nums shrink-0">{c.ratio}:1</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
       </section>
+      )}
 
       {/* 1B. HOME BANNER SLIDES CAROUSEL (New dynamic banner manager) */}
+      {activeSubTab === 'banner' && (
+      <div className="space-y-6">
       <AdminHeroSlidesPanel
         settings={settings}
         products={products}
-        onPublishSettings={onPublishSettings}
-      />
-
-      {/* 1C. CUSTOM CURSOR (Appearance > Cursor) */}
-      <AdminCursorPanel
-        settings={settings}
         onPublishSettings={onPublishSettings}
       />
 
@@ -641,8 +720,19 @@ export function AdminThemePanel({ settings, products, onPublishSettings }: Admin
           </div>
         </div>
       </section>
+      </div>
+      )}
+
+      {/* 1C. CUSTOM CURSOR (Appearance > Cursor) */}
+      {activeSubTab === 'cursor' && (
+      <AdminCursorPanel
+        settings={settings}
+        onPublishSettings={onPublishSettings}
+      />
+      )}
 
       {/* 3. OPTIONAL RIGHT COLUMN: MEMBERSHIP BOX & SOCIAL LINKS */}
+      {activeSubTab === 'sections' && (
       <section className="rounded-[24px] bg-surface border border-border-token p-5 sm:p-6 space-y-5 shadow-[var(--shadow-soft)]">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border-token pb-3">
           <div>
@@ -842,6 +932,7 @@ export function AdminThemePanel({ settings, products, onPublishSettings }: Admin
           </div>
         </div>
       </section>
+      )}
     </div>
   );
 }

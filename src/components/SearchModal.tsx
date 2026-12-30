@@ -274,7 +274,7 @@ export function SearchModal({
       className="fixed inset-0 z-50 flex items-start justify-center p-3 sm:p-6 pt-12 sm:pt-16"
       role="dialog"
       aria-modal="true"
-      aria-label="Search Haru eStore"
+      aria-label="Search Vishu eStore"
     >
       {/* Calm warm blurred backdrop */}
       <div

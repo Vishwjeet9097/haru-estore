@@ -63,7 +63,7 @@ export function updateDocumentSeo(opts: {
 
   let title = `${siteName} | Digital Planners, 2027 Calendars & Printables`;
   let description =
-    "Cute digital planners, 2027 calendars, kids' learning printables and e-books. Instant PDF download from Vishu eStore.";
+    "Shop cute digital planners, 2027 calendars, kids' printables and e-books from Vishu eStore. Instant PDF downloads for home and tablet.";
   let ogImage = `${origin}/vishu-share-1200x630.jpg`;
   let ogImageAlt = `${siteName} — ${settings.tagline || 'Little things for lovely days.'}`;
   let ogType = 'website';
@@ -83,6 +83,7 @@ export function updateDocumentSeo(opts: {
       '@context': 'https://schema.org',
       '@type': 'WebSite',
       name: siteName,
+      alternateName: 'VishuEStore',
       url: `${origin}/`,
       potentialAction: {
         '@type': 'SearchAction',
@@ -101,14 +102,34 @@ export function updateDocumentSeo(opts: {
     }
 
     const approvedReviews = (product.reviews || []).filter((r) => r.approved);
+    const seenImgs = new Set<string>();
+    const imageObjects: Array<Record<string, unknown>> = [];
+    [product.imageUrl, ...(product.galleryUrls || [])]
+      .filter((u): u is string => Boolean(u && u.trim()))
+      .forEach((rawUrl, idx) => {
+        const abs = rawUrl.startsWith('http') ? rawUrl : `${origin}/${rawUrl.replace(/^\/+/, '')}`;
+        if (seenImgs.has(abs)) return;
+        seenImgs.add(abs);
+        imageObjects.push({
+          '@type': 'ImageObject',
+          contentURL: abs,
+          thumbnail: abs,
+          author: siteName,
+          description:
+            idx === 0
+              ? product.imageAlt || `${product.title} — ${siteName}`
+              : `${product.title} — inside preview page ${idx} | ${siteName}`,
+        });
+      });
+
     const productSchema: Record<string, unknown> = {
       '@context': 'https://schema.org',
       '@type': 'Product',
       name: product.title,
       description: description.slice(0, 300),
-      image: [ogImage],
+      image: imageObjects.length > 0 ? imageObjects : [ogImage],
       sku: product.id,
-      brand: { '@type': 'Brand', name: siteName },
+      brand: { '@type': 'Brand', name: siteName, logo: `${origin}/icon-512.png` },
       category: product.category,
       url: canonical,
       offers: {
@@ -117,6 +138,18 @@ export function updateDocumentSeo(opts: {
         priceCurrency: 'INR',
         price: String(product.effectivePrice ?? (product.isFreeNow ? 0 : (product.salePrice ?? product.price))),
         availability: 'https://schema.org/InStock',
+        shippingDetails: {
+          '@type': 'OfferShippingDetails',
+          shippingRate: { '@type': 'MonetaryAmount', value: 0, currency: 'INR' },
+        },
+        hasMerchantReturnPolicy: {
+          '@type': 'MerchantReturnPolicy',
+          applicableCountry: ['IN', 'US', 'CA', 'DE'],
+          returnPolicyCategory: 'https://schema.org/MerchantReturnFiniteReturnWindow',
+          merchantReturnDays: 7,
+          returnMethod: 'https://schema.org/ReturnByMail',
+          returnFees: 'https://schema.org/FreeReturn',
+        },
       },
     };
     if (approvedReviews.length > 0) {
@@ -127,6 +160,12 @@ export function updateDocumentSeo(opts: {
         ratingValue: avg.toFixed(2),
         reviewCount: String(approvedReviews.length),
       };
+      productSchema.review = approvedReviews.slice(0, 10).map((r) => ({
+        '@type': 'Review',
+        reviewRating: { '@type': 'Rating', ratingValue: String(r.rating), bestRating: '5' },
+        author: { '@type': 'Person', name: r.author || 'Verified Buyer' },
+        reviewBody: String(r.comment || '').slice(0, 500),
+      }));
     }
 
     schemas.push(productSchema);
@@ -137,6 +176,36 @@ export function updateDocumentSeo(opts: {
         { '@type': 'ListItem', position: 1, name: 'Home', item: `${origin}/` },
         { '@type': 'ListItem', position: 2, name: 'Shop', item: `${origin}/shop` },
         { '@type': 'ListItem', position: 3, name: product.title, item: canonical },
+      ],
+    });
+    schemas.push({
+      '@context': 'https://schema.org',
+      '@type': 'FAQPage',
+      mainEntity: [
+        {
+          '@type': 'Question',
+          name: `How do I receive ${product.title}?`,
+          acceptedAnswer: {
+            '@type': 'Answer',
+            text: 'This is a 100% digital download. Immediately after payment confirmation, your signed PDF download links appear on the confirmation screen, in Account > Downloads, and in your order email with zero shipping charges.',
+          },
+        },
+        {
+          '@type': 'Question',
+          name: 'Can I print or use this on a tablet?',
+          acceptedAnswer: {
+            '@type': 'Answer',
+            text: 'Yes. All Vishu eStore PDFs are designed for easy home printing and digital annotation on tablets (iPad/GoodNotes, Android, and PDF readers).',
+          },
+        },
+        {
+          '@type': 'Question',
+          name: 'Can I resell or share the files I purchase?',
+          acceptedAnswer: {
+            '@type': 'Answer',
+            text: 'No. Digital files from Vishu eStore are for personal, family, or single-classroom use only and may not be resold, redistributed, or uploaded publicly.',
+          },
+        },
       ],
     });
   } else if (route === 'article' && post) {
@@ -180,7 +249,7 @@ export function updateDocumentSeo(opts: {
 
   document.title = title;
   setMeta('name', 'description', description.slice(0, 160));
-  setMeta('name', 'robots', isPrivatePath ? 'noindex, nofollow' : 'index, follow');
+  setMeta('name', 'robots', isPrivatePath ? 'noindex, nofollow' : 'index, follow, max-image-preview:large');
   setMeta('name', 'theme-color', '#A9543F');
   setMeta('property', 'og:site_name', siteName);
   setMeta('property', 'og:locale', 'en_IN');
